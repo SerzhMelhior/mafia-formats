@@ -52,6 +52,13 @@ python tools/build_index.py
 mkdocs serve
 ```
 
+Test every matching file in a game installation:
+
+```bash
+MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia" \
+  node tools/test_samples.js --all
+```
+
 ## Relationship to marvis-re
 
 `marvis-re` is the reconstruction of the game's C++ code and behaviour. This

@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a parser, template or documentation bug
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach game files. Use hashes, offsets and short hexdumps instead.
+  - type: input
+    id: format
+    attributes:
+      label: Format or class
+      placeholder: "mafia.pc.4ds / C_program"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior / error
+      description: Include the tool, command and stack trace if possible.
+    validations:
+      required: true
+  - type: input
+    id: hash
+    attributes:
+      label: Sample SHA-256
+      description: Hash of the file that fails, if it is safe to share.
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context

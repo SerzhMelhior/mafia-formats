@@ -386,6 +386,7 @@ types:
     seq:
       - id: object
         type: mesh_object
+        if: _parent.visual_type <= 5
       - id: extra
         type:
           switch-on: _parent.visual_type

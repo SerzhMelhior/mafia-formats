@@ -30,6 +30,19 @@ Every non-trivial claim needs an evidence entry:
 - `marvis-re` file and symbol;
 - sample hash.
 
+## Testing against the game
+
+Set `MAFIA_DIR` and run:
+
+```bash
+MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia" \
+  node tools/test_samples.js
+```
+
+Use `--format 4ds` or `--limit 10` while iterating. The full run parses
+every matching file in the installation and writes
+`index/sample_report.json`.
+
 ## Rules
 
 - Do not commit game files.
@@ -37,3 +50,8 @@ Every non-trivial claim needs an evidence entry:
 - Mark confidence: low / medium / high.
 - Keep `marvis-re` as the behavioural source of truth.
 - Generated files are not edited by hand.
+
+## License
+
+- code and tools: MIT (`LICENSE`);
+- documentation and specs: CC-BY-4.0 (`LICENSE-docs`).

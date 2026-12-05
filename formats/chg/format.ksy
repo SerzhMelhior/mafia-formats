@@ -124,6 +124,7 @@ types:
         repeat: expr
         repeat-expr: 16
 
+
   actor2_anom:
     seq:
       - id: flag
@@ -277,18 +278,34 @@ types:
     seq:
       - id: object_type
         type: u4
-      - id: payload
-        type:
-          switch-on: object_type
-          cases:
-            1: empty
-            2: actor2
-            5: actor5
-            9: actor9
-            27: actor27
-            4: car
-            33: empty
-            _: raw
+    instances:
+      payload_1:
+        if: object_type == 1
+        type: empty
+      payload_2:
+        if: object_type == 2 and _parent.size == 83
+        type: actor2
+      payload_2_anom:
+        if: object_type == 2 and _parent.size == 79
+        type: actor2_anom
+      payload_5:
+        if: object_type == 5
+        type: actor5
+      payload_9:
+        if: object_type == 9
+        type: actor9
+      payload_27:
+        if: object_type == 27 and _parent.size == 93
+        type: actor27
+      payload_27_anom:
+        if: object_type == 27 and _parent.size == 89
+        type: actor27_anom
+      payload_4:
+        if: object_type == 4
+        type: car
+      payload_33:
+        if: object_type == 33
+        type: empty
 
   block_400:
     seq:
@@ -296,19 +313,34 @@ types:
         type: chg_string
       - id: link_type
         type: u4
-      - id: payload
-        type:
-          switch-on: link_type
-          cases:
-            1: empty
-            2: actor2
-            5: actor5
-            9: actor9
-            27: actor27
-            4: car
-            33: empty
-            _: raw
-
+    instances:
+      payload_1:
+        if: link_type == 1
+        type: empty
+      payload_2:
+        if: link_type == 2 and _parent.size == 83
+        type: actor2
+      payload_2_anom:
+        if: link_type == 2 and _parent.size == 79
+        type: actor2_anom
+      payload_5:
+        if: link_type == 5
+        type: actor5
+      payload_9:
+        if: link_type == 9
+        type: actor9
+      payload_27:
+        if: link_type == 27 and _parent.size == 93
+        type: actor27
+      payload_27_anom:
+        if: link_type == 27 and _parent.size == 89
+        type: actor27_anom
+      payload_4:
+        if: link_type == 4
+        type: car
+      payload_33:
+        if: link_type == 33
+        type: empty
   script:
     seq:
       - id: sign

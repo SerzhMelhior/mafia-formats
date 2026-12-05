@@ -4,9 +4,11 @@
   "version": "0.1.0",
   "description": "Validation and generation tools for the Mafia formats knowledge base",
   "scripts": {
-    "compile-kaitai": "node tools/compile_kaitai.js"
+    "compile-kaitai": "node tools/compile_kaitai.js",
+    "test-samples": "node tools/test_samples.js"
   },
   "dependencies": {
+    "kaitai-struct": "^0.11.0",
     "kaitai-struct-compiler": "^0.11.0",
     "yaml": "^2.0.0"
   }

@@ -21,10 +21,10 @@ seq:
     type: node
     repeat: expr
     repeat-expr: num_nodes
-  - id: links
-    type: link_group
+  - id: connections
+    type: connection
     repeat: expr
-    repeat-expr: num_nodes
+    repeat-expr: (_io.size - 8 - num_nodes * 30) / 8
 
 types:
   vector3:
@@ -67,10 +67,3 @@ types:
         type: u2
       - id: distance
         type: f4
-
-  link_group:
-    seq:
-      - id: connections
-        type: connection
-        repeat: expr
-        repeat-expr: _root.nodes[_index].num_conns

@@ -36,10 +36,26 @@ seq:
     type: link
     repeat: expr
     repeat-expr: num_anims
-  - id: animations
+    if: version == 20
+  - id: raw_data
+    size-eos: true
+    if: version != 20
+
+
+instances:
+  animations:
     type: animation
+    if: version == 20
     repeat: expr
     repeat-expr: num_anims
+    pos: 18 + links[_index].data_offset
+  names:
+    type: strz
+    if: version == 20
+    encoding: ASCII
+    repeat: expr
+    repeat-expr: num_anims
+    pos: 18 + links[_index].name_offset
 
 types:
   link:

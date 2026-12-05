@@ -1,0 +1,61 @@
+# Sample discovery for tools/test_samples.js
+#
+# Set MAFIA_DIR to the game installation, for example:
+#   MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia"
+#
+# include patterns are matched against paths relative to MAFIA_DIR.
+# limit: 0 means all files; max_size skips huge files.
+defaults:
+  limit: 0
+  max_size: 268435456
+
+formats:
+  dat:
+    include: ["**/DAT/*.dat", "**/dat/*.dat"]
+  car_table:
+    include: ["**/car_table.dat"]
+  check_bin:
+    include: ["**/check.bin"]
+  effects_bin:
+    include: ["**/effects.bin"]
+  textdb_xx_def:
+    include: ["**/textdb_*.def"]
+  mnu:
+    include: ["**/*.mnu"]
+  menu_def:
+    include: ["**/menu.def"]
+  road_bin:
+    include: ["**/road.bin"]
+  clusters:
+    include: ["**/clusters.seg"]
+  klz:
+    include: ["**/tree.klz"]
+  "6ds":
+    include: ["**/*.6ds"]
+    limit: 100
+  "5ds":
+    include: ["**/*.5ds"]
+    limit: 100
+  "4ds":
+    include: ["**/*.4ds"]
+    limit: 100
+  chg:
+    include: ["**/*.chg"]
+  rep:
+    include: ["**/*.rep"]
+  scene2:
+    include: ["**/scene2.bin"]
+    limit: 100
+  cache_bin:
+    include: ["**/cache.bin"]
+  dta:
+    include: ["*.dta", "*.DTA"]
+    max_size: 83886080
+  ijoy_dll:
+    include: ["IJoy.dll", "IJoy.DLL"]
+  ls3df_dll:
+    include: ["LS3DF.dll", "LS3DF.DLL"]
+  rw_data_dll:
+    include: ["rw_data.dll", "rw_data.DLL"]
+  setup_exe:
+    include: ["Setup.exe", "Setup.EXE"]

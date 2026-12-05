@@ -3,4 +3,5 @@ __pycache__/
 node_modules/
 site/
 index/*.db
+index/sample_report.json
 docs/.cache/

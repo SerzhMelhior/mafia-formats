@@ -1,0 +1,30 @@
+name: New format or field
+description: Propose a new format, structure, class or field
+title: "[format] "
+labels: ["format"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Format / class name
+      placeholder: "mafia.pc.foo / C_foo"
+    validations:
+      required: true
+  - type: textarea
+    id: layout
+    attributes:
+      label: Known layout
+      description: Offsets, types, sizes, conditions.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: REA/Ghidra/objdump addresses, marvis-re paths, sample hashes.
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Open questions and limitations

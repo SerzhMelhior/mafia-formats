@@ -8,21 +8,28 @@ meta:
   ks-version: "0.10"
 doc: |
   Dialogue face animation.  8-byte header followed by 8-byte frames.
-  Empty files (0 bytes) are valid and ignored by the game.
+  Empty files (0 bytes) are valid and ignored by the game; this spec
+  leaves `file` undefined for them.
 
 seq:
-  - id: num_frames
-    type: u4
-    doc: number of frames after the header
-  - id: unknown
-    type: u4
-    doc: always 1 in shipped files
-  - id: frames
-    type: frame
-    repeat: expr
-    repeat-expr: num_frames
+  - id: file
+    type: file
+    if: _io.size >= 8
 
 types:
+  file:
+    seq:
+      - id: num_frames
+        type: u4
+        doc: number of frames after the header
+      - id: unknown
+        type: u4
+        doc: always 1 in shipped files
+      - id: frames
+        type: frame
+        repeat: expr
+        repeat-expr: num_frames
+
   frame:
     seq:
       - id: mouth_weight
