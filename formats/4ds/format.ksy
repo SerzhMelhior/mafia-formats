@@ -247,6 +247,13 @@ types:
         repeat: expr
         repeat-expr: _parent.object.num_lods
 
+  singlemesh_nested:
+    seq:
+      - id: lods
+        type: singlemesh_lod
+        repeat: expr
+        repeat-expr: _parent._parent.object.num_lods
+
   morph_target:
     seq:
       - id: p
@@ -395,7 +402,7 @@ types:
   singlemesh_morph:
     seq:
       - id: mesh
-        type: singlemesh
+        type: singlemesh_nested
       - id: morph
         type: morph
 

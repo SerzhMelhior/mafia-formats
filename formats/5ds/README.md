@@ -8,3 +8,5 @@ Sources:
 
 - 010: 5ds.bt
 - legacy template: `../../5ds.bt`
+
+Kaitai note: the spec reads the link table and the animation records sequentially. The original reaches records through dataOffset; if a file stores them out of order, use the offsets.

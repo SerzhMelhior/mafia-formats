@@ -8,3 +8,5 @@ Sources:
 
 - 010: 6ds.bt
 - legacy template: `../../6ds.bt`
+
+Kaitai note: full Mafia shadow mesh.

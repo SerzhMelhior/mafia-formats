@@ -24,6 +24,16 @@ python tools/generate_bt.py formats/dat/format.yaml
 
 Formats without a `layout:` block are Kaitai-only and are skipped.
 
+## compile_kaitai.js
+
+Compiles every `formats/**/format.ksy` with the reference Kaitai compiler.
+This catches syntax and type errors that YAML parsing cannot see.
+
+```bash
+npm install
+npm run compile-kaitai
+```
+
 ## build_index.py
 
 Builds `index/mafia_formats.db` (SQLite) with tables:

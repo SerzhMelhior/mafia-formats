@@ -13,10 +13,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install dependencies
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install Python dependencies
         run: pip install pyyaml jsonschema mkdocs-material
+      - name: Install Node dependencies
+        run: npm install
       - name: Validate schemas
         run: python tools/validate.py
+      - name: Compile Kaitai specs
+        run: npm run compile-kaitai
       - name: Generate demo template
         run: python tools/generate_bt.py formats/dat/format.yaml
       - name: Build index

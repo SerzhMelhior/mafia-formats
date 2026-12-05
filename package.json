@@ -1,0 +1,13 @@
+{
+  "name": "mafia-formats-tools",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Validation and generation tools for the Mafia formats knowledge base",
+  "scripts": {
+    "compile-kaitai": "node tools/compile_kaitai.js"
+  },
+  "dependencies": {
+    "kaitai-struct-compiler": "^0.11.0",
+    "yaml": "^2.0.0"
+  }
+}

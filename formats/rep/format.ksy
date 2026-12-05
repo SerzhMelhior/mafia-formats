@@ -89,7 +89,7 @@ types:
         repeat: expr
         repeat-expr: count
       - id: padding
-        size: anim_names_size - 8 - count * 52
+        size: _root.anim_names_size - 8 - count * 52
 
   actor_entry:
     seq:
