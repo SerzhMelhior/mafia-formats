@@ -1,0 +1,17 @@
+id: mafia.pc.setup_exe
+name: "Setup.exe"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Setup.exe"
+bt: ../../setup_exe.bt
+sources:
+  - "010: setup_exe.bt"
+notes: |
+  Installer; PE32 resources, imports, overlay.

@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_don_ocas
+name: C_don_ocas
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x070"
+vtable: "0x623EF8"
+constructor: "0x44C640"
+actor_type: "0x13"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/ai/C_person_traffic.cpp"
+  symbol: "C_don_ocas"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

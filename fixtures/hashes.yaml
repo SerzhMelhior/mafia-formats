@@ -47,3 +47,23 @@ samples:
     path: "MISSIONS/01.01-Pribytie/road.bin"
     size: 3052
     sha256: "d60de866b1a651c18b262ea07447b71b1d8bdb7b41fd613eed77325ce8b94648"
+
+  - format: mafia.pc.check_bin
+    path: "MISSIONS/01.01-Pribytie/check.bin"
+    size: 100030
+    sha256: "9cfaf24efd9663fd0fdf35e67a815eb4fdce229b2a04766bdc1e2a2460465176"
+
+  - format: mafia.pc.clusters
+    path: "MISSIONS/01.01-Pribytie/clusters.seg"
+    size: 34072
+    sha256: "b9e96ff9e622c524bfaa375a318cfbe4330815e3157105eea211862f4181fb87"
+
+  - format: mafia.pc.menu_def
+    path: "Unpacked/tables/menu.def"
+    size: 29124
+    sha256: "3c64d4817da8f7759b002a0707c0152983bea32de5e9c88e688f543c18a132db"
+
+  - format: mafia.pc.mnu
+    path: "Unpacked/tables/MENU/bonus_car.mnu"
+    size: 208
+    sha256: "56805b7a133070e268df98e1f78151d89d4fdba42e389dff34a284abe84e9848"

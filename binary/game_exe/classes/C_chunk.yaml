@@ -1,0 +1,14 @@
+id: mafia.pc.steam1.2.game_exe.C_chunk
+name: C_chunk
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x20"
+constructor: null
+bases: []
+behavior:
+  source: "marvis-re:game/C_chunk.cpp"
+  symbol: "C_chunk"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

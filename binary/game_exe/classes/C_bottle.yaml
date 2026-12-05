@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_bottle
+name: C_bottle
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x138"
+vtable: "0x6233F0"
+constructor: "0x412350"
+actor_type: "0x0A"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/actors/C_bottle.cpp"
+  symbol: "C_bottle"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

@@ -1,0 +1,17 @@
+id: mafia.pc.ijoy_dll
+name: "IJoy.dll"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "IJoy.dll"
+bt: ../../ijoy_dll.bt
+sources:
+  - "010: ijoy_dll.bt"
+notes: |
+  Force-feedback DLL; PE32 layout and export.

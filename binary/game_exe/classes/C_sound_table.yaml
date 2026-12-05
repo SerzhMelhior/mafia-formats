@@ -1,0 +1,15 @@
+id: mafia.pc.steam1.2.game_exe.C_sound_table
+name: C_sound_table
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x1C"
+vtable: "0x625410"
+constructor: "0x55EDD0"
+bases: []
+behavior:
+  source: "marvis-re:game/tools.cpp"
+  symbol: "C_sound_table"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

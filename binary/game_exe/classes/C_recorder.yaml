@@ -1,0 +1,15 @@
+id: mafia.pc.steam1.2.game_exe.C_recorder
+name: C_recorder
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x12C"
+vtable: "0x625AD8"
+constructor: null
+bases: []
+behavior:
+  source: "marvis-re:game/mission/C_recorder.cpp"
+  symbol: "C_recorder"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

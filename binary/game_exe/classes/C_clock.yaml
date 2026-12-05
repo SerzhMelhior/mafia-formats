@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_clock
+name: C_clock
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x088"
+vtable: "0x625648"
+constructor: "0x56ADD0"
+actor_type: "0x22"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/actors/c_clock.cpp"
+  symbol: "C_clock"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

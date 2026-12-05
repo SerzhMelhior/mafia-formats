@@ -1,0 +1,17 @@
+id: mafia.pc.rw_data_dll
+name: "rw_data.dll"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "rw_data.dll"
+bt: ../../rw_data_dll.bt
+sources:
+  - "010: rw_data_dll.bt"
+notes: |
+  DTA archive API DLL; PE32 layout and exports.

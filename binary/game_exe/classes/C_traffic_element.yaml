@@ -1,0 +1,14 @@
+id: mafia.pc.steam1.2.game_exe.C_traffic_element
+name: C_traffic_element
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x200"
+constructor: "0x4513A0"
+bases: []
+behavior:
+  source: "marvis-re:game/ai/C_person_traffic.cpp"
+  symbol: "C_traffic_element"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

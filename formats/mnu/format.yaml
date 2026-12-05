@@ -1,0 +1,18 @@
+id: mafia.pc.mnu
+name: "MNU menu"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "tables/menu/*.mnu"
+spec: format.ksy
+bt: ../../mnu.bt
+sources:
+  - "010: mnu.bt"
+notes: |
+  Runtime menu definition; 32-byte items.

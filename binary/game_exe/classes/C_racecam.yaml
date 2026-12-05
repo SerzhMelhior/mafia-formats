@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_racecam
+name: C_racecam
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x088"
+vtable: "0x625950"
+constructor: "0x596200"
+actor_type: "0x1C"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/camera/c_racecam.cpp"
+  symbol: "C_racecam"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

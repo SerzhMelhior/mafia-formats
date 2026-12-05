@@ -1,0 +1,15 @@
+id: mafia.pc.steam1.2.game_exe.C_web_path
+name: C_web_path
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x1D"
+vtable: "0x6251F8"
+constructor: null
+bases: []
+behavior:
+  source: "marvis-re:game/ai/pathweb.cpp"
+  symbol: "C_web_path"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

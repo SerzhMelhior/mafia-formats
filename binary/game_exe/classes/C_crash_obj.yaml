@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_crash_obj
+name: C_crash_obj
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x3C0"
+vtable: "0x623918"
+constructor: "0x431B40"
+actor_type: "0x1A"
+bases:
+  - C_PhThing
+behavior:
+  source: "marvis-re:game/actors/C_PhThings.cpp"
+  symbol: "C_crash_obj"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

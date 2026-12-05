@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_irenka
+name: C_irenka
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x10C"
+vtable: "0x623E08"
+constructor: "0x445850"
+actor_type: "0x1F"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/actors/C_irenka.cpp"
+  symbol: "C_irenka"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

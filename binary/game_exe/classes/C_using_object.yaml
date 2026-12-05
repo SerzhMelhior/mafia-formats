@@ -1,0 +1,14 @@
+id: mafia.pc.steam1.2.game_exe.C_using_object
+name: C_using_object
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x38"
+constructor: null
+bases: []
+behavior:
+  source: "marvis-re:game/tools.cpp"
+  symbol: "C_using_object"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

@@ -1,0 +1,17 @@
+id: mafia.pc.clusters
+name: "AI check segments"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: partial
+confidence: medium
+files:
+  - "missions/*/clusters.seg"
+bt: ../../clusters.bt
+sources:
+  - "010: clusters.bt"
+notes: |
+  AI check segments with specials and segment data.

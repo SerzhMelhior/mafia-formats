@@ -1,0 +1,20 @@
+id: mafia.pc.steam1.2.game_exe.C_detector
+name: C_detector
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x128"
+vtables:
+  - "0x6239B0"
+  - "0x623A48"
+constructor: "0x432880"
+actor_type: "5"
+bases:
+  - C_actor
+  - C_program
+behavior:
+  source: "marvis-re:game/actors/C_detector.cpp"
+  symbol: "C_detector"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

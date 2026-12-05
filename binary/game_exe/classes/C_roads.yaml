@@ -1,0 +1,15 @@
+id: mafia.pc.steam1.2.game_exe.C_roads
+name: C_roads
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x24"
+vtable: "0x625370"
+constructor: "0x559CD0"
+bases: []
+behavior:
+  source: "marvis-re:game/ai/road_web.cpp"
+  symbol: "C_roads"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

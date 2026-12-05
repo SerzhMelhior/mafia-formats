@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_railway
+name: C_railway
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x370"
+vtable: "0x624A70"
+constructor: "0x4865B0"
+actor_type: "8"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/vehicles/C_railway.cpp"
+  symbol: "C_railway"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

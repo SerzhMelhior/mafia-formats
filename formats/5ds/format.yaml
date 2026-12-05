@@ -1,0 +1,17 @@
+id: mafia.pc.5ds
+name: "5DS animation"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "*.5ds"
+bt: ../../5ds.bt
+sources:
+  - "010: 5ds.bt"
+notes: |
+  Animation format. Mafia version 20, checked against 1987 files.

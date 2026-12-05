@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_box_new
+name: C_box_new
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x3A8"
+vtable: "0x6254F0"
+constructor: "0x5674F0"
+actor_type: "0x23"
+bases:
+  - C_PhThing
+behavior:
+  source: "marvis-re:game/actors/C_box_new.cpp"
+  symbol: "C_box_new"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

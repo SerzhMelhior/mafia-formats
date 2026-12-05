@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_seagull
+name: C_seagull
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x244"
+vtable: "0x625BB0"
+constructor: "0x59E7E0"
+actor_type: "0x17"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/mission/C_recorder.cpp"
+  symbol: "C_seagull"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

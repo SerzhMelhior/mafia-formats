@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_grenade
+name: C_grenade
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x160"
+vtable: "0x623D70"
+constructor: "0x445260"
+actor_type: "0x0E"
+bases:
+  - C_bottle
+behavior:
+  source: "marvis-re:game/actors/C_grenade.cpp"
+  symbol: "C_grenade"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

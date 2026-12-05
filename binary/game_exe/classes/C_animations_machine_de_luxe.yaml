@@ -1,0 +1,14 @@
+id: mafia.pc.steam1.2.game_exe.C_animations_machine_de_luxe
+name: C_animations_machine_de_luxe
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x128"
+constructor: "0x40E010"
+bases: []
+behavior:
+  source: "marvis-re:game/actors/C_animations.cpp"
+  symbol: "C_animations_machine_de_luxe"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

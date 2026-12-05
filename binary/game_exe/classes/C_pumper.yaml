@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_pumper
+name: C_pumper
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x2AC"
+vtable: "0x624990"
+constructor: "0x47C540"
+actor_type: "0x19"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/actors/C_pumper.cpp"
+  symbol: "C_pumper"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_wagon
+name: C_wagon
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x1A8"
+vtable: "0x624E78"
+constructor: "0x4F1B50"
+actor_type: "0x1E"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/vehicles/C_wagon.cpp"
+  symbol: "C_wagon"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

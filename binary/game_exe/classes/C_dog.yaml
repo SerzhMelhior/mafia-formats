@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_dog
+name: C_dog
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x310"
+vtable: "0x623A70"
+constructor: "0x434030"
+actor_type: "0x15"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/actors/C_dog.cpp"
+  symbol: "C_dog"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

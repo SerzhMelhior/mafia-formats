@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_cartridge
+name: C_cartridge
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x13C"
+vtable: "0x623880"
+constructor: "0x4307D0"
+actor_type: "0x10"
+bases:
+  - C_bottle
+behavior:
+  source: "marvis-re:game/actors/C_cartridge.cpp"
+  symbol: "C_cartridge"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

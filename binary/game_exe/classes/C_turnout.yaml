@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_turnout
+name: C_turnout
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x1A0"
+vtable: "0x624D58"
+constructor: "0x4BC360"
+actor_type: "0x18"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/vehicles/C_turnout.cpp"
+  symbol: "C_turnout"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

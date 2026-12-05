@@ -1,0 +1,18 @@
+id: mafia.pc.check_bin
+name: "Walking path nodes"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "missions/*/check.bin"
+spec: format.ksy
+bt: ../../check.bin.bt
+sources:
+  - "010: check.bin.bt"
+notes: |
+  Web of walking-path nodes and their connections.

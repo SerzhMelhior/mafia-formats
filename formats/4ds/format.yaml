@@ -1,0 +1,17 @@
+id: mafia.pc.4ds
+name: "4DS model"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: partial
+confidence: medium
+files:
+  - "*.4ds"
+bt: ../../4ds.bt
+sources:
+  - "010: 4ds.bt"
+notes: |
+  Model and mesh format: frames, geometry, materials and textures.

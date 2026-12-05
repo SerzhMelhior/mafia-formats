@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_player
+name: C_player
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0xB00"
+vtable: "0x625878"
+constructor: "0x58F170"
+actor_type: "2"
+bases:
+  - C_human
+behavior:
+  source: "marvis-re:game/actors/C_player.cpp"
+  symbol: "C_player"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

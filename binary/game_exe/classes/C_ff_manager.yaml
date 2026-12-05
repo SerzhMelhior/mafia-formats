@@ -1,0 +1,14 @@
+id: mafia.pc.steam1.2.game_exe.C_ff_manager
+name: C_ff_manager
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x30"
+constructor: "0x444630"
+bases: []
+behavior:
+  source: "marvis-re:game/input/C_ff_manager.cpp"
+  symbol: "C_ff_manager"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

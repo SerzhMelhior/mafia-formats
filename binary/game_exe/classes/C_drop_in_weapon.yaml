@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_drop_in_weapon
+name: C_drop_in_weapon
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x3D4"
+vtable: "0x623C28"
+constructor: "0x4435B0"
+actor_type: "0x25"
+bases:
+  - C_PhThing
+behavior:
+  source: "marvis-re:game/actors/C_drop_in_weapon.cpp"
+  symbol: "C_drop_in_weapon"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

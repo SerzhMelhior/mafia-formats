@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_public_physics
+name: C_public_physics
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x38C"
+vtable: "0x6248F8"
+constructor: "0x47C3A0"
+actor_type: "0x20"
+bases:
+  - C_PhThing
+behavior:
+  source: "marvis-re:game/actors/C_public_physics.cpp"
+  symbol: "C_public_physics"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

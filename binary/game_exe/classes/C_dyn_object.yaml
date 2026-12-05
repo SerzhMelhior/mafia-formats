@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_dyn_object
+name: C_dyn_object
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0xC9C"
+vtable: "0x6234F8"
+constructor: "0x418930"
+actor_type: "9"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/actors/C_dyn_object.cpp"
+  symbol: "C_dyn_object"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

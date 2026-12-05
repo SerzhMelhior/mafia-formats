@@ -1,0 +1,17 @@
+id: mafia.pc.chg
+name: "Cutscene and difficulty"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: partial
+confidence: medium
+files:
+  - "Unpacked/DIFF/*.chg"
+bt: ../../chg.bt
+sources:
+  - "010: chg.bt"
+notes: |
+  Cutscene and difficulty blocks: objects, links, scripts.

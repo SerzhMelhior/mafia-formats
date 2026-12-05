@@ -1,0 +1,18 @@
+id: mafia.pc.pe32
+name: "PE32"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "*.exe"
+  - "*.dll"
+bt: ../../pe32.bt
+sources:
+  - "010: pe32.bt"
+notes: |
+  Generic PE32 parser used by the per-binary templates.

@@ -1,0 +1,17 @@
+id: mafia.pc.rep
+name: "Cutscene recording"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "RECORDS/*.rep"
+bt: ../../rep.bt
+sources:
+  - "010: rep.bt"
+notes: |
+  Cutscene recording: header, actor entries, records, camera keys, tracks.

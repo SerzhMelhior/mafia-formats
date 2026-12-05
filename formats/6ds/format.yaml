@@ -1,0 +1,17 @@
+id: mafia.pc.6ds
+name: "6DS animation"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "*.6ds"
+bt: ../../6ds.bt
+sources:
+  - "010: 6ds.bt"
+notes: |
+  Animation format. Checked against all 37 shipped files.

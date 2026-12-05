@@ -1,0 +1,15 @@
+id: mafia.pc.steam1.2.game_exe.C_rmorf
+name: C_rmorf
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x8"
+vtable: "0x624B50"
+constructor: "0x499280"
+bases: []
+behavior:
+  source: "marvis-re:game/mission/C_rmorf.cpp"
+  symbol: "C_rmorf"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

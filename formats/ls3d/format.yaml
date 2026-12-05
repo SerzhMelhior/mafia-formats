@@ -1,0 +1,15 @@
+id: mafia.pc.ls3d
+name: "LS3D common structures"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: partial
+confidence: high
+bt: ../../ls3d.bt
+sources:
+  - "010: ls3d.bt"
+notes: |
+  Shared 010 definitions (vectors, matrices, frame types); not a standalone file format.

@@ -1,0 +1,18 @@
+id: mafia.pc.road_bin
+name: "Road network"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "missions/*/road.bin"
+spec: format.ksy
+bt: ../../road.bin.bt
+sources:
+  - "010: road.bin.bt"
+notes: |
+  Car road network: crossings and nodes.

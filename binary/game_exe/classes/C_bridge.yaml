@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_bridge
+name: C_bridge
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x194"
+vtable: "0x625588"
+constructor: "0x567D10"
+actor_type: "0x14"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/actors/C_bridge.cpp"
+  symbol: "C_bridge"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

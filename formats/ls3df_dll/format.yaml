@@ -1,0 +1,17 @@
+id: mafia.pc.ls3df_dll
+name: "LS3DF.dll"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "LS3DF.dll"
+bt: ../../ls3df_dll.bt
+sources:
+  - "010: ls3df_dll.bt"
+notes: |
+  Engine DLL; PE32, exports, imports, relocations, resources.

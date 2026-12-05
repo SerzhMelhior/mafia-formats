@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_airplane
+name: C_airplane
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x3F0"
+vtable: "0x623318"
+constructor: "0x409390"
+actor_type: "0x16"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/vehicles/C_airplane.cpp"
+  symbol: "C_airplane"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

@@ -1,0 +1,18 @@
+id: mafia.pc.textdb
+name: "Text database"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "tables/textdb_*.def"
+spec: format.ksy
+bt: ../../textdb_xx.def.bt
+sources:
+  - "010: textdb_xx.def.bt"
+notes: |
+  String table: id/offset entries and a zero-terminated heap.

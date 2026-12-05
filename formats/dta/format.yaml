@@ -1,0 +1,17 @@
+id: mafia.pc.dta
+name: "DTA archive"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: partial
+confidence: medium
+files:
+  - "*.dta"
+bt: ../../dta.bt
+sources:
+  - "010: dta.bt"
+notes: |
+  Encrypted archive with a file table and metadata.

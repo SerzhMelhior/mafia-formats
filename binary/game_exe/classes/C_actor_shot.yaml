@@ -1,0 +1,17 @@
+id: mafia.pc.steam1.2.game_exe.C_actor_shot
+name: C_actor_shot
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x08C"
+vtable: "0x625458"
+constructor: "0x566F40"
+actor_type: "0x21"
+bases:
+  - C_actor
+behavior:
+  source: "marvis-re:game/actors/C_actor_shot.cpp"
+  symbol: "C_actor_shot"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

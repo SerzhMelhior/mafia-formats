@@ -1,0 +1,14 @@
+id: mafia.pc.steam1.2.game_exe.C_driver
+name: C_driver
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x29C"
+constructor: "0x43BD90"
+bases: []
+behavior:
+  source: "marvis-re:game/ai/C_driver.cpp"
+  symbol: "C_driver"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

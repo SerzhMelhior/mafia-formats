@@ -1,0 +1,14 @@
+id: mafia.pc.steam1.2.game_exe.C_fire
+name: C_fire
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x30"
+constructor: "0x55D880"
+bases: []
+behavior:
+  source: "marvis-re:game/tools.cpp"
+  symbol: "C_fire"
+evidence:
+  - "game_exe.bt: class inventory"
+confidence: medium

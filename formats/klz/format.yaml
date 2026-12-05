@@ -1,0 +1,17 @@
+id: mafia.pc.klz
+name: "Collision tree"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: partial
+confidence: medium
+files:
+  - "missions/*/tree.klz"
+bt: ../../klz.bt
+sources:
+  - "010: klz.bt"
+notes: |
+  Collision tree: frames, grid, faces, volumes.
