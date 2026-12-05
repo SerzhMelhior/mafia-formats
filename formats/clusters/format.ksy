@@ -62,11 +62,36 @@ types:
             2: data2
             4: data4
             _: raw
-      - id: specials
-        type: special
-        repeat: expr
-        repeat-expr: flags >> 28
-
+      - id: special_0
+        type:
+          switch-on: (flags >> 4) & 0xF
+          cases: {0: empty, 1: special1, 2: special2, 4: special4, 8: special8, _: raw}
+        if: (flags >> 28) > 0
+      - id: special_1
+        type:
+          switch-on: (flags >> 8) & 0xF
+          cases: {0: empty, 1: special1, 2: special2, 4: special4, 8: special8, _: raw}
+        if: (flags >> 28) > 1
+      - id: special_2
+        type:
+          switch-on: (flags >> 12) & 0xF
+          cases: {0: empty, 1: special1, 2: special2, 4: special4, 8: special8, _: raw}
+        if: (flags >> 28) > 2
+      - id: special_3
+        type:
+          switch-on: (flags >> 16) & 0xF
+          cases: {0: empty, 1: special1, 2: special2, 4: special4, 8: special8, _: raw}
+        if: (flags >> 28) > 3
+      - id: special_4
+        type:
+          switch-on: (flags >> 20) & 0xF
+          cases: {0: empty, 1: special1, 2: special2, 4: special4, 8: special8, _: raw}
+        if: (flags >> 28) > 4
+      - id: special_5
+        type:
+          switch-on: (flags >> 24) & 0xF
+          cases: {0: empty, 1: special1, 2: special2, 4: special4, 8: special8, _: raw}
+        if: (flags >> 28) > 5
   empty:
     seq:
       - id: dummy
@@ -107,19 +132,6 @@ types:
         type: vector3
       - id: unknown_c
         type: s4
-
-  special:
-    seq:
-      - id: body
-        type:
-          switch-on: (_parent.flags >> (4 + 4 * _index)) & 0xF
-          cases:
-            0: empty
-            1: special1
-            2: special2
-            4: special4
-            8: special8
-            _: raw
 
   special1:
     seq:

@@ -190,7 +190,7 @@ types:
         repeat: expr
         repeat-expr: num_face_groups
 
-  object:
+  mesh_object:
     seq:
       - id: instance_id
         type: u2
@@ -385,7 +385,7 @@ types:
   visual_body:
     seq:
       - id: object
-        type: object
+        type: mesh_object
       - id: extra
         type:
           switch-on: _parent.visual_type
