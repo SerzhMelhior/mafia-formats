@@ -61,9 +61,10 @@ MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia" \
 
 ## Relationship to marvis-re
 
-`marvis-re` is the reconstruction of the game's C++ code and behaviour. This
-repository does not duplicate it. Binary entries link to `marvis-re` for
-behaviour; this repository owns file formats, parsers, templates and tests.
+[`marvis-re`](https://github.com/Marvisak/mafia-re) is the reconstruction of
+the game's C++ code and behaviour. This repository does not duplicate it.
+Binary entries link to `marvis-re` for behaviour; this repository owns file
+formats, parsers, templates and tests.
 
 ```yaml
 behavior:
@@ -87,9 +88,10 @@ sources:
 
 - **Mafia: The City of Lost Heaven** — game and file data. The game is
   © Illusion Softworks / 2K Games. No game assets are distributed here.
-- **marvis-re** — reconstructed C++ source, class layouts, function addresses,
-  `docs/game-files.md` and `tools/reconstruct_game_exe.py`. Used as the
-  behavioural source of truth for `Game.exe`.
+- **[marvis-re](https://github.com/Marvisak/mafia-re)** — reconstructed C++
+  source, class layouts, function addresses, `docs/game-files.md` and
+  `tools/reconstruct_game_exe.py`. Used as the behavioural source of truth for
+  `Game.exe`.
 - **Legacy 010 Editor templates** — `4ds.bt`, `5ds.bt`, `6ds.bt`, `cache.bin.bt`,
   `car_table.bt`, `check.bin.bt`, `chg.bt`, `clusters.bt`, `dat.bt`, `dta.bt`,
   `effects.bin.bt`, `game_exe.bt`, `ijoy_dll.bt`, `klz.bt`, `ls3d.bt`,
