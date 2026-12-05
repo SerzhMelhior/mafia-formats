@@ -10,6 +10,7 @@ status: partial
 confidence: medium
 files:
   - "missions/*/tree.klz"
+spec: format.ksy
 bt: ../../klz.bt
 sources:
   - "010: klz.bt"

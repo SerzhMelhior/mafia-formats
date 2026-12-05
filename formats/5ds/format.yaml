@@ -10,6 +10,7 @@ status: verified
 confidence: high
 files:
   - "*.5ds"
+spec: format.ksy
 bt: ../../5ds.bt
 sources:
   - "010: 5ds.bt"

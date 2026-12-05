@@ -10,6 +10,7 @@ status: partial
 confidence: medium
 files:
   - "missions/*/clusters.seg"
+spec: format.ksy
 bt: ../../clusters.bt
 sources:
   - "010: clusters.bt"

@@ -20,25 +20,25 @@ formats/<name>/
 
 | ID | Directory | Status |
 |---|---|---|
-| `mafia.pc.4ds` | `4ds/` | partial |
-| `mafia.pc.5ds` | `5ds/` | verified layout |
-| `mafia.pc.6ds` | `6ds/` | verified layout |
+| `mafia.pc.4ds` | `4ds/` | partial Kaitai |
+| `mafia.pc.5ds` | `5ds/` | verified Kaitai |
+| `mafia.pc.6ds` | `6ds/` | verified Kaitai |
 | `mafia.pc.cache_bin` | `cache_bin/` | partial Kaitai |
-| `mafia.pc.car_table` | `car_table/` | verified layout |
+| `mafia.pc.car_table` | `car_table/` | verified Kaitai |
 | `mafia.pc.check_bin` | `check_bin/` | verified Kaitai |
-| `mafia.pc.chg` | `chg/` | partial |
-| `mafia.pc.clusters` | `clusters/` | partial |
+| `mafia.pc.chg` | `chg/` | partial Kaitai |
+| `mafia.pc.clusters` | `clusters/` | verified Kaitai |
 | `mafia.pc.dat` | `dat/` | verified Kaitai |
-| `mafia.pc.dta` | `dta/` | partial |
+| `mafia.pc.dta` | `dta/` | partial Kaitai (envelope) |
 | `mafia.pc.effects_bin` | `effects_bin/` | verified Kaitai |
 | `mafia.pc.ijoy_dll` | `ijoy_dll/` | verified PE32 |
-| `mafia.pc.klz` | `klz/` | partial |
+| `mafia.pc.klz` | `klz/` | verified Kaitai |
 | `mafia.pc.ls3d` | `ls3d/` | shared definitions |
 | `mafia.pc.ls3df_dll` | `ls3df_dll/` | verified PE32 |
 | `mafia.pc.menu_def` | `menu_def/` | verified Kaitai |
 | `mafia.pc.mnu` | `mnu/` | verified Kaitai |
 | `mafia.pc.pe32` | `pe32/` | verified generic |
-| `mafia.pc.rep` | `rep/` | verified layout |
+| `mafia.pc.rep` | `rep/` | verified Kaitai |
 | `mafia.pc.road_bin` | `road_bin/` | verified Kaitai |
 | `mafia.pc.rw_data_dll` | `rw_data_dll/` | verified PE32 |
 | `mafia.pc.scene2` | `scene2/` | partial Kaitai |
@@ -47,6 +47,5 @@ formats/<name>/
 
 ## Migration status
 
-- **Kaitai written**: `dat`, `cache_bin`, `car_table`, `scene2`, `check_bin`, `effects_bin`, `textdb`, `mnu`, `menu_def`, `road_bin`.
-- **Registry card only**: the rest; the legacy `.bt` remains the authoritative decoder until its Kaitai spec is written.
-- **PE-based**: `pe32`, `ijoy_dll`, `ls3df_dll`, `rw_data_dll`, `setup_exe`; they reuse the generic `pe32.bt`.
+- **Kaitai written**: `4ds`, `5ds`, `6ds`, `cache_bin`, `car_table`, `check_bin`, `chg`, `clusters`, `dat`, `dta` (envelope), `effects_bin`, `klz`, `menu_def`, `mnu`, `rep`, `road_bin`, `scene2`, `textdb`.
+- **Registry card only**: `ijoy_dll`, `ls3d`, `ls3df_dll`, `pe32`, `rw_data_dll`, `setup_exe`; they are PE32 binaries or shared definitions and reuse `pe32.bt`.

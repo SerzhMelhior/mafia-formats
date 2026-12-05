@@ -10,6 +10,7 @@ status: partial
 confidence: medium
 files:
   - "*.dta"
+spec: format.ksy
 bt: ../../dta.bt
 sources:
   - "010: dta.bt"

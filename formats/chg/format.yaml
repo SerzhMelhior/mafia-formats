@@ -10,6 +10,7 @@ status: partial
 confidence: medium
 files:
   - "Unpacked/DIFF/*.chg"
+spec: format.ksy
 bt: ../../chg.bt
 sources:
   - "010: chg.bt"

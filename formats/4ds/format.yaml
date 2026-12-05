@@ -10,6 +10,7 @@ status: partial
 confidence: medium
 files:
   - "*.4ds"
+spec: format.ksy
 bt: ../../4ds.bt
 sources:
   - "010: 4ds.bt"

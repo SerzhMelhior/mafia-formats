@@ -10,6 +10,7 @@ status: verified
 confidence: high
 files:
   - "RECORDS/*.rep"
+spec: format.ksy
 bt: ../../rep.bt
 sources:
   - "010: rep.bt"
