@@ -1,0 +1,44 @@
+# Sample validation report
+
+Run against a Steam 1.2 installation with:
+
+```bash
+MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia" \
+  node tools/test_samples.js --all
+```
+
+Result: **4551 files parsed, 0 failures.**
+
+| Format | Files | OK |
+|---|---:|---:|
+| dat | 3244 | 3244 |
+| car_table | 103 | 103 |
+| check_bin | 107 | 107 |
+| effects_bin | 114 | 114 |
+| textdb | 4 | 4 |
+| mnu | 108 | 108 |
+| menu_def | 1 | 1 |
+| road_bin | 99 | 99 |
+| clusters | 87 | 87 |
+| klz | 112 | 112 |
+| 6ds | 37 | 37 |
+| 5ds | 100 | 100 |
+| 4ds | 100 | 100 |
+| chg | 92 | 92 |
+| rep | 93 | 93 |
+| scene2 | 100 | 100 |
+| cache_bin | 38 | 38 |
+| dta | 8 | 8 |
+| ijoy_dll | 1 | 1 |
+| ls3df_dll | 1 | 1 |
+| rw_data_dll | 1 | 1 |
+| setup_exe | 1 | 1 |
+
+Limits were disabled for this run (`--all`). `samples.yaml` keeps smaller
+per-format limits for quick local iterations.
+
+The full machine-readable report is written to `index/sample_report.json` and
+is intentionally ignored by Git because it contains local paths.
+
+Sample hashes are in `fixtures/hashes.yaml`; game files themselves are not
+distributed.
