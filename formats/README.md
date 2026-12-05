@@ -31,21 +31,21 @@ formats/<name>/
 | `mafia.pc.dat` | `dat/` | verified Kaitai |
 | `mafia.pc.dta` | `dta/` | partial Kaitai (envelope) |
 | `mafia.pc.effects_bin` | `effects_bin/` | verified Kaitai |
-| `mafia.pc.ijoy_dll` | `ijoy_dll/` | verified PE32 |
+| `mafia.pc.ijoy_dll` | `ijoy_dll/` | verified Kaitai PE32 |
 | `mafia.pc.klz` | `klz/` | verified Kaitai |
 | `mafia.pc.ls3d` | `ls3d/` | shared definitions |
-| `mafia.pc.ls3df_dll` | `ls3df_dll/` | verified PE32 |
+| `mafia.pc.ls3df_dll` | `ls3df_dll/` | verified Kaitai PE32 |
 | `mafia.pc.menu_def` | `menu_def/` | verified Kaitai |
 | `mafia.pc.mnu` | `mnu/` | verified Kaitai |
-| `mafia.pc.pe32` | `pe32/` | verified generic |
+| `mafia.pc.pe32` | `pe32/` | verified Kaitai generic |
 | `mafia.pc.rep` | `rep/` | verified Kaitai |
 | `mafia.pc.road_bin` | `road_bin/` | verified Kaitai |
-| `mafia.pc.rw_data_dll` | `rw_data_dll/` | verified PE32 |
+| `mafia.pc.rw_data_dll` | `rw_data_dll/` | verified Kaitai PE32 |
 | `mafia.pc.scene2` | `scene2/` | partial Kaitai |
-| `mafia.pc.setup_exe` | `setup_exe/` | verified PE32 |
+| `mafia.pc.setup_exe` | `setup_exe/` | verified Kaitai PE32 |
 | `mafia.pc.textdb` | `textdb_xx_def/` | verified Kaitai |
 
 ## Migration status
 
-- **Kaitai written**: `4ds`, `5ds`, `6ds`, `cache_bin`, `car_table`, `check_bin`, `chg`, `clusters`, `dat`, `dta` (envelope), `effects_bin`, `klz`, `menu_def`, `mnu`, `rep`, `road_bin`, `scene2`, `textdb`.
-- **Registry card only**: `ijoy_dll`, `ls3d`, `ls3df_dll`, `pe32`, `rw_data_dll`, `setup_exe`; they are PE32 binaries or shared definitions and reuse `pe32.bt`.
+- **Kaitai written**: `4ds`, `5ds`, `6ds`, `cache_bin`, `car_table`, `check_bin`, `chg`, `clusters`, `dat`, `dta` (envelope), `effects_bin`, `ijoy_dll`, `klz`, `ls3df_dll`, `menu_def`, `mnu`, `pe32`, `rep`, `road_bin`, `rw_data_dll`, `scene2`, `setup_exe`, `textdb`.
+- **Registry card only**: `ls3d`; it is a shared definitions file, not a standalone format.

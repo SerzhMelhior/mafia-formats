@@ -69,7 +69,7 @@ behavior:
 - PE / resources / patches: documented in `game_exe.bt`;
 - class inventory and vtables: `game_exe.bt` plus 51 cards in `binary/game_exe/classes`;
 - script command table and handler profiles: documented in `game_exe.bt`;
-- file formats: all 24 formats have registry cards; 18 have Kaitai specs;
+- file formats: all 24 formats have registry cards; 23 have Kaitai specs;
 - CI and generators: initial skeleton, ready for a remote.
 
 ## Authors

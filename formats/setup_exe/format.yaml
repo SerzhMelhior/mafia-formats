@@ -10,6 +10,7 @@ status: verified
 confidence: high
 files:
   - "Setup.exe"
+spec: format.ksy
 bt: ../../setup_exe.bt
 sources:
   - "010: setup_exe.bt"

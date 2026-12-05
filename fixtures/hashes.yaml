@@ -97,3 +97,23 @@ samples:
     path: "Unpacked/RECORDS/record00.rep"
     size: 36024
     sha256: "1fe765f37e2f3af8c3895dcbc8793f3f3a4a6405e7f6a9480fbe34be5e3fcb41"
+
+  - format: mafia.pc.ijoy_dll
+    path: "IJoy.dll"
+    size: 65536
+    sha256: "4e7441a927ccc7e7609c11ff6f829bf236c98360e392201611b348300a31fc2d"
+
+  - format: mafia.pc.ls3df_dll
+    path: "LS3DF.dll"
+    size: 872448
+    sha256: "e211c85009440d6c032f2074d79184f074a9a046574648745c2594b4cef178a6"
+
+  - format: mafia.pc.rw_data_dll
+    path: "rw_data.dll"
+    size: 65536
+    sha256: "30783f20cdd5175dc106970492b39f6509d9b5a176d0f0fa171f0e7534eb1b5d"
+
+  - format: mafia.pc.setup_exe
+    path: "Setup.exe"
+    size: 98358
+    sha256: "63520cd5c00fd6f19a0f04c9ad2057b7d66183d2c16f5788417df87d61663332"

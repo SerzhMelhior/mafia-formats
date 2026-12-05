@@ -10,6 +10,7 @@ status: verified
 confidence: high
 files:
   - "rw_data.dll"
+spec: format.ksy
 bt: ../../rw_data_dll.bt
 sources:
   - "010: rw_data_dll.bt"

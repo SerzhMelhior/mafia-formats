@@ -10,6 +10,7 @@ status: verified
 confidence: high
 files:
   - "LS3DF.dll"
+spec: format.ksy
 bt: ../../ls3df_dll.bt
 sources:
   - "010: ls3df_dll.bt"

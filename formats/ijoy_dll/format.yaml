@@ -10,6 +10,7 @@ status: verified
 confidence: high
 files:
   - "IJoy.dll"
+spec: format.ksy
 bt: ../../ijoy_dll.bt
 sources:
   - "010: ijoy_dll.bt"

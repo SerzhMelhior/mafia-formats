@@ -22,12 +22,27 @@ function walk(dir) {
   return out;
 }
 
+const files = walk(path.join(root, "formats"));
+const byId = new Map();
+for (const file of files) {
+  const ksy = YAML.parse(fs.readFileSync(file, "utf8"));
+  if (ksy.meta && ksy.meta.id) byId.set(ksy.meta.id, file);
+}
+
+const importer = {
+  importYaml(name) {
+    const file = byId.get(name);
+    if (!file) return Promise.reject(new Error("unknown import: " + name));
+    return Promise.resolve(YAML.parse(fs.readFileSync(file, "utf8")));
+  },
+};
+
 (async () => {
   let bad = 0;
-  for (const file of walk(path.join(root, "formats"))) {
+  for (const file of files) {
     try {
       const ksy = YAML.parse(fs.readFileSync(file, "utf8"));
-      await compiler.compile("javascript", ksy, null, false);
+      await compiler.compile("javascript", ksy, importer, false);
       console.log("OK " + path.relative(root, file));
     } catch (err) {
       bad += 1;
