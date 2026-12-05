@@ -67,10 +67,10 @@ behavior:
 ## Status
 
 - PE / resources / patches: documented in `game_exe.bt`;
-- class inventory and vtables: documented in `game_exe.bt` and `binary/`;
+- class inventory and vtables: `game_exe.bt` plus 51 cards in `binary/game_exe/classes`;
 - script command table and handler profiles: documented in `game_exe.bt`;
-- file formats: migration in progress;
-- CI and generators: initial skeleton.
+- file formats: all 24 formats have registry cards; 10 have Kaitai specs;
+- CI and generators: initial skeleton, ready for a remote.
 
 ## Authors
 
