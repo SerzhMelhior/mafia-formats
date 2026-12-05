@@ -1,5 +1,7 @@
 # Mafia: The City of Lost Heaven — formats and binary knowledge base
 
+**Current release: v0.1.0.** See [CHANGELOG.md](CHANGELOG.md).
+
 This repository is the machine-readable and human-readable knowledge base for
 Mafia: The City of Lost Heaven file formats and `Game.exe`.
 
