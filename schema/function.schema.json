@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mafia-formats.local/schema/function.schema.json",
+  "title": "Mafia binary function card",
+  "type": "object",
+  "required": ["id", "name", "address", "game", "build"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "address": { "type": ["integer", "string"] },
+    "end": { "type": ["integer", "string"] },
+    "game": { "type": "string" },
+    "build": { "type": "string" },
+    "calling_convention": { "type": "string" },
+    "signature": { "type": "string" },
+    "owner": { "type": "string" },
+    "locals": { "type": "array", "items": { "type": ["string", "object"] } },
+    "conditions": { "type": "array", "items": { "type": "string" } },
+    "branches": { "type": "array", "items": { "type": "object" } },
+    "calls": { "type": "array", "items": { "type": "string" } },
+    "indirect_calls": { "type": "array", "items": { "type": "string" } },
+    "side_effects": { "type": "array", "items": { "type": "string" } },
+    "evidence": { "type": "array", "items": { "type": "string" } },
+    "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+    "notes": { "type": "string" }
+  },
+  "additionalProperties": true
+}

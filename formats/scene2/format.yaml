@@ -1,0 +1,24 @@
+id: mafia.pc.scene2
+name: Mission scene
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: partial
+confidence: medium
+files:
+  - "missions/*/scene2.bin"
+spec: format.ksy
+bt: ../../scene2.bt
+sources:
+  - "010: scene2.bt"
+  - "marvis-re: game/mission/C_mission.cpp"
+notes: |
+  Chunked mission scene.  Every node is uint16 tag, uint32 size
+  (including the 6-byte header), then the payload.
+  This Kaitai spec parses the full node tree, decodes the common
+  scalar/vector/string nodes and preserves unknown payloads as raw
+  bytes.  Actor-specific payloads (0xAE24) are raw for now; the
+  legacy scene2.bt remains the authoritative decoder for them.

@@ -1,0 +1,46 @@
+id: mafia.pc.car_table
+name: Mission car table
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "missions/*/car_table.dat"
+spec: format.ksy
+bt: ../../car_table.bt
+samples:
+  - note: "checked against all 72 car_table.dat files in Unpacked/MISSIONS"
+sources:
+  - "010: car_table.bt"
+  - "marvis-re: game/vehicles/C_car.cpp"
+notes: |
+  38-byte header, then recordCount - 1 12-byte records, then a u16
+  end marker.  magic 0x14448408, marker 0xCCCC, version 10.
+layout:
+  - { name: sizeMinus4, type: uint32, description: "FileSize() - 4" }
+  - { name: magic, type: uint32, description: "0x14448408" }
+  - { name: carCount, type: uint32, description: "83 for the full table" }
+  - { name: version, type: uint16, description: "10" }
+  - { name: marker, type: uint16, description: "0xCCCC" }
+  - { name: recordCount, type: uint32, description: "12-byte records + 1" }
+  - { name: dataSize, type: uint32, description: "related car data table size" }
+  - { name: reserved, type: uint32, description: "0" }
+  - { name: unknown1c, type: uint32, description: "10 in tested files" }
+  - { name: unknown20, type: uint16, description: "0" }
+  - { name: unknown22, type: uint16, description: "1" }
+  - { name: unknown24, type: uint16, description: "0" }
+  - name: records
+    type: struct
+    repeat: recordCount - 1
+    description: car records
+    fields:
+      - { name: type, type: uint16, description: "3, 4, 5, 7, 17 or 18" }
+      - { name: carId, type: uint16, description: "unique; 100..32220" }
+      - { name: index, type: uint32, description: "strictly increasing from 4" }
+      - { name: value1, type: uint16, description: "usually 1" }
+      - { name: value2, type: uint16, description: "usually 0" }
+  - { name: endMarker, type: uint16, description: "0x0003 or 0x0007" }

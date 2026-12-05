@@ -1,0 +1,78 @@
+id: mafia.pc.steam1.2.game_exe.C_car
+name: C_car
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x221C"
+vtable: "0x623618"
+vtables: ["0x623618", "0x6236B0"]
+constructor: "0x41BB80"
+destructor: "0x41BCB0"
+bases: ["C_actor", "C_Vehicle"]
+fields:
+  - { name: callback_context, offset: "0xCE4", type: "const void*", description: "this" }
+  - { name: unknown_20b0, offset: "0x20B0", type: bool }
+  - { name: sounds_on, offset: "0x20B1", type: bool }
+  - { name: police_model, offset: "0x20B2", type: bool }
+  - { name: unknown_20b3, offset: "0x20B3", type: bool }
+  - { name: parking_time, offset: "0x20D0", type: int }
+  - { name: explosion_time, offset: "0x20E8", type: int }
+  - { name: explosion_delay, offset: "0x20EC", type: int }
+  - { name: explosion_pending, offset: "0x20F0", type: bool }
+  - { name: show_damage, offset: "0x20F1", type: bool }
+  - { name: mafia_car, offset: "0x20F3", type: bool }
+  - { name: enter_protected, offset: "0x20F4", type: bool }
+  - { name: must_steal, offset: "0x20F6", type: bool }
+  - { name: axis, offset: "0x20F8", type: int }
+  - { name: unbreakable, offset: "0x20FC", type: uint32 }
+  - { name: police_car, offset: "0x2104", type: bool }
+  - { name: door_lock_time, offset: "0x2108", type: int }
+  - { name: door_locked, offset: "0x210C", type: bool }
+  - { name: break_motor, offset: "0x210D", type: bool }
+  - { name: hidden_by_camera, offset: "0x2119", type: bool }
+  - { name: color, offset: "0x211C", type: uint32 }
+  - { name: unknown_212c, offset: "0x212C", type: int, description: "CAR_UNKNOWN_212C_*" }
+  - { name: driver_killed, offset: "0x2131", type: bool }
+  - { name: fuel_pos, offset: "0x2138", type: "S_vector" }
+  - { name: tank_pos, offset: "0x2144", type: "S_vector" }
+  - { name: tank_radius, offset: "0x2150", type: float }
+  - { name: tank_hits_left, offset: "0x2154", type: int }
+  - { name: tank_hit_count, offset: "0x2158", type: int }
+  - { name: driven_by_player, offset: "0x215C", type: bool }
+  - { name: illegal_path, offset: "0x2170", type: bool }
+  - { name: show_energy, offset: "0x2178", type: int }
+  - { name: traffic_car, offset: "0x217D", type: bool }
+  - { name: model_name, offset: "0x218C", type: "char[32]" }
+  - { name: actual_level, offset: "0x21AC", type: int }
+  - { name: v_levels, offset: "0x21B0", type: "std::vector<S_CARINIT_CAR>" }
+  - { name: seat_objects, offset: "0x21C0", type: int }
+  - { name: enter_protect, offset: "0x21C4", type: uint32 }
+  - { name: v_seats, offset: "0x21C8", type: "std::vector<S_INPOINT>" }
+  - { name: shadow_frame, offset: "0x21D8", type: "I3D_frame*" }
+  - { name: locks, offset: "0x21DC", type: int }
+  - { name: record_state, offset: "0x21E0", type: uint32 }
+  - { name: record_broken_wheels, offset: "0x21E4", type: uint32 }
+  - { name: dropouts, offset: "0x21F4", type: "S_car_dropouts" }
+  - { name: destroy_motor, offset: "0x220A", type: bool }
+  - { name: temporary, offset: "0x220C", type: bool }
+  - { name: death_fade_time, offset: "0x2210", type: int }
+  - { name: in_water, offset: "0x2219", type: bool }
+  - { name: invisible, offset: "0x221A", type: bool }
+methods:
+  - "Init"
+  - "LoadData"
+  - "SaveData"
+  - "GameInit"
+  - "AI"
+  - "Update"
+  - "Hit"
+  - "Collision"
+  - "CarExplosion"
+  - "Reset"
+behavior:
+  source: "marvis-re:game/vehicles/C_car.cpp"
+  symbol: "C_car"
+evidence:
+  - "game_exe.bt: C_car constructor"
+  - "REA procedure_info 0x41BB80"
+confidence: high

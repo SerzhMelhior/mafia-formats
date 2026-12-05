@@ -1,0 +1,22 @@
+id: mafia.pc.steam1.2.game_exe.C_program.vtable
+class: C_program
+vtable: "0x624858"
+slots:
+  - { index: 0, name: "~C_program", address: "0x460B40" }
+  - { index: 1, name: "SaveSourceCode", address: "0x460BA0" }
+  - { index: 2, name: "SaveGameGetSize", address: null }
+  - { index: 3, name: "SaveGameSave", address: null }
+  - { index: 4, name: "SaveGameLoad", address: null }
+  - { index: 5, name: "DecodeParams", address: "0x461C70" }
+  - { index: 6, name: "DecodeInstruction", address: "0x463960" }
+  - { index: 7, name: "Process", address: "0x46D3B0" }
+  - { index: 8, name: "DecompileCommand", address: null }
+  - { index: 9, name: "CallBack", address: null }
+evidence:
+  - "marvis-re:game/mission/C_program.h"
+  - "game_exe.bt: C_program ctor"
+confidence: medium
+notes: |
+  Slot order follows the C_program header.  Null addresses are not yet
+  resolved from the binary.  This file is a starter; fill the slots from
+  the vtable dump and the call graph.

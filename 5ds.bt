@@ -1,0 +1,145 @@
+//--------------------------------------
+//--- 010 Editor v5.0 Binary Template
+//
+// File:        5ds.bt
+// Author:      hdmaster, Mafia layout verified by rea
+// Revision:    0.2  (Mafia version 20, checked against 1987 .5DS files)
+// Purpose:     Defines a template for parsing 5ds animation files
+//--------------------------------------
+
+#include "ls3d.bt"
+
+enum <uint16> FileVersion
+{
+    VERSION_MAFIA       = 20,
+    VERSION_HD2         = 122,
+    VERSION_CHAMELEON   = 123
+};
+
+// Key flags of one frame's animation block (ANIMF_*)
+enum <uint32> KeyFlag
+{
+    KEY_POSITION    = 0x00000002,   // ANIMF_POS
+    KEY_ROTATION    = 0x00000004,   // ANIMF_ROT
+    KEY_SCALE       = 0x00000008,   // ANIMF_SCALE
+    KEY_NOTE        = 0x00000010,   // ANIMF_NOTE:      u16 notes
+    KEY_NOTE_STRING = 0x00000020    // ANIMF_NOTE_STRING: u32 string offsets
+};
+
+
+struct FILE
+{
+    struct HEADER {
+        char fourCC[4];
+
+        if (fourCC != "5DS") {
+            Warning("Invalid file format: %s", fourCC);
+            return -1;
+        }
+
+        FileVersion version;
+
+        if (version != VERSION_MAFIA) {
+            // Versions 4 and 11 also occur in the shipped data, but they use
+            // an older, different layout and the game itself refuses them.
+            Warning("Unsupported 5DS version: %d", version);
+            return -1;
+        }
+
+        FILETIME    timestamp;
+        uint32      dataSize;       // size of the data block that follows (fileSize - 18)
+    } header;
+
+    // All offsets in the data block are relative to its start, i.e. to
+    // file offset 18 (right after dataSize).
+    struct DATA
+    {
+        uint16 numAnims;            // S_anim_set_data::num_anims
+        uint16 endTime;             // in 1/25 s, not a frame count
+
+        struct LINK
+        {
+            uint32 nameOffset;      // relative to the data block
+            uint32 dataOffset;      // relative to the data block
+        } linkOffsetTable[numAnims];
+
+        // One frame's keys. The records are NOT always back to back:
+        // each one is reached through its dataOffset (the engine does
+        // exactly the same when it turns the offsets into pointers).
+        local int animIndex = 0;
+
+        struct ANIMATION
+        {
+            FSeek(18 + linkOffsetTable[animIndex].dataOffset);
+
+            uint32 flags;
+
+            if (flags & KEY_ROTATION) {
+                uint16 numRotationKeys;
+                uint16 rotationFrames[numRotationKeys];
+
+                // each track is padded to a 4-byte boundary
+                if (numRotationKeys % 2 == 0)
+                    FSkip(2);
+
+                QUAT_XYZW rotationKeys[numRotationKeys];
+            }
+
+            if (flags & KEY_POSITION) {
+                uint16 numPositionKeys;
+                uint16 positionFrames[numPositionKeys];
+
+                if (numPositionKeys % 2 == 0)
+                    FSkip(2);
+
+                VECTOR3 positionKeys[numPositionKeys];
+            }
+
+            if (flags & KEY_SCALE) {
+                uint16 numScaleKeys;
+                uint16 scaleFrames[numScaleKeys];
+
+                if (numScaleKeys % 2 == 0)
+                    FSkip(2);
+
+                VECTOR3 scaleKeys[numScaleKeys];
+            }
+
+            if (flags & KEY_NOTE) {
+                uint16 numNoteKeys;
+                uint16 noteFrames[numNoteKeys];
+
+                if (numNoteKeys % 2 == 0)
+                    FSkip(2);
+
+                int16 noteKeys[numNoteKeys];
+            }
+            else if (flags & KEY_NOTE_STRING) {
+                uint16 numNoteKeys;
+                uint16 noteFrames[numNoteKeys];
+
+                if (numNoteKeys % 2 == 0)
+                    FSkip(2);
+
+                // the u32 offsets start on a 4-byte boundary of the data block
+                local int64 rel = FTell() - 18;
+                if ((rel % 4) != 0)
+                    FSkip(4 - (rel % 4));
+
+                uint32 noteStringOffsets[numNoteKeys];
+            }
+
+            animIndex++;
+        } animations[numAnims]<optimize=false>;
+
+        // The frame names are also reached through their offsets.
+        local int nameIndex = 0;
+
+        struct NAME
+        {
+            FSeek(18 + linkOffsetTable[nameIndex].nameOffset);
+            char name[];
+            nameIndex++;
+        } names[numAnims]<optimize=false>;
+    } data;
+} file;

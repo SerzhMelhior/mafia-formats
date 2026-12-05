@@ -1,0 +1,46 @@
+id: mafia.pc.steam1.2.game_exe.C_program.Process
+name: "C_program::Process"
+owner: "C_program"
+address: "0x46D3B0"
+end: "0x4799B9"
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+calling_convention: thiscall
+signature: "void Process(uint time)"
+locals:
+  - "S_instruction *instruction"
+  - "int command"
+conditions:
+  - "cur_command >= instructions.size() -> return"
+  - "command == CMD_END -> ClearAfterEnd(); return"
+  - "command in 1..396 -> jump table at 0x4799BC"
+calls:
+  - "C_program::NextCommand"
+  - "C_program::ClearAfterEnd"
+  - "C_program::SetEvent"
+  - "C_program::LeaveCompactBlock"
+  - "C_mission::GlobalProgramRun"
+indirect_calls:
+  - "[eax+0x24]"
+  - "[edx+0x8C]"
+branches:
+  - { from: "0x46D3DB", kind: jae, to: "0x47999F" }
+  - { from: "0x46D406", kind: ja, to: "0x479996" }
+  - { from: "0x46D40C", kind: jmp, to: "0x4799BC", note: "command jump table" }
+side_effects:
+  - "command_time += time"
+  - "cur_command / prev_command"
+  - "run_through"
+  - "event_time / event_command_time"
+  - "float_regs / frame_regs / actor_regs"
+behavior:
+  source: "marvis-re:game/mission/C_program.cpp"
+  symbol: "C_program::Process"
+evidence:
+  - "REA retained-evidence ev_adae4cf8624fe1db7ff9946f1c971c342589f7b032d22f2cae44782582d8625f"
+  - "objdump 0x46D3B0..0x4799B9"
+confidence: high
+notes: |
+  Dispatch: command is decremented and compared with 0x18B; the 396-entry
+  absolute jump table is at 0x4799BC.  The default target 0x479996 calls
+  NextCommand(0).  See game_exe.bt for the full command table.

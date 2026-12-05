@@ -1,0 +1,28 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: ijoy_dll.bt
+//   Purpose: Mafia: The City of Lost Heaven, IJoy.dll.
+//
+//   Structure of the shipped IJoy.dll (65 536 bytes):
+//     PE32, i386, ImageBase 0x10000000, EntryPoint 0x00007117
+//     SectionAlignment = FileAlignment = 0x1000
+//     Sections:
+//       .text    VA 0x00001000  VS 0x0B042  RAW 0x00001000
+//       .rdata   VA 0x0000D000  VS 0x00F1D  RAW 0x0000D000
+//       .data    VA 0x0000E000  VS 0x00EE0  RAW 0x0000E000
+//       .reloc   VA 0x0000F000  VS 0x00BD4  RAW 0x0000F000
+//     Imports: KERNEL32.dll, USER32.dll, DINPUT.dll
+//     Exports (1):
+//       _CreateJoyBase@20
+//     No resources, no overlay.
+//
+//   The repository's ijoy/ reconstruction is complete. Linked on Windows
+//   2000 the build is identical to the original; on current Windows only
+//   the import order differs, because the linker sorts imports with the
+//   system's msvcrt.dll.
+//------------------------------------------------
+#include "pe32.bt"
+
+if (g_numSec != 4)
+    Warning("ijoy_dll.bt: expected 4 sections for IJoy.dll, found %d", g_numSec);

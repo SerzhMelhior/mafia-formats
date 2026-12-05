@@ -1,0 +1,49 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mafia-formats.local/schema/class.schema.json",
+  "title": "Mafia binary class card",
+  "type": "object",
+  "required": ["id", "name", "kind", "game", "build"],
+  "properties": {
+    "id": { "type": "string" },
+    "name": { "type": "string" },
+    "kind": { "type": "string", "enum": ["class", "struct", "union", "namespace"] },
+    "game": { "type": "string" },
+    "build": { "type": "string" },
+    "size": { "type": ["integer", "string"] },
+    "vtable": { "type": ["integer", "string"] },
+    "vtables": { "type": "array", "items": { "type": ["integer", "string"] } },
+    "constructor": { "type": ["integer", "string", "null"] },
+    "destructor": { "type": ["integer", "string", "null"] },
+    "bases": { "type": "array", "items": { "type": "string" } },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string" },
+          "offset": { "type": ["integer", "string"] },
+          "type": { "type": "string" },
+          "size": { "type": ["integer", "string"] },
+          "description": { "type": "string" },
+          "confidence": { "type": "string", "enum": ["low", "medium", "high"] }
+        },
+        "additionalProperties": true
+      }
+    },
+    "methods": { "type": "array", "items": { "type": "string" } },
+    "behavior": {
+      "type": "object",
+      "properties": {
+        "source": { "type": "string" },
+        "symbol": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "evidence": { "type": "array", "items": { "type": "string" } },
+    "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+    "notes": { "type": "string" }
+  },
+  "additionalProperties": true
+}

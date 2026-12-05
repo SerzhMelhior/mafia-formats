@@ -1,0 +1,63 @@
+//------------------------------------------------
+//--- 010 Editor v8.0.1 Binary Template
+//
+//      File: menu.def.bt
+//   Authors: RoadTrain
+//   Version: 0.2  (header + 808 controls checked against tables\menu.def)
+//   Purpose: For parsing menu.def file from Mafia: The City of Lost Heaven.
+//  Category:
+// File Mask: menu.def
+//  ID Bytes:
+//   History:
+//------------------------------------------------
+//
+// This is NOT the runtime .mnu format. A .mnu file starts with
+// "Menu", u32 version, u32 count, u32 unknown, then count * 32-byte
+// GM_DesignStruct items (see mnu.bt). menu.def is a different, 36-byte table:
+//
+//   HEADER (36 bytes):
+//     uint32 version;      4 in the shipped file
+//     char   magic[4];     raw bytes "srev"; read backwards = "vers"
+//     uchar  reserved[28]; zero
+//
+//   CONTROL (36 bytes), repeated to EOF:
+//     uint32 id;
+//     char   type[4];      four-character code, stored little-endian:
+//                          raw "tniw" = "wint", raw "ttub" = "butt", ...
+//     float  pos[2];       x, y on a 800x600 screen
+//     float  scale[2];     width, height
+//     uint32 textId;       id in textdb_xx.def
+//     uint32 textColor;    color or palette index
+//     uint32 bgColor;      color or palette index
+//
+// The type codes seen in the file (after reversing the bytes):
+//   vers, wint/wind, ctxt, htxt, mtxt, ntxt, rtxt, stxt, item,
+//   butt, butl, butr, butw, edit, ednu, edtl, rect, line, list,
+//   comb, scrl, seli, gate, memi, vidc, view, trib, stop, ...
+//
+// textColor/bgColor are either palette indices (0, 1, 2, ... 0x3b) or
+// full 0xAARRGGBB colors (0xff000000, 0xffffffff, 0xffff0000, ...);
+// the shipped file uses both.
+
+struct HEADER
+{
+    uint32 version;             // 4
+    char   magic[4];            // raw "srev"; read backwards as "vers"
+    uchar  reserved[28];        // zero
+} header;
+
+struct CONTROL
+{
+    uint32 id;
+    char   type[4];             // raw little-endian code; reverse the bytes
+    float  pos[2];              // x, y (800x600 screen)
+    float  scale[2];            // width, height
+    uint32 textId;              // textdb_xx.def id
+    uint32 textColor;           // palette index or 0xAARRGGBB
+    uint32 bgColor;             // palette index or 0xAARRGGBB
+};
+
+while (FileSize() > FTell())
+{
+    CONTROL control;
+}

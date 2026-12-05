@@ -1,0 +1,19 @@
+site_name: Mafia formats
+site_description: Mafia The City of Lost Heaven file formats and Game.exe knowledge
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - search.suggest
+    - content.code.copy
+nav:
+  - Home: index.md
+  - Architecture: architecture.md
+  - Formats: formats.md
+  - Game.exe: game_exe.md
+  - Contributing: contributing.md
+markdown_extensions:
+  - tables
+  - fenced_code
+  - toc:
+      permalink: true

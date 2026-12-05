@@ -1,0 +1,34 @@
+# marvis-re links
+#
+# marvis-re is the behavioural source of truth.  The cards point into it with
+# behavior.source; this file is a single index of those links.
+
+root: "marvis-re"
+mappings:
+  - id: mafia.pc.steam1.2.game_exe.C_actor
+    source: "game/actors/C_actor.h"
+    symbol: "C_actor"
+  - id: mafia.pc.steam1.2.game_exe.C_program
+    source: "game/mission/C_program.cpp"
+    symbol: "C_program"
+  - id: mafia.pc.steam1.2.game_exe.C_program.Process
+    source: "game/mission/C_program.cpp"
+    symbol: "C_program::Process"
+  - id: mafia.pc.steam1.2.game_exe.C_shvestky
+    source: "game/ai/C_shvestky.cpp"
+    symbol: "C_shvestky"
+  - id: mafia.pc.steam1.2.game_exe.C_human
+    source: "game/actors/C_human.cpp"
+    symbol: "C_human"
+  - id: mafia.pc.steam1.2.game_exe.C_car
+    source: "game/vehicles/C_car.cpp"
+    symbol: "C_car"
+  - id: mafia.pc.dat
+    source: "game/g_dabing.cpp"
+    symbol: "DabingTick"
+  - id: mafia.pc.cache_bin
+    source: "game/mission/m_cache.cpp"
+    symbol: "C_cache_base_block::Open"
+  - id: mafia.pc.scene2
+    source: "game/mission/C_mission.cpp"
+    symbol: "C_mission::OpenBin"

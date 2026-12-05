@@ -1,0 +1,62 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: check.bin.bt
+//   Purpose: Mafia: The City of Lost Heaven walking-path nodes
+//            (missions\<mission>\check.bin), after mafia-re's
+//            game/ai/pathweb.h and pathweb.cpp (C_web_path::LoadNodes).
+//
+//   File layout:
+//     u32 magic;              // 0x01ABCEDF (WEB_NODES_MAGIC)
+//     u32 numNodes;
+//     NODE nodes[numNodes];   // 30 bytes each, all nodes first
+//     for each node:          // then the connections, node by node
+//       CONN links[numConns]; // 8 bytes each
+//
+//   The node's maxConns is a capacity and numConns the actual count;
+//   in all shipped files they are equal.
+//------------------------------------------------
+
+struct CHECK_NODE
+{
+    float  pos[3];          // world position
+    uint16 flags;           // WEBF_* flags
+    uint16 id;              // FindNodeID's id
+    uint16 widthCm;         // width around the node in centimetres
+    uint16 unknownWidthHigh;
+    uint32 unknown_14;
+    uint32 connsPtr;        // runtime C_web_connection*, overwritten on load
+    uchar  maxConns;        // capacity; equals numConns in shipped files
+    uchar  numConns;        // number of connections that follow
+};
+
+struct CHECK_CONN
+{
+    uint16 node;            // target node index
+    uint16 flags;           // WEBF_* flags
+    float  distance;        // length to the target node
+};
+
+uint32 magic <format=hex, comment="0x01ABCEDF">;
+uint32 numNodes;
+
+if (magic != 0x01ABCEDF)
+    Warning("check.bin: unexpected magic 0x%X", magic);
+
+if (numNodes > 0 && numNodes < 1000000)
+{
+    CHECK_NODE nodes[numNodes] <optimize=false, comment="all nodes come first">;
+
+    local int i;
+    for (i = 0; i < (int)numNodes; i++)
+    {
+        if (nodes[i].numConns > 0)
+            CHECK_CONN links[nodes[i].numConns] <optimize=false, comment="links of the next node in nodes[]">;
+    }
+}
+else
+    Warning("check.bin: bad node count %u", numNodes);
+
+local int64 remain = FileSize() - FTell();
+if (remain > 0)
+    Warning("check.bin: %d trailing bytes", (int)remain);

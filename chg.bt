@@ -1,0 +1,378 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: chg.bt
+//   Purpose: Mafia: The City of Lost Heaven cutscene/difficulty
+//            files (*.chg from Unpacked\DIFF), after CHG_structure.docx
+//            and CHG.hexpat.
+//
+//   File layout:
+//     u16 fileSign;          // 0x04D2 (1234)
+//     u32 fileSize;          // end of the block section (an appendix may follow)
+//     blocks until fileSize:
+//       u16 blockSign; u32 blockSize;   // blockSize includes these 6 bytes
+//         100 / 0x64  object
+//         200 / 0xC8  child/appendix object
+//         300 / 0x12C unknown ("Higgs")
+//         400 / 0x190 link
+//         500 / 0x1F4 scripts
+//
+//   Block 100 payload: u32 objectType, then
+//     9  model:   pos, size, rot, name, parent, fileName
+//     4  sound:   model + fileName + sound block
+//     6  particles: pos, size, rot, name, parent
+//     2  light:   particles + light block (sector names)
+//
+//   Block 200 payload: u32 objectType, then (types seen in the files)
+//     1, 33  empty (10-byte block)
+//     2      player: u8 flag, u32, u32, 16 floats (anomaly: no u32, 79 bytes)
+//     5      script object: u8, u32, u32, u8, CHGString
+//     9      "vila": u32 17, 4 floats, u32
+//     27     human: u8 flag, u32, u32, 16 floats, u8, u8, u32, u32
+//            (a 79-byte variant without the last u32 is handled too)
+//     4      car: u32 version (1), u32 compressedSize, then a "COMP"
+//            block holding RLE-compressed STCars (the car's parameters)
+//
+//   Block 400: CHGString name, u32 type, then the type's data (as block 200).
+//   Block 500: repeated { u8 1; CHGString header; CHGString body; }.
+//   Block 300: CHGString name ("Box211" in dif10e1.chg).
+//
+//   If fileSize is smaller than the file, the bytes after it are shown as
+//   an appendix (script text or extra data).
+//
+//   Notes (checked against all 92 .chg files):
+//     - CHGString is u32 length + exactly length bytes; older notes show
+//       "char[ScriptSize]", which is only the same field by another name.
+//     - The light block ends with a sector count and then
+//       count * { CHGString name; u8 zero; }, not with a single string.
+//     - Block 400 is CHGString name + u32 type + the type's data; types 2
+//       and 6 carry a player/door payload, types 1 and 33 are empty.
+//     - Block 500 has no separate script size: each record is
+//       u8 1, CHGString header, CHGString body.
+//     - Block 300 ("Higgs") appears only in dif10e1.chg, name "Box211".
+//     - dif10e1.chg's type 2 blocks are 79 bytes, not 83: flag 5 and no
+//       second u32 (the docx's anomaly, described there as type 27).
+//     - Block 200 type 4 (car) is not stored raw: after u32 version = 1 and
+//       u32 compressedSize comes a "COMP" block.  It is a run-length code
+//       (the same one C_car::SaveData in mafia-re uses):
+//         u32 magic = 'COMP'; u32 uncompressedSize; u32 packedSize;
+//         u8 escape; u8 data[packedSize - 13]
+//       In data, a byte equal to escape is followed by the repeated byte and
+//       the run length; every other byte is itself.  The decompressed bytes
+//       are STCars (car parameters, see mafia-re's C_car.h), 0x111D bytes;
+//       most files store 0x1121 bytes, the last 4 being 0xCD filler.
+//       difrace.chg is the only one with 0x111D.  010 Editor cannot expand
+//       this custom code, so the template shows the COMP header and the
+//       packed bytes; decompress them to inspect the STCars fields.
+//       All 98 type 4 blocks in the 92 files are version 1, magic COMP and
+//       escape 3.
+//       STCars layout (mafia-re's C_car.h, packed):
+//         0x000 general parameters; 0x050 gears[11] (3 floats each);
+//         0x0D4..0x11C scalars; 0x120 wheels[10] (0x77 bytes each);
+//         0x5C6..0x7C8 scalars and flags; 0x7C9 names_a[3][16];
+//         0x7F9 sound A (0x44A); 0xC43 names_a2[6][16] + 4 floats;
+//         0xCB3 sound B (0x44A); 0x10FD names_b[2][16].
+//------------------------------------------------
+
+#include "ls3d.bt"
+
+//------------------------------------------------
+// Common structures
+//------------------------------------------------
+struct CHG_STRING
+{
+    uint32 length;
+    if (length > 0 && length < 0x10000)
+        char text[length];
+};
+
+struct CHG_OBJECT_HEAD
+{
+    VECTOR3   position;
+    VECTOR3   size;
+    QUAT_WXYZ rotation;
+    CHG_STRING name;
+    CHG_STRING parentName;
+};
+
+struct CHG_SOUND
+{
+    uchar blockSign <comment="1">;
+    uint32 unk;
+    float flt[8] <optimize=false>;
+    uchar sign2;
+    float flt9;
+};
+
+struct CHG_LIGHT_SECTOR
+{
+    CHG_STRING name;
+    uchar zero <comment="0 after each sector name">;
+};
+
+struct CHG_LIGHT
+{
+    uint32 lightBlockSign;
+    float flt[4] <optimize=false>;
+    uchar unk;
+    float flt2[4] <optimize=false>;
+    uint32 unk1;
+    uint32 sectorCount;
+    if (sectorCount > 0 && sectorCount < 1000)
+        CHG_LIGHT_SECTOR sectors[sectorCount] <optimize=false>;
+};
+
+struct CHG_ACTOR_2
+{
+    uchar flag <comment="6">;
+    uint32 b <comment="1">;
+    uint32 c <comment="3">;
+    float props[16] <optimize=false>;
+};
+
+struct CHG_ACTOR_2_ANOM
+{
+    uchar flag <comment="5 in dif10e1.chg">;
+    uint32 b;
+    float props[16] <optimize=false>;
+};
+
+struct CHG_ACTOR_5
+{
+    uchar oneA;
+    uint32 oneB;
+    uint32 oneC;
+    uchar zero;
+    CHG_STRING text <comment="script text">;
+};
+
+struct CHG_ACTOR_9
+{
+    uint32 a <comment="17">;
+    float unk[4] <optimize=false>;
+    uint32 end;
+};
+
+struct CHG_ACTOR_27
+{
+    uchar a <comment="6">;
+    uint32 b <comment="0">;
+    uint32 c <comment="12">;
+    float props[16] <optimize=false>;
+    uchar flagA <comment="1">;
+    uchar flagB <comment="1">;
+    uint32 z0 <comment="0">;
+    uint32 z1 <comment="0">;
+};
+
+struct CHG_ACTOR_27_ANOM
+{
+    uchar a <comment="5 in dif10e1.chg">;
+    uint32 b;
+    uint32 c;
+    float props[16] <optimize=false>;
+    uchar flagA;
+    uchar flagB;
+    uint32 z0;
+};
+
+// A car's saved data (block 200 type 4, and block 400 type 4)
+//   The payload is C_car::SaveData's format: version, compressed size, then a
+//   "COMP" block with an RLE-coded STCars structure (mafia-re, C_car.h).
+struct CHG_COMP(int64 endPos)
+{
+    local int64 compStart = FTell();
+    uint32 magic <format=hex, comment="COMP = 0x504D4F43">;
+    uint32 uncompressedSize <comment="STCars size: 0x111D (0x1121 with 4 filler bytes)">;
+    uint32 packedSize <comment="includes this 13-byte header">;
+    uchar  escape <comment="0x03; starts a run: escape, byte, count">;
+    local int64 dataSize = packedSize - 13;
+
+    if (packedSize >= 13 && compStart + packedSize <= endPos && dataSize > 0)
+        uchar packed[dataSize] <comment="RLE data; expands to STCars">;
+    else
+    {
+        local int64 rem = endPos - FTell();
+        if (rem > 0)
+            uchar raw[rem] <comment="unexpected car data">;
+    }
+};
+
+struct CHG_CAR(int64 endPos)
+{
+    uint32 version <comment="1">;
+    uint32 compressedSize <comment="size of the COMP block">;
+    CHG_COMP comp(endPos);
+};
+
+// One actor's data, as block 200 carries it (and block 400 after its type)
+struct CHG_RAW(int n)
+{
+    if (n > 0)
+        uchar data[n] <comment="undecoded data">;
+};
+
+struct CHG_ACTOR_DATA(int64 endPos, uint32 type)
+{
+    local int64 remain = endPos - FTell();
+
+    if (type == 1 || type == 33)
+    {
+        // empty
+    }
+    else if (type == 2)
+    {
+        if (remain == 73)
+            CHG_ACTOR_2 player;
+        else if (remain == 69)
+            CHG_ACTOR_2_ANOM playerAnomaly;
+        else if (remain > 0)
+            CHG_RAW playerRaw(remain);
+    }
+    else if (type == 5)
+    {
+        CHG_ACTOR_5 script;
+    }
+    else if (type == 9)
+    {
+        CHG_ACTOR_9 vila;
+    }
+    else if (type == 27)
+    {
+        if (remain == 83)
+            CHG_ACTOR_27 human;
+        else if (remain == 79)
+            CHG_ACTOR_27_ANOM humanAnomaly;
+        else if (remain > 0)
+            CHG_RAW humanRaw(remain);
+    }
+    else if (type == 4)
+    {
+        if (remain >= 21 && ReadUInt(FTell() + 8) == 0x504D4F43)
+            CHG_CAR car(endPos);
+        else if (remain > 0)
+            CHG_RAW carRaw(remain);
+    }
+    else
+    {
+        if (remain > 0)
+            CHG_RAW data(remain);
+    }
+};
+
+//------------------------------------------------
+// A block
+//------------------------------------------------
+struct CHG_BLOCK
+{
+    local int64 blockStart = FTell();
+    uint16 sign <format=hex>;
+    uint32 size <comment="includes this 6-byte header">;
+    local int64 blockEnd = blockStart + size;
+    local int64 remain;
+
+    if (size < 6 || blockEnd > FileSize())
+    {
+        Warning("chg: bad block at 0x%X (sign 0x%X, size %u)", (uint)blockStart, sign, size);
+        FSeek(FileSize());
+    }
+    else
+    {
+        if (sign == 100 || sign == 200)
+        {
+            uint32 objectType;
+
+            if (sign == 100)
+            {
+                if (objectType == 9 || objectType == 4 || objectType == 6 || objectType == 2)
+                {
+                    CHG_OBJECT_HEAD objectHead;
+                    if (objectType == 9 || objectType == 4)
+                        CHG_STRING fileName;
+                    if (objectType == 4)
+                        CHG_SOUND sound;
+                    if (objectType == 2)
+                        CHG_LIGHT light;
+                }
+                else
+                {
+                    remain = blockEnd - FTell();
+                    if (remain > 0)
+                        CHG_RAW objectBody(remain);
+                }
+            }
+            else if (objectType != 1 && objectType != 33)
+            {
+                CHG_ACTOR_DATA actorData(blockEnd, objectType);
+            }
+        }
+        else if (sign == 300)
+        {
+            CHG_STRING name;
+        }
+        else if (sign == 400)
+        {
+            CHG_STRING linkName;
+            uint32 linkType;
+            if (linkType != 1 && linkType != 33)
+                CHG_ACTOR_DATA linkData(blockEnd, linkType);
+        }
+        else if (sign == 500)
+        {
+            while (FTell() + 1 < blockEnd)
+            {
+                uchar scriptSign <comment="1">;
+                CHG_STRING header;
+                CHG_STRING body;
+            }
+        }
+        else
+        {
+            remain = blockEnd - FTell();
+            if (remain > 0)
+                CHG_RAW body(remain);
+        }
+
+        if (FTell() < blockEnd)
+            FSkip(blockEnd - FTell());
+        else if (FTell() > blockEnd)
+        {
+            Warning("chg: block 0x%X overran by %d bytes", (uint)blockStart, (int)(FTell() - blockEnd));
+            FSeek(blockEnd);
+        }
+    }
+};
+
+//------------------------------------------------
+// File
+//------------------------------------------------
+struct CHG_FILE
+{
+    uint16 fileSign <format=hex, comment="0x04D2">;
+    uint32 fileSize <comment="end of the block section">;
+
+    if (fileSign != 0x04D2)
+        Warning("chg: bad file sign 0x%X", fileSign);
+
+    if (fileSize > FileSize())
+    {
+        Warning("chg: fileSize 0x%X is larger than the file", fileSize);
+        FSeek(FileSize());
+    }
+    else
+    {
+        while (FTell() < fileSize)
+            CHG_BLOCK block;
+
+        if (FTell() < FileSize())
+        {
+            local int64 appendixLen = FileSize() - FTell();
+            uchar appendix[appendixLen] <comment="data after fileSize (script text or extra)">;
+        }
+    }
+};
+
+CHG_FILE file;
+
+
+

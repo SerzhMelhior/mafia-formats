@@ -1,0 +1,49 @@
+id: mafia.pc.steam1.2.game_exe.C_shvestky
+name: C_shvestky
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0xAC"
+constructor: "0x499B40"
+destructor: "0x499C00"
+bases: []
+fields:
+  - { name: active, offset: "0x00", type: uchar }
+  - { name: recordsTimer, offset: "0x04", type: "S_timer", description: "period 330 ms" }
+  - { name: speedLimit, offset: "0x0C", type: float, description: "17.0" }
+  - { name: speedLimitArrest, offset: "0x10", type: float, description: "28.0" }
+  - { name: doRiciTimer, offset: "0x14", type: "S_timer", description: "period 913 ms" }
+  - { name: redLightTimer, offset: "0x1C", type: "S_timer", description: "period 217 ms" }
+  - { name: unknown_24, offset: "0x24", type: "S_timer", description: "period 4013 ms" }
+  - { name: unknown_2c, offset: "0x2C", type: int }
+  - { name: unknown_30, offset: "0x30", type: int }
+  - { name: arrestText, offset: "0x34", type: uint32, description: "980000" }
+  - { name: unknown_38, offset: "0x38", type: uchar }
+  - { name: records, offset: "0x3C", type: "std::vector<S_shvestky>", description: "0x80-byte records" }
+  - { name: roadBlockCars, offset: "0x4C", type: "std::vector<C_actor*>" }
+  - { name: roadBlockIris, offset: "0x5C", type: "std::vector<C_actor*>" }
+  - { name: roadBlockEnemies, offset: "0x6C", type: "std::vector<C_actor*>" }
+  - { name: doRiciActors, offset: "0x7C", type: "std::vector<C_actor*>" }
+  - { name: tempCars, offset: "0x8C", type: "std::vector<C_actor*>" }
+  - { name: bridgeNodes, offset: "0x9C", type: "std::vector<C_actor*>" }
+methods:
+  - "GameInit"
+  - "GameDone"
+  - "Tick"
+  - "SetActive"
+  - "AddPerson"
+  - "CarCollision"
+  - "CreateRoadBlock"
+  - "NabonzovalJsemHo"
+behavior:
+  source: "marvis-re:game/ai/C_shvestky.cpp"
+  symbol: "C_shvestky"
+evidence:
+  - "game_exe.bt: C_shvestky section"
+  - "REA procedure_info 0x499B40"
+confidence: medium
+notes: |
+  Police manager.  S_shvestky records are 0x80 bytes and the nasrany
+  vector starts at 0x74, not 0x70.  Tick (0x49A300), SetActive
+  (0x49B860) and CreateRoadBlock (0x49D980) are not fully
+  reconstructed in marvis-re.

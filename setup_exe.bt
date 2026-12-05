@@ -1,0 +1,29 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: setup_exe.bt
+//   Purpose: Mafia: The City of Lost Heaven, Setup.exe.
+//
+//   Structure of the shipped Setup.exe (90 166 bytes, v1.2 setup):
+//     PE32, i386, ImageBase 0x00400000, EntryPoint 0x00002D08
+//     SectionAlignment = FileAlignment = 0x1000
+//     Sections:
+//       .text    VA 0x00001000  VS 0x08D8E  RAW 0x00001000
+//       .rdata   VA 0x0000A000  VS 0x02E62  RAW 0x0000A000
+//       .data    VA 0x0000D000  VS 0x050F8  RAW 0x0000D000
+//       .rsrc    VA 0x00013000  VS 0x06000  RAW 0x00010000
+//     Imports: USER32, ADVAPI32, DDRAW, COMCTL32, d3d8, KERNEL32
+//     Resources: BITMAP(2), ICON(3), DIALOG(5), GROUP_ICON(14),
+//                DLGINIT(240)
+//     Debug directory: CodeView (PDB)
+//     Overlay: 54 zero bytes after .rsrc (0x16000..0x16035)
+//
+//   The repository's setup/ reconstruction is complete: the builds are
+//   identical to the 1.2 setup, the 1.0 setup, Steam's 2010 rebuild and
+//   Steam's language versions. Differences are behind SETUP_DATE and
+//   SETUP_STEAM.
+//------------------------------------------------
+#include "pe32.bt"
+
+if (g_numSec != 4)
+    Warning("setup_exe.bt: expected 4 sections for Setup.exe, found %d", g_numSec);

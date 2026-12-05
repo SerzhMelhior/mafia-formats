@@ -1,0 +1,48 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mafia-formats.local/schema/format.schema.json",
+  "title": "Mafia file format metadata",
+  "type": "object",
+  "required": ["id", "name", "game", "platform", "endianness", "status"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^mafia\\.[a-z0-9_.-]+$" },
+    "name": { "type": "string" },
+    "game": { "type": "string" },
+    "platform": { "type": "string", "enum": ["pc", "ps2", "xbox"] },
+    "builds": { "type": "array", "items": { "type": "string" } },
+    "endianness": { "type": "string", "enum": ["little", "big"] },
+    "status": { "type": "string", "enum": ["draft", "partial", "verified", "deprecated"] },
+    "confidence": { "type": "string", "enum": ["low", "medium", "high"] },
+    "files": { "type": "array", "items": { "type": "string" } },
+    "spec": { "type": "string" },
+    "bt": { "type": "string" },
+    "docs": { "type": "string" },
+    "samples": { "type": "array", "items": { "type": ["string", "object"] } },
+    "sources": { "type": "array", "items": { "type": "string" } },
+    "notes": { "type": "string" },
+    "layout": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/field" }
+    }
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "required": ["name", "type"],
+      "properties": {
+        "name": { "type": "string" },
+        "type": { "type": "string" },
+        "description": { "type": "string" },
+        "repeat": { "type": ["string", "integer"] },
+        "condition": { "type": "string" },
+        "enum": { "type": "object" },
+        "fields": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/field" }
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

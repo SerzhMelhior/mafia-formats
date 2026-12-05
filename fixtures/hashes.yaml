@@ -1,0 +1,49 @@
+# Fixtures and hashes
+#
+# The repository does not contain game files.  These are SHA-256 hashes of
+# files from a local Steam 1.2 installation, used to pin the samples the
+# specifications were checked against.  Replace or extend them with your own
+# copies; never commit the files themselves.
+
+game_exe:
+  build: steam-1.2
+  path: "Game.exe"
+  size: 2355200
+  sha256: "6287210d25b4113f9b0eb83305c924987fe937bd36c40f1eeb4826c8059c32ed"
+
+samples:
+  - format: mafia.pc.dat
+    path: "Unpacked/tables/DAT/00010130.dat"
+    size: 248
+    sha256: "e77933302513803da58ae20c5ab298c078753b701b647ea60a238b45b5e66276"
+    note: "non-empty dialogue animation"
+
+  - format: mafia.pc.car_table
+    path: "MISSIONS/01.01-Pribytie/car_table.dat"
+    size: 3856
+    sha256: "6beafdedb98c1a1938884f2219a3ca6adbde02f3420863e58e6d5415f5db4d59"
+
+  - format: mafia.pc.scene2
+    path: "MISSIONS/01.01-Pribytie/scene2.bin"
+    size: 3005496
+    sha256: "f4127902898a1b59478708615dc85b1f081b2f87a8bf10a5d211e786d740b5f6"
+
+  - format: mafia.pc.cache_bin
+    path: "Unpacked/MISSIONS/MISE01/cache.bin"
+    size: 852638
+    sha256: "02bba73a4983c8162bcff08a1ee036bdfb028ca340f1393de48fccf0e136fa53"
+
+  - format: mafia.pc.textdb
+    path: "tables/textdb_ru.def"
+    size: 320722
+    sha256: "cad8610df13c79af9409fb6aaccf006926f9daa60ec86574a7f40d364e311ef8"
+
+  - format: mafia.pc.effects_bin
+    path: "MISSIONS/01.01-Pribytie/effects.bin"
+    size: 80
+    sha256: "8974c34578bdb3f12f6f0495580b7e351141d06bfc1ded45f36689277e3dca98"
+
+  - format: mafia.pc.road_bin
+    path: "MISSIONS/01.01-Pribytie/road.bin"
+    size: 3052
+    sha256: "d60de866b1a651c18b262ea07447b71b1d8bdb7b41fd613eed77325ce8b94648"

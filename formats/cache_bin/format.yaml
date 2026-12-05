@@ -1,0 +1,26 @@
+id: mafia.pc.cache_bin
+name: Mission cache
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: partial
+confidence: medium
+files:
+  - "missions/*/cache.bin"
+spec: format.ksy
+bt: ../../cache.bin.bt
+sources:
+  - "010: cache.bin.bt"
+  - "marvis-re: game/mission/m_cache.cpp"
+notes: |
+  Chunk file (C_chunk): uint16 type, uint32 size, size includes the
+  6-byte header.
+  Root chunk 500 (CHUNK_CACHE) has int32 version = 1.
+  Block chunk 1000 (CHUNK_CACHE_BLOCK) has name, position, radius,
+  four edges and model chunks.
+  Model chunk 2000 (CHUNK_CACHE_MODEL) has name, position, rotation,
+  scale, unknown_30 and visual scale.
+  Names are not NUL-terminated.

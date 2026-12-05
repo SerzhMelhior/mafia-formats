@@ -1,0 +1,166 @@
+//--------------------------------------
+//--- 010 Editor v5.0 Binary Template
+//
+// File:        ls3d.bt
+// Author:      hdmaster, small update by pudingus
+// Revision:    0.2
+// Purpose:     Defines some common used stuff
+//--------------------------------------
+
+typedef uchar bool;
+
+// The frame types as the Mafia engine stores them (I3D_FRAME_TYPE).
+// The 4DS loader accepts 0..17; FRAME_NULL is not creatable by the game.
+enum <byte> FrameType
+{
+    FRAME_NULL      = 0,
+    FRAME_VISUAL    = 1,
+    FRAME_LIGHT     = 2,
+    FRAME_CAMERA    = 3,
+    FRAME_SOUND     = 4,
+    FRAME_SECTOR    = 5,
+    FRAME_DUMMY     = 6,
+    FRAME_TARGET    = 7,
+    FRAME_USER      = 8,
+    FRAME_MODEL     = 9,
+    FRAME_JOINT     = 10,
+    FRAME_VOLUME    = 11,
+    FRAME_OCCLUDER  = 12,
+    FRAME_SCENE     = 13,
+    FRAME_AREA      = 14,
+    FRAME_SHADOW    = 15,
+    FRAME_LANDSCAPE = 16,
+    FRAME_EMITOR    = 17
+};
+
+// The visual type is stored in a 4DS file as a one-byte INDEX into the
+// engine's VisualTypes[] table (the engine's own four-character codes are
+// a different thing). Mafia has exactly these nine indices.
+enum <byte> VisualType
+{
+    VISUAL_OBJECT       = 0,
+    VISUAL_LITOBJECT    = 1,
+    VISUAL_SINGLEMESH   = 2,
+    VISUAL_SINGLEMORPH  = 3,
+    VISUAL_BILLBOARD    = 4,
+    VISUAL_MORPH        = 5,
+    VISUAL_LENS         = 6,
+    VISUAL_PROJECTOR    = 7,
+    VISUAL_MIRROR       = 8
+};
+
+enum <byte> VolumeType
+{
+    VOLUME_FACE0        = 0,
+    VOLUME_FACE1        = 1,
+    VOLUME_FACE2        = 2,
+    VOLUME_FACE3        = 3,
+    VOLUME_FACE4        = 4,
+    VOLUME_FACE5        = 5,
+    VOLUME_FACE6        = 6,
+    VOLUME_FACE7        = 7,
+
+    VOLUME_XTOBB        = 0x80,
+    VOLUME_AABB         = 0x81,
+    VOLUME_SPHERE       = 0x82,
+    VOLUME_OBB          = 0x83,
+    VOLUME_CYLINDER     = 0x84
+};
+
+typedef struct 
+{
+    float row[4];
+} MATRIX[4];
+
+struct COLOR3
+{
+    float r;
+    float g;
+    float b;
+};
+
+struct COLOR4
+{
+    float r;
+    float g;
+    float b;
+    float a;
+};
+
+struct VECTOR2
+{
+    float x;
+    float y;
+};
+
+struct VECTOR3
+{
+    float x;
+    float y;
+    float z;
+};
+
+// Axis-aligned box, as the engine's I3D_bbox (min/max)
+struct BBOX
+{
+    VECTOR3 min;
+    VECTOR3 max;
+};
+
+// Bounding sphere, as the engine's I3D_bsphere
+struct BSPHERE
+{
+    VECTOR3 center;
+    float   radius;
+};
+
+// I3D_bvolume: a box and a sphere around the same geometry
+struct BVOLUME
+{
+    BBOX    bbox;
+    BSPHERE bsphere;
+};
+
+struct VECTOR4
+{
+    float x;
+    float y;
+    float z;
+    float w;
+};
+
+struct QUAT_XYZW
+{
+    float x;
+    float y;
+    float z;
+    float w;
+};
+
+struct QUAT_WXYZ
+{
+    float w;
+    float x;
+    float y;
+    float z;
+};
+
+struct VERTEX
+{
+    VECTOR3 p;
+    VECTOR3 n;
+    VECTOR2 uv;
+};
+
+struct FACE
+{
+    uint16 a;
+    uint16 b;
+    uint16 c;
+};
+
+struct PLANE
+{
+    VECTOR3 n;
+    float   d;
+};

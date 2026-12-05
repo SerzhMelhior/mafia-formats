@@ -1,0 +1,96 @@
+id: mafia.pc.steam1.2.game_exe.C_program
+name: C_program
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x68"
+vtable: "0x624858"
+constructor: "0x460AD0"
+destructor: "0x460B40"
+bases: []
+fields:
+  - name: name
+    offset: "0x04"
+    type: "char*"
+    description: script name
+  - name: source
+    offset: "0x08"
+    type: "char*"
+    description: source text
+  - name: instructions
+    offset: "0x0C"
+    type: "std::vector<S_instruction>"
+    description: 8-byte instructions
+  - name: cur_command
+    offset: "0x1C"
+    type: int
+  - name: prev_command
+    offset: "0x20"
+    type: int
+  - name: command_time
+    offset: "0x24"
+    type: uint32
+  - name: event_command_time
+    offset: "0x28"
+    type: uint32
+  - name: event_time
+    offset: "0x2C"
+    type: uint32
+  - name: gosub_stack
+    offset: "0x30"
+    type: "std::vector<ushort>"
+  - name: saved_code
+    offset: "0x40"
+    type: "S_saved_code*"
+  - name: actor
+    offset: "0x44"
+    type: "C_actor*"
+  - name: float_regs
+    offset: "0x48"
+    type: "float*"
+  - name: num_float_regs
+    offset: "0x4C"
+    type: int
+  - name: frame_regs
+    offset: "0x50"
+    type: "I3D_frame**"
+  - name: num_frame_regs
+    offset: "0x54"
+    type: int
+  - name: actor_regs
+    offset: "0x58"
+    type: "C_actor**"
+  - name: num_actor_regs
+    offset: "0x5C"
+    type: int
+  - name: ai_priority
+    offset: "0x60"
+    type: float
+    description: 0.5 from the constructor
+  - name: run_through
+    offset: "0x64"
+    type: bool
+  - name: stop_at_return
+    offset: "0x65"
+    type: bool
+  - name: in_block
+    offset: "0x66"
+    type: bool
+methods:
+  - "~C_program"
+  - "SaveSourceCode"
+  - "SaveGameGetSize"
+  - "SaveGameSave"
+  - "SaveGameLoad"
+  - "DecodeParams"
+  - "DecodeInstruction"
+  - "Process"
+  - "DecompileCommand"
+  - "CallBack"
+behavior:
+  source: "marvis-re:game/mission/C_program.cpp"
+  symbol: "C_program"
+evidence:
+  - "REA procedure_info 0x460AD0"
+  - "marvis-re:game/mission/C_program.h"
+confidence: high

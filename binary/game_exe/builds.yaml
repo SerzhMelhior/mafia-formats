@@ -1,0 +1,17 @@
+# Game.exe builds
+
+builds:
+  - id: steam-1.2
+    exe_sha256: "6287210d25b4113f9b0eb83305c924987fe937bd36c40f1eeb4826c8059c32ed"
+    size: 2355200
+    image_base: "0x400000"
+    entry_point: "0x2123B4"
+    sections:
+      - { name: ".text", va: "0x1000", vsize: "0x2212AA", raw: "0x1000", raw_size: "0x222000" }
+      - { name: ".rdata", va: "0x223000", vsize: "0xAEEB", raw: "0x223000", raw_size: "0xB000" }
+      - { name: ".data", va: "0x22E000", vsize: "0xABDD8", raw: "0x22E000", raw_size: "0x10000" }
+      - { name: ".rsrc", va: "0x2DA000", vsize: "0xCA0", raw: "0x23E000", raw_size: "0x1000" }
+    notes: |
+      SafeDisc-unwrapped Steam build.  Four sections; the retail image has
+      six.  The header is damaged: VLV at 0x40, fake timestamp, no IAT
+      directory, SizeOfCode 0x228000.

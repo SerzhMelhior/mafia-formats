@@ -1,0 +1,30 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: rw_data_dll.bt
+//   Purpose: Mafia: The City of Lost Heaven, rw_data.dll.
+//
+//   Structure of the shipped rw_data.dll (65 536 bytes):
+//     PE32, i386, ImageBase 0x10000000, EntryPoint 0x000065CD
+//     SectionAlignment = FileAlignment = 0x1000
+//     Sections:
+//       .text    VA 0x00001000  VS 0x0989B  RAW 0x00001000
+//       .rdata   VA 0x0000B000  VS 0x00C5D  RAW 0x0000B000
+//       .data    VA 0x0000C000  VS 0x07208  RAW 0x0000C000
+//       .reloc   VA 0x00014000  VS 0x00A12  RAW 0x0000F000
+//     Imports: KERNEL32.dll, USER32.dll
+//     Exports (12), the DTA archive API:
+//       _dtaBin2Text@8    _dtaClose@4      _dtaCreate@4
+//       _dtaDelete@4      _dtaDumpMemoryLeaks@4
+//       _dtaGetTime@12    _dtaOpen@8       _dtaOpenWrite@8
+//       _dtaRead@12       _dtaSeek@12      _dtaSetDtaFirstForce@0
+//       _dtaWrite@12
+//     No resources, no overlay.
+//
+//   The repository's rw_data/ reconstruction is complete: the build is
+//   identical to the original binary.
+//------------------------------------------------
+#include "pe32.bt"
+
+if (g_numSec != 4)
+    Warning("rw_data_dll.bt: expected 4 sections for rw_data.dll, found %d", g_numSec);

@@ -1,0 +1,249 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: dta.bt
+//   Purpose: Mafia: The City of Lost Heaven DTA archives
+//            (*.dta: A0.dta ... AC.dta), after the format
+//            descriptions by MassaSnygga (kamalook.de) and
+//            the progamercity.net "Mafia DTA files format" tutorial.
+//
+//   Layout:
+//     char magic[4];        // "ISD0" (Mafia) or "ISD1" (Chameleon)
+//     // the next 16 bytes are encrypted:
+//     u32 numFiles;
+//     u32 tableOffset;
+//     u32 tableSize;        // numFiles * 28
+//     u32 unknown;
+//
+//     file table at tableOffset (encrypted as one block):
+//       entry[28]:
+//         u8  unknown0;
+//         u8  flags;
+//         u16 nameLength;
+//         u32 structOffset;  // 32-byte metadata + full name
+//         u32 dataOffset;    // == structOffset + 32 + nameLength
+//         char nameHint[16]; // last 16 chars of the name, uppercase
+//
+//     metadata at structOffset (encrypted, 32 bytes + name):
+//         u32 blockSize;     // metadata + name + all data, up to the next block
+//         u32 headerSize;    // 32
+//         u32 unknown2;
+//         u32 unknown3;
+//         u32 unpackedSize;
+//         u32 flags;         // 1 = common case; other values = other packing variants
+//         u8  nameLength;
+//         u8  unknown6[7];
+//         char name[nameLength];
+//       then, not encrypted:
+//         u32 dataSize;      // for flags 1 the whole data size; otherwise not the whole region
+//         u8  data[...];     // encrypted and/or LZ-coded file data
+//
+//   Encryption: each region (header, file table, metadata+name) is
+//   decrypted independently with the same pair of 32-bit keys:
+//     for every 8 bytes: dword0 uses Key2, dword1 uses Key1,
+//     each byte is ~((~byte) ^ keyByte); the leftover bytes use the
+//     Key2/Key1 bytes in order.
+//   The keys are per archive (the table is in the comments below).  The
+//   template tries the known Mafia pairs and keeps the one for which
+//   tableSize == numFiles * 28 and tableOffset + tableSize == FileSize().
+//
+//   Key table (from the kamalook.de document):
+//     A0, AB  D8D0A975 / 467ACDE0    A1  3D98766C / DE7009CD
+//     A2      82A1C97B / 2D5085D4    A3  43876FEA / 900CDBA8 (also A4, AC)
+//     A5      DEAC5342 / 760CE652    A6  64CD8D0A / 4BC97B2D
+//     A7      D6FEA900 / CDB76CE6    A8  D8DD8FAC / 5324ACE5
+//     A9      6FEE6324 / ACDA4783    AA  5342760C / EDEAC652
+//
+//   AA.dta: 3287 files, table at 0x2477EA.
+//------------------------------------------------
+
+//------------------------------------------------
+// Keys and decryption helpers
+//------------------------------------------------
+local uint32 gKey1 = 0;
+local uint32 gKey2 = 0;
+
+uint32 DtaDecU32Val(uint32 v, uint32 k)
+{
+    return ~((~v) ^ k);
+}
+
+uchar DtaDecByteVal(uchar v, uchar k)
+{
+    return (uchar)~((~v) ^ k);
+}
+
+uint32 DtaDecU32At(int64 pos, int64 regionStart)
+{
+    local uint32 v = ReadUInt(pos);
+    local int rel = (int)((pos - regionStart) & 7);
+    local uint32 k = (rel == 0) ? gKey2 : gKey1;
+    return ~((~v) ^ k);
+}
+
+ushort DtaDecU16At(int64 pos, int64 regionStart)
+{
+    local ushort v = ReadUShort(pos);
+    local int rel = (int)((pos - regionStart) & 7);
+    local uint32 kdw = (rel < 4) ? gKey2 : gKey1;
+    local ushort k = (ushort)(kdw >> ((rel & 3) * 8));
+    return (ushort)~((~v) ^ k);
+}
+
+string DtaDecNameAt(int64 pos, int len, int64 regionStart)
+{
+    local string out = "";
+    local int i;
+    local int rel;
+    local uint32 kdw;
+    local uchar k;
+    local uchar b;
+    for (i = 0; i < len; i++)
+    {
+        b = ReadByte(pos + i);
+        rel = (int)((pos + i - regionStart) & 7);
+        kdw = (rel < 4) ? gKey2 : gKey1;
+        k = (uchar)(kdw >> ((rel & 3) * 8));
+        out += (char)(~((~b) ^ k));
+    }
+    return out;
+}
+
+//------------------------------------------------
+// Key auto-detection
+//------------------------------------------------
+int DtaTryKeys(uint32 k1, uint32 k2)
+{
+    gKey1 = k1;
+    gKey2 = k2;
+    local uint32 n = DtaDecU32At(4, 4);
+    local uint32 off = DtaDecU32At(8, 4);
+    local uint32 sz = DtaDecU32At(12, 4);
+    return (n > 0 && n < 2000000 && off >= 20 &&
+            (int64)off + (int64)sz == FileSize() &&
+            (int64)sz == (int64)n * 28);
+}
+
+int DtaFindKeys()
+{
+    if (FileSize() < 20)
+        return -1;
+
+    if (DtaTryKeys(0xD8D0A975, 0x467ACDE0)) return 0; // A0, AB
+    if (DtaTryKeys(0x3D98766C, 0xDE7009CD)) return 1; // A1
+    if (DtaTryKeys(0x82A1C97B, 0x2D5085D4)) return 2; // A2
+    if (DtaTryKeys(0x43876FEA, 0x900CDBA8)) return 3; // A3, A4, AC
+    if (DtaTryKeys(0xDEAC5342, 0x760CE652)) return 4; // A5
+    if (DtaTryKeys(0x64CD8D0A, 0x4BC97B2D)) return 5; // A6
+    if (DtaTryKeys(0xD8DD8FAC, 0x5324ACE5)) return 6; // A8
+    if (DtaTryKeys(0xD6FEA900, 0xCDB76CE6)) return 7; // A7
+    if (DtaTryKeys(0x6FEE6324, 0xACDA4783)) return 8; // A9
+    if (DtaTryKeys(0x5342760C, 0xEDEAC652)) return 9; // AA
+
+    gKey1 = 0x5342760C;
+    gKey2 = 0xEDEAC652;
+    return -1;
+}
+
+//------------------------------------------------
+// Display helpers for the encrypted header fields
+//------------------------------------------------
+string DtaShowU32K2(uint32 &v) { local string s; SPrintf(s, "%u", DtaDecU32Val(v, gKey2)); return s; }
+string DtaShowHexK1(uint32 &v) { local string s; SPrintf(s, "0x%08X", DtaDecU32Val(v, gKey1)); return s; }
+string DtaShowHexK2(uint32 &v) { local string s; SPrintf(s, "0x%08X", DtaDecU32Val(v, gKey2)); return s; }
+
+//------------------------------------------------
+// One 28-byte file table entry.  Its value is the summary built by
+// DtaShowEntry: full name, data/unpacked sizes, flags and offsets.
+//------------------------------------------------
+struct DTA_ENTRY(int64 tableStart)
+{
+    local int64 entryStart = FTell();
+    local int64 tblStart = tableStart;
+
+    uchar  unknown0 <comment="first entry byte (encrypted)">;
+    uchar  flags <hidden=true>;
+    ushort nameLength <hidden=true>;
+    uint32 structOffset <hidden=true>;
+    uint32 dataOffset <hidden=true>;
+    char   nameHint[16] <hidden=true>;
+};
+
+string DtaShowEntry(DTA_ENTRY &e)
+{
+    local uint32 metaOff = DtaDecU32At(e.entryStart + 4, e.tblStart);
+    local uint32 nameLen = DtaDecU16At(e.entryStart + 2, e.tblStart);
+    local uint32 dataOff = DtaDecU32At(e.entryStart + 8, e.tblStart);
+    local string name = "";
+    local uint32 blockSize = 0;
+    local uint32 unpacked = 0;
+    local uint32 flags = 0;
+    local uint32 first = 0;
+    local int64 totalData = 0;
+    local string s;
+
+    if (metaOff >= 20 && (int64)metaOff + 32 + (int64)nameLen <= FileSize())
+        name = DtaDecNameAt(metaOff + 32, (int)nameLen, metaOff);
+    if (metaOff >= 20 && (int64)metaOff + 24 <= FileSize())
+    {
+        blockSize = DtaDecU32At(metaOff, metaOff);
+        unpacked = DtaDecU32At(metaOff + 16, metaOff);
+        flags = DtaDecU32At(metaOff + 20, metaOff);
+    }
+    if (dataOff >= 20 && (int64)dataOff + 4 <= FileSize())
+        first = ReadUInt(dataOff);
+
+    totalData = (int64)blockSize - 32 - (int64)nameLen - 4;
+    if (totalData < 0)
+        totalData = 0;
+
+    SPrintf(s, "%s  [%u -> %u]  first=%u  flags=%u  meta=0x%X  data=0x%X",
+        name, (uint)totalData, unpacked, first, flags, metaOff, dataOff + 4);
+    return s;
+}
+
+//------------------------------------------------
+// The file table
+//------------------------------------------------
+struct DTA_TABLE(int64 tableStart, uint32 count)
+{
+    local int64 tStart = tableStart;
+    local uint32 n = count;
+    local int i;
+
+    if (tStart >= 20 && n > 0 && n < 2000000 &&
+        (int64)tStart + (int64)n * 28 <= FileSize())
+    {
+        FSeek(tStart);
+        for (i = 0; i < (int)n; i++)
+            DTA_ENTRY e(tStart) <read=DtaShowEntry>;
+    }
+    else
+        Warning("dta: bad file table (offset 0x%X, count %u)", (uint)tStart, n);
+};
+
+//------------------------------------------------
+// The archive
+//------------------------------------------------
+struct DTA_FILE
+{
+    char magic[4] <comment="ISD0 = Mafia, ISD1 = Chameleon">;
+    uint32 numFiles <read=DtaShowU32K2>;
+    uint32 tableOffset <read=DtaShowHexK1>;
+    uint32 tableSize <read=DtaShowHexK2>;
+    uint32 unknown <read=DtaShowHexK1>;
+
+    local uint32 nFiles = DtaDecU32At(4, 4);
+    local uint32 tOff = DtaDecU32At(8, 4);
+    DTA_TABLE table(tOff, nFiles) <open=false>;
+};
+
+//------------------------------------------------
+// Run
+//------------------------------------------------
+local int DtaKeyIndex;
+DtaKeyIndex = DtaFindKeys();
+if (DtaKeyIndex < 0)
+    Warning("dta: no known key pair matched; using AA keys");
+
+DTA_FILE dta;

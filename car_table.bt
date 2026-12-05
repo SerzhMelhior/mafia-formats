@@ -1,0 +1,95 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: car_table.bt
+//   Purpose: Mafia: The City of Lost Heaven mission car table
+//            (*.dat, e.g. Unpacked\MISSIONS\MISE04-SALIERY\
+//            car_table.dat).  Parses the 38-byte header, the table
+//            of 12-byte car records and the final 16-bit marker.
+//
+//   Layout (checked against all 72 car_table.dat files in
+//   Unpacked\MISSIONS):
+//
+//     u32 sizeMinus4;      // FileSize() - 4
+//     u32 magic;           // 0x14448408 in every file
+//     u32 carCount;        // 83 for the full table; less for small missions
+//     u16 version;         // 10
+//     u16 marker;          // 0xCCCC
+//     u32 recordCount;     // number of 12-byte records + 1
+//     u32 dataSize;        // size of the related car data/name table
+//     u32 reserved;        // 0
+//     u32 unknown1c;       // 10 in all tested files
+//     u16 unknown20;       // 0
+//     u16 unknown22;       // 1
+//     u16 unknown24;       // 0
+//
+//     record[recordCount - 1]:
+//       u16 type;          // 3, 4, 5, 7, 17 or 18
+//       u16 carId;         // unique in the table; 100..32220
+//       u32 index;         // strictly increasing; starts at 4
+//       u16 value1;        // usually 1; see the value pairs below
+//       u16 value2;        // usually 0; see the value pairs below
+//
+//     u16 endMarker;       // 0x0003 or 0x0007
+//
+//   Notes:
+//     - recordCount always equals the number of records + 1; the extra
+//       "record" is the final 16-bit endMarker.
+//     - carId is unique for every record in a file.
+//     - index never decreases and is always at least 4; it looks like an
+//       offset into a related car data/name table.  dataSize is that
+//       table's size: dataSize - max(index) is exactly 16 in 60 files and
+//       112 in 12 files (the last entry's size).
+//     - value1/value2 are usually 1/0.  Other observed pairs are 5/48,
+//       5/49, 5/56, 10/103, 10/119, 11/12, 2/16, 3/16 and 4/37; they look
+//       like two car color indices, but the exact meaning is not documented.
+//     - carCount is 83 for the full table, which matches the number of
+//       0xA4-byte records in Unpacked\tables\carindex.def (including its
+//       first/header record).  Smaller missions use fewer.
+//------------------------------------------------
+
+struct CAR_TABLE_RECORD
+{
+    uint16 type <comment="3, 4, 5, 7, 17 or 18 (car class/type)">;
+    uint16 carId <comment="unique in this table; 100..32220">;
+    uint32 index <comment="strictly increasing from 4; likely an offset into a related table">;
+    uint16 value1 <comment="usually 1; observed 2..11 (probably primary color)">;
+    uint16 value2 <comment="usually 0; observed up to 119 (probably secondary color)">;
+};
+
+struct CAR_TABLE_FILE
+{
+    uint32 sizeMinus4 <comment="FileSize() - 4">;
+    uint32 magic <format=hex, comment="0x14448408">;
+    uint32 carCount <comment="83 for the full table; number of carindex records used">;
+    uint16 version <comment="10">;
+    uint16 marker <format=hex, comment="0xCCCC">;
+    uint32 recordCount <comment="12-byte records + 1 (the final endMarker)">;
+    uint32 dataSize <comment="size of the related car data table; max(index) + 16 or + 112">;
+    uint32 reserved <comment="0">;
+    uint32 unknown1c <comment="10 in all tested files">;
+    uint16 unknown20 <comment="0">;
+    uint16 unknown22 <comment="1">;
+    uint16 unknown24 <comment="0">;
+
+    local int64 remain = FileSize() - FTell();
+    local uint32 maxRecords = (remain >= 2) ? (uint32)((remain - 2) / 12) : 0;
+    local uint32 records = maxRecords;
+
+    if (sizeMinus4 != (uint32)(FileSize() - 4))
+        Warning("car_table: sizeMinus4 0x%X, file size 0x%X", sizeMinus4, (uint)FileSize());
+    if (magic != 0x14448408)
+        Warning("car_table: unexpected magic 0x%X", magic);
+    if (marker != 0xCCCC)
+        Warning("car_table: unexpected marker 0x%X", marker);
+    if (recordCount != maxRecords + 1)
+        Warning("car_table: recordCount %u, but the file contains %u records", recordCount, maxRecords);
+
+    if (records > 0)
+        CAR_TABLE_RECORD entries[records] <optimize=false>;
+
+    if (remain >= 2)
+        uint16 endMarker <format=hex, comment="0x0003 or 0x0007">;
+};
+
+CAR_TABLE_FILE file;

@@ -1,0 +1,127 @@
+//------------------------------------------------
+//--- 010 Editor v8.0.1 Binary Template
+//
+//      File: mnu.bt
+//   Authors: rea
+//   Version: 0.1  (decoded from g_menu.cpp / g_menu.h, checked on 108 files)
+//   Purpose: For parsing .mnu menu definition files from
+//            Mafia: The City of Lost Heaven.
+//  Category:
+// File Mask: /tables/menu/*.mnu
+//  ID Bytes: 4D 65 6E 75 ("Menu")
+//   History:
+//------------------------------------------------
+//
+// Format (GM_Menu::CreateCompsByDef):
+//   HEADER (16 bytes):
+//     char   magic[4];     "Menu"
+//     uint32 version;      1
+//     uint32 count;        number of items
+//     uint32 unknown;      0 in the shipped files
+//
+//   ITEM (32 bytes), count times:
+//     uint32 id;           component id
+//     uint32 type;         four-character code ('wind', 'butt', ...)
+//     float  x, y;         position on an 800x600 screen
+//     float  sx, sy;       size; scaled by GM_Menu::menuScreenScale
+//     uint32 textId;       textdb_xx.def id; 0 = no text
+//     uint32 flags;        COMPF_* and a high 16-bit style/draw value
+//
+// The type is stored as a C multi-character constant in little-endian
+// order: the bytes in the file are reversed ('dniw' in the file is
+// 'wind'). The enum below uses the numeric value the game compares, so
+// 010 Editor shows the readable name directly.
+//
+// An item of type 'upup' is a marker, not a component: the components
+// after it are the root's children (GM_Menu::CreateCompsByDef).
+//
+// flags: the low 16 bits are COMPF_* from g_m_comps.h; the high 16 bits
+// are passed as draw_flags and are not COMPF_* (the shipped files use
+// 0x0000, 0x001F, 0x00FF and 0x0F00 there; their exact meaning is not in
+// the reconstructed drawing code).
+
+enum <uint32> MenuType
+{
+    MENU_TYPE_COMP   = 0x636F6D70, // 'comp'  GM_Component (base class)
+    MENU_TYPE_XXXX   = 0x78787878, // 'xxxx'  GM_Nahrada (stand-in)
+    MENU_TYPE_UPUP   = 0x75707570, // 'upup'  GM_UpUp (root marker)
+    MENU_TYPE_WIND   = 0x77696E64, // 'wind'  GM_Window
+    MENU_TYPE_WINC   = 0x77696E63, // 'winc'  GM_WindowClean
+    MENU_TYPE_WINS   = 0x77696E73, // 'wins'  GM_WindowScroll
+    MENU_TYPE_STXT   = 0x73747874, // 'stxt'  GM_StaticText
+    MENU_TYPE_MTXT   = 0x6D747874, // 'mtxt'  GM_StaticTextMem
+    MENU_TYPE_NTXT   = 0x6E747874, // 'ntxt'  GM_StaticTextNum
+    MENU_TYPE_HTXT   = 0x68747874, // 'htxt'  GM_StaticTextTime
+    MENU_TYPE_LINE   = 0x6C696E65, // 'line'  GM_Line
+    MENU_TYPE_RECT   = 0x72656374, // 'rect'  GM_Rectangle
+    MENU_TYPE_OREZ   = 0x6F72657A, // 'orez'  GM_Orezavac (clipper)
+    MENU_TYPE_RCTT   = 0x72637474, // 'rctt'  GM_RectangleTexture
+    MENU_TYPE_PBAR   = 0x70626172, // 'pbar'  GM_ProgressBar
+    MENU_TYPE_ITEM   = 0x6974656D, // 'item'  GM_MenuItem
+    MENU_TYPE_ITMM   = 0x69746D6D, // 'itmm'  GM_MenuItemMem
+    MENU_TYPE_ITEN   = 0x6974656E, // 'iten'  GM_MenuItemNum
+    MENU_TYPE_RARI   = 0x72617269, // 'rari'  GM_RaceRoundItem
+    MENU_TYPE_BUTT   = 0x62757474, // 'butt'  GM_Button
+    MENU_TYPE_BUTC   = 0x62757463, // 'butc'  GM_ButtonClean
+    MENU_TYPE_SLID   = 0x736C6964, // 'slid'  GM_Slider
+    MENU_TYPE_SLDI   = 0x736C6469, // 'sldi'  GM_SliderInteger
+    MENU_TYPE_NETP   = 0x6E657470, // 'netp'  GM_NetPlayer
+    MENU_TYPE_EDIT   = 0x65646974, // 'edit'  GM_TextEdit
+    MENU_TYPE_CHCK   = 0x6368636B, // 'chck'  GM_CheckBox
+    MENU_TYPE_BSEL   = 0x6273656C, // 'bsel'  GM_ButtonSelect
+    MENU_TYPE_BSLB   = 0x62736C62, // 'bslb'  GM_ButtonSelectBool
+    MENU_TYPE_EDIN   = 0x6564696E, // 'edin'  GM_EditNum
+    MENU_TYPE_VIDC   = 0x76696463, // 'vidc'  GM_Vidc (control binding)
+    MENU_TYPE_COMB   = 0x636F6D62, // 'comb'  GM_ComboBox
+    MENU_TYPE_CMBW   = 0x636D6277, // 'cmbw'  GM_ComboWindow
+    MENU_TYPE_LIST   = 0x6C697374, // 'list'  GM_ListBox
+    MENU_TYPE_LSTC   = 0x6C737463, // 'lstc'  GM_ListCars
+    MENU_TYPE_VSCR   = 0x76736372, // 'vscr'  GM_ViewScroll
+    MENU_TYPE_TINP   = 0x74696E70, // 'tinp'  GM_TextInput
+    MENU_TYPE_STXB   = 0x73747862, // 'stxb'  GM_StaticTextBig
+    MENU_TYPE_GRID   = 0x67726964, // 'grid'  GM_Grid
+    MENU_TYPE_RCTF   = 0x72637466  // 'rctf'  PC-only, not in the reconstructed source
+};
+
+// COMPF_* bits from g_m_comps.h (low 16 bits) + the high 16-bit
+// style/draw value. The union shows both the raw dword and the bits.
+union COMP_FLAGS
+{
+    uint32 raw <format=hex>;
+
+    struct
+    {
+        uint32 font           : 4;  // COMPF_FONT: 0..15
+        uint32 visible        : 1;  // COMPF_VISIBLE
+        uint32 enabled        : 1;  // COMPF_ENABLED
+        uint32 textRight      : 1;  // COMPF_TEXT_RIGHT
+        uint32 textCenter     : 1;  // COMPF_TEXT_CENTER
+        uint32 alternateColor : 1;  // COMPF_ALTERNATE_COLOR
+        uint32 alternateStyle : 1;  // COMPF_ALTERNATE_STYLE
+        uint32 textRed        : 1;  // COMPF_TEXT_RED
+        uint32 xBox           : 1;  // COMPF_X_BOX
+        uint32 ai             : 1;  // COMPF_AI
+        uint32 unknown13      : 1;
+        uint32 mouseCapture   : 1;  // COMPF_MOUSE_CAPTURE
+        uint32 activatable    : 1;  // COMPF_ACTIVATABLE
+        uint32 style          : 16; // high 16 bits, not COMPF_* (0x0000/0x001F/0x00FF/0x0F00)
+    } bits;
+};
+
+struct HEADER
+{
+    char   magic[4];       // "Menu"
+    uint32 version;        // 1
+    uint32 count;          // number of ITEM records
+    uint32 unknown;        // 0 in the shipped files
+} header;
+
+struct ITEM
+{
+    uint32   id;
+    MenuType type;
+    float    x, y;         // position on an 800x600 screen
+    float    sx, sy;       // size
+    uint32   textId;       // textdb_xx.def id, 0 = none
+    COMP_FLAGS flags;
+} items[header.count];

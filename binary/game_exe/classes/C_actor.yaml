@@ -1,0 +1,43 @@
+id: mafia.pc.steam1.2.game_exe.C_actor
+name: C_actor
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x70"
+vtable: "0x623248"
+constructor: "0x405D20"
+destructor: "0x405D90"
+bases: []
+fields:
+  - { name: vtable, offset: "0x00", type: "void**" }
+  - { name: act_flags, offset: "0x04", type: int }
+  - { name: records, offset: "0x08", type: "C_cutscene_records*" }
+  - { name: ref, offset: "0x0C", type: ushort }
+  - { name: type, offset: "0x10", type: int, description: "ACTOR_*, 1 at first" }
+  - { name: subtype, offset: "0x14", type: int, description: "ACTORSUB_*, 1 at first" }
+  - { name: number, offset: "0x18", type: int }
+  - { name: act_state, offset: "0x1C", type: int, description: "ACTSTATE_*" }
+  - { name: net_direct, offset: "0x20", type: bool }
+  - { name: pos, offset: "0x24", type: "S_vector" }
+  - { name: dir, offset: "0x30", type: "S_vector" }
+  - { name: saved_pos, offset: "0x3C", type: "S_vector" }
+  - { name: saved_rot, offset: "0x48", type: "S_quat" }
+  - { name: saved_parent, offset: "0x58", type: "I3D_frame*" }
+  - { name: saved_on, offset: "0x5C", type: bool }
+  - { name: alive, offset: "0x5D", type: bool }
+  - { name: dead, offset: "0x5E", type: bool }
+  - { name: rendered, offset: "0x5F", type: bool }
+  - { name: cutscene_link, offset: "0x60", type: "S_cutscene_link*" }
+  - { name: frame_actor_set, offset: "0x64", type: bool }
+  - { name: unknown_65, offset: "0x65", type: bool }
+  - { name: from_mission, offset: "0x66", type: bool }
+  - { name: frame, offset: "0x68", type: "I3D_frame*" }
+  - { name: own_frame, offset: "0x6C", type: bool }
+  - { name: unknown_6d, offset: "0x6D", type: bool }
+behavior:
+  source: "marvis-re:game/actors/C_actor.h"
+  symbol: "C_actor"
+evidence:
+  - "REA procedure_info 0x405D20"
+  - "game_exe.bt: C_actor ctor constants"
+confidence: high

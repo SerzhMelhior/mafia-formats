@@ -1,0 +1,459 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: rep.bt
+//   Purpose: Mafia: The City of Lost Heaven cutscene recordings
+//            (RECORDS\*.rep, loaded by C_recorder::RecLoadFull).
+//
+//   The format was checked against RepLoader.cs, rep.xlsx and all 93
+//   .rep files in the game's Unpacked\RECORDS folder. The names follow
+//   the reconstruction (game/mission/C_recorder.h); RepLoader.cs's names
+//   are given in the comments where they differ.
+//
+//   File layout:
+//     header (0x60)
+//     animations' names (animNamesSize bytes)
+//     actor entries (numActors * 0x6C)
+//     records data (recordsDataSize bytes; per actor an 8-byte block
+//       header and records, each int time + int type + payload sized by
+//       the actor entry's recordSizes[type])
+//     camera keys (numCameraKeys * 0x40)
+//     camera target keys (numCameraTargets * 0x38)
+//     lists (listsSize: 4 sizes, then speed keys, overlay keys,
+//       programs and sounds)
+//     tracks (tracksSize: 3 counts, then dubbing, subtitles, morphs)
+//
+//   Notes:   magic is 0x1631; one file (record10e1.rep) has 0x1630.
+//            header.unknown10 is 0xCCCCCCCC in every file: RecSaveFull
+//            never sets it, so uninitialized stack was written.
+//------------------------------------------------
+
+#include "ls3d.bt"
+
+//------------------------------------------------
+// Header (0x60 bytes)
+//------------------------------------------------
+struct REP_HEADER
+{
+    uint32 magic <comment="0x1631 (0x1630 in record10e1.rep)">;
+    int32  animNamesSize <comment="RepLoader: sizeOfAnimationBlocks">;
+    uint32 recordsDataSize <comment="RepLoader: sizeOfObjectDefinitionsSection">;
+    uint32 numActors <comment="RepLoader: countOfObjectDefinitionBlocks">;
+    int32  unknown10 <comment="RepLoader: fixedCCSequence; 0xCCCCCCCC (uninitialized)">;
+    uint32 numCameraKeys <comment="RepLoader: countOfCameraChunks">;
+    uint32 numCameraTargets <comment="RepLoader: countOfCameraFocusChunks">;
+    uint32 listsSize <comment="RepLoader: sizeOfScriptEventsSequence">;
+    uint32 tracksSize <comment="RepLoader: sizeOfDialogSection">;
+    int32  reserved[15] <comment="RepLoader: padding[60]; zero">;
+};
+
+//------------------------------------------------
+// Animations' names
+//------------------------------------------------
+struct REP_ANIM_NAME
+{
+    int32 id;
+    char  name[48];
+};
+
+struct REP_ANIM_NAMES(int64 endPos)
+{
+    int32 count <comment="RepLoader: countOfAnimationBlocks">;
+    int32 lastId <comment="RepLoader: unknown">;
+    if (count > 0 && 8 + (int64)count * 52 <= endPos)
+        REP_ANIM_NAME items[count] <optimize=false, comment="id + 48-byte name, 52 bytes each">;
+    else if (count != 0)
+        Warning("rep: bad animations count %d", count);
+
+    if (FTell() != endPos)
+    {
+        Warning("rep: animations' names end at 0x%X, expected 0x%X", (uint)FTell(), (uint)endPos);
+        FSeek(endPos);
+    }
+};
+
+//------------------------------------------------
+// An actor's entry (0x6C bytes)
+//------------------------------------------------
+struct REP_ACTOR_ENTRY
+{
+    char   frameName[36] <comment="RepLoader: Name">;
+    char   recordName[36] <comment="RepLoader: NameTypeFlags">;
+    int32  recordSizes[4] <comment="RepLoader: chkData[2]; record size by type">;
+    int32  ended <comment="RepLoader: chkDataEmpty">;
+    int32  lastKeyTime <comment="RepLoader: timeActivation">;
+    int32  type <comment="RepLoader: definitionID; ACTOR_*">;
+    uint32 recordsSize <comment="RepLoader: size; includes the 8-byte block header">;
+    uint32 recordsOffset <comment="RepLoader: offset; from the records data start">;
+};
+
+//------------------------------------------------
+// Record payloads
+//------------------------------------------------
+struct REP_HUMAN_PLAIN
+{
+    VECTOR3   pos;
+    QUAT_WXYZ rot;
+    uint32    anim <comment="HUMAN_REC_ANIM | flags">;
+};
+
+struct REP_HUMAN_TIMED
+{
+    VECTOR3   pos;
+    QUAT_WXYZ rot;
+    uint32    anim;
+    uint32    animTime <comment="the animation's time, in 40 ms">;
+};
+
+struct REP_HUMAN_POSED
+{
+    VECTOR3   pos;
+    QUAT_WXYZ rot;
+    uint32    anim;
+    uint32    animTime;
+    VECTOR3   posePos <comment="the pose's position">;
+};
+
+struct REP_CAR_PLAIN
+{
+    VECTOR3   pos;
+    QUAT_WXYZ rot;
+    uint32    state <comment="gear/steering/revolutions">;
+    uint32    brokenWheels;
+};
+
+struct REP_CAR_PART
+{
+    VECTOR3   pos;
+    QUAT_WXYZ rot;
+    uint32    state;
+    uint32    brokenWheels;
+    uint32    part <comment="DROPOUT_* | part index">;
+    char      name[8] <comment="the part actor's records' name">;
+};
+
+struct REP_ACTOR_REC
+{
+    VECTOR3   pos;
+    QUAT_WXYZ rot;
+    VECTOR3   tangentOut;
+    VECTOR3   tangentIn;
+    uchar     unknown3c[12];
+    float     easeTo;
+    float     easeFrom;
+    float     rotEaseTo;
+    float     rotEaseFrom;
+    uint32    anim <comment="ACTOR_REC_ANIM | flags">;
+};
+
+struct REP_SHOT_REC
+{
+    int32  id <comment="particle or weapon id">;
+    uint32 flags <comment="SHOT_REC_*">;
+};
+
+struct REP_RAW_PAYLOAD(int n)
+{
+    if (n > 0 && n <= 0x10000)
+        uchar data[n] <comment="unclassified record payload">;
+};
+
+//------------------------------------------------
+// One actor's records: an 8-byte block header and the records.
+// kind: 1 human (8,40,44,56), 2 car (8,44,56,56),
+//       3 actor (8,92,0,0), 4 actor_shot (8,16,0,0), 0 generic.
+//------------------------------------------------
+struct REP_RECORDS(int64 start, int64 size, int kind, int s0, int s1, int s2, int s3)
+{
+    local int64 p = start;
+    local int64 end = start + size;
+
+    uint32 blockNext <comment="saved as 0 (a pointer in memory)">;
+    uint32 blockEnd <comment="saved as 0 (a pointer in memory)">;
+    p += 8;
+
+    while (p + 8 <= end)
+    {
+        FSeek(p);
+        uint32 recTime;
+        uint32 recType;
+
+        if (kind == 1)
+        {
+            if (recType == 0) { p += s0; }
+            else if (recType == 1 && s1 >= 40) { FSeek(p + 8); REP_HUMAN_PLAIN recH1; p += s1; }
+            else if (recType == 2 && s2 >= 44) { FSeek(p + 8); REP_HUMAN_TIMED recH2; p += s2; }
+            else if (recType == 3 && s3 >= 56) { FSeek(p + 8); REP_HUMAN_POSED recH3; p += s3; }
+            else break;
+        }
+        else if (kind == 2)
+        {
+            if (recType == 0) { p += s0; }
+            else if (recType == 1 && s1 >= 44) { FSeek(p + 8); REP_CAR_PLAIN recC1; p += s1; }
+            else if (recType == 2 && s2 >= 56) { FSeek(p + 8); REP_CAR_PART recC2; p += s2; }
+            else if (recType == 3 && s3 >= 56) { FSeek(p + 8); REP_CAR_PART recC3; p += s3; }
+            else break;
+        }
+        else if (kind == 3)
+        {
+            if (recType == 0) { p += s0; }
+            else if (recType == 1 && s1 >= 92) { FSeek(p + 8); REP_ACTOR_REC recA; p += s1; }
+            else break;
+        }
+        else if (kind == 4)
+        {
+            if (recType == 0) { p += s0; }
+            else if (recType == 1 && s1 >= 16) { FSeek(p + 8); REP_SHOT_REC recS; p += s1; }
+            else break;
+        }
+        else
+        {
+            if (recType == 0) { p += s0; }
+            else if (recType == 1) { REP_RAW_PAYLOAD recR1(s1 - 8); p += s1; }
+            else if (recType == 2) { REP_RAW_PAYLOAD recR2(s2 - 8); p += s2; }
+            else if (recType == 3) { REP_RAW_PAYLOAD recR3(s3 - 8); p += s3; }
+            else break;
+        }
+    }
+
+    if (p != end)
+        Warning("rep: record block at 0x%X ended at 0x%X, expected 0x%X", (uint)start, (uint)p, (uint)end);
+};
+
+//------------------------------------------------
+// Camera keys and their targets
+//------------------------------------------------
+struct REP_CAMERA_KEY
+{
+    uint32  time;
+    uint32  keyTime;
+    uint32  flags <comment="CUTKEYF_*">;
+    VECTOR3 pos;
+    VECTOR3 tangentOut;
+    VECTOR3 tangentIn;
+    float   roll;
+    float   fov <comment="666.0 ends the cutscene">;
+    float   easeOut;
+    float   easeIn;
+};
+
+struct REP_TARGET_KEY
+{
+    uint32  time;
+    uint32  keyTime;
+    uint32  flags;
+    VECTOR3 pos;
+    VECTOR3 tangentOut;
+    VECTOR3 tangentIn;
+    float   easeOut;
+    float   easeIn;
+};
+
+//------------------------------------------------
+// Lists: speed keys, overlay keys, programs, sounds
+//------------------------------------------------
+struct REP_SPEED_KEY
+{
+    uint32 time;
+    int32  scaledTime;
+    float  speed;
+};
+
+struct REP_OVERLAY_KEY
+{
+    uint32 flags <comment="OVERLAYF_* | time">;
+    float  fadeOut;
+    float  fadeIn;
+    uint32 color <comment="0xrrggbb">;
+    char   texture[16];
+};
+
+struct REP_PROGRAM
+{
+    uint32 time;
+    char   name[36];
+};
+
+struct REP_SOUND
+{
+    uint32 time;
+    int32  mode <comment="CUTSCENE_SOUND_ON/OFF">;
+    char   frameName[32];
+};
+
+//------------------------------------------------
+// Tracks: dubbing, subtitles, morphs
+//------------------------------------------------
+struct REP_DABING
+{
+    uint32 time;
+    int32  chanel;
+    uint32 speech;
+    char   frameName[24];
+};
+
+struct REP_SUBTITLE
+{
+    uint32 time;
+    uint32 duration;
+    uint32 textId;
+};
+
+struct REP_MORPH
+{
+    uint32 time;
+    int32  duration;
+    char   frameName[32];
+    uchar  level[4] <comment="two 2-byte levels, flattened">;
+};
+
+//------------------------------------------------
+// File
+//------------------------------------------------
+struct REP_FILE
+{
+    REP_HEADER header;
+
+    if (header.magic != 0x1631 && header.magic != 0x1630)
+    {
+        Warning("rep: bad magic 0x%X (expected 0x1631)", header.magic);
+        return;
+    }
+
+    // animations' names
+    local int64 animNamesStart = 0x60;
+    local int64 animNamesEnd = animNamesStart + header.animNamesSize;
+    if (header.animNamesSize >= 8)
+    {
+        FSeek(animNamesStart);
+        REP_ANIM_NAMES animNames(animNamesEnd);
+    }
+
+    // actor entries
+    local int64 entriesStart = animNamesEnd;
+    local int64 recordsStart = entriesStart + (int64)header.numActors * 0x6C;
+    local int64 recordsEnd = recordsStart + header.recordsDataSize;
+
+    if (header.numActors > 0)
+    {
+        FSeek(entriesStart);
+        REP_ACTOR_ENTRY actors[header.numActors] <optimize=false>;
+
+        local int ai;
+        local int recKind;
+        for (ai = 0; ai < header.numActors; ai++)
+        {
+            recKind = 0;
+            if (actors[ai].recordSizes[0] == 8)
+            {
+                if (actors[ai].recordSizes[1] == 92)
+                    recKind = 3;
+                else if (actors[ai].recordSizes[1] == 44 && actors[ai].recordSizes[2] == 56)
+                    recKind = 2;
+                else if (actors[ai].recordSizes[1] == 40 && actors[ai].recordSizes[2] == 44)
+                    recKind = 1;
+                else if (actors[ai].recordSizes[1] == 16)
+                    recKind = 4;
+            }
+
+            FSeek(recordsStart + actors[ai].recordsOffset);
+            REP_RECORDS records(recordsStart + actors[ai].recordsOffset, actors[ai].recordsSize,
+                recKind, actors[ai].recordSizes[0], actors[ai].recordSizes[1],
+                actors[ai].recordSizes[2], actors[ai].recordSizes[3]);
+        }
+    }
+
+    // camera keys
+    local int64 cur = recordsEnd;
+    if (header.numCameraKeys > 0)
+    {
+        FSeek(cur);
+        REP_CAMERA_KEY cameraKeys[header.numCameraKeys] <optimize=false>;
+        cur += (int64)header.numCameraKeys * 0x40;
+    }
+
+    if (header.numCameraTargets > 0)
+    {
+        FSeek(cur);
+        REP_TARGET_KEY targetKeys[header.numCameraTargets] <optimize=false>;
+        cur += (int64)header.numCameraTargets * 0x38;
+    }
+
+    // lists
+    if (header.listsSize >= 16)
+    {
+        FSeek(cur);
+        uint32 speedKeysSize <comment="bytes">;
+        uint32 overlaySize;
+        uint32 programsSize;
+        uint32 soundsSize;
+
+        local int64 listsStart = cur + 16;
+        local int64 lp = listsStart;
+
+        if (speedKeysSize > 0 && lp + speedKeysSize <= cur + header.listsSize)
+        {
+            FSeek(lp);
+            REP_SPEED_KEY speedKeys[speedKeysSize / 12] <optimize=false>;
+            lp += speedKeysSize;
+        }
+        if (overlaySize > 0 && lp + overlaySize <= cur + header.listsSize)
+        {
+            FSeek(lp);
+            REP_OVERLAY_KEY overlayKeys[overlaySize / 32] <optimize=false>;
+            lp += overlaySize;
+        }
+        if (programsSize > 0 && lp + programsSize <= cur + header.listsSize)
+        {
+            FSeek(lp);
+            REP_PROGRAM programs[programsSize / 40] <optimize=false>;
+            lp += programsSize;
+        }
+        if (soundsSize > 0 && lp + soundsSize <= cur + header.listsSize)
+        {
+            FSeek(lp);
+            REP_SOUND sounds[soundsSize / 40] <optimize=false>;
+            lp += soundsSize;
+        }
+    }
+    cur += header.listsSize;
+
+    // tracks
+    if (header.tracksSize >= 12)
+    {
+        FSeek(cur);
+        uint32 numDabing;
+        uint32 numSubtitles;
+        uint32 numMorphs;
+
+        local int64 tp = cur + 12;
+        if (numDabing > 0 && tp + (int64)numDabing * 0x24 <= cur + header.tracksSize)
+        {
+            FSeek(tp);
+            REP_DABING dabing[numDabing] <optimize=false>;
+            tp += (int64)numDabing * 0x24;
+        }
+        if (numSubtitles > 0 && tp + (int64)numSubtitles * 0x0C <= cur + header.tracksSize)
+        {
+            FSeek(tp);
+            REP_SUBTITLE subtitles[numSubtitles] <optimize=false>;
+            tp += (int64)numSubtitles * 0x0C;
+        }
+        if (numMorphs > 0 && tp + (int64)numMorphs * 0x2C <= cur + header.tracksSize)
+        {
+            FSeek(tp);
+            REP_MORPH morphs[numMorphs] <optimize=false>;
+            tp += (int64)numMorphs * 0x2C;
+        }
+    }
+    cur += header.tracksSize;
+
+    if (cur != FileSize())
+        Warning("rep: parsed 0x%X bytes, file is 0x%X", (uint)cur, (uint)FileSize());
+};
+
+REP_FILE file;
+
+
+
+

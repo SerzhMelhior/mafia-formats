@@ -1,0 +1,60 @@
+id: mafia.pc.steam1.2.game_exe.C_human
+name: C_human
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0xA9C"
+vtable: "0x6256F8"
+constructor: "0x56EFD0"
+destructor: "0x56F210"
+bases: ["C_actor"]
+fields:
+  - { name: anim_id, offset: "0x70", type: int }
+  - { name: human_flags, offset: "0x94", type: int, description: "HUMANF_*" }
+  - { name: car, offset: "0x98", type: "C_car*" }
+  - { name: locked_car, offset: "0xA4", type: "C_car*" }
+  - { name: locked_vehicle, offset: "0xA8", type: "C_car*" }
+  - { name: car_action_time, offset: "0xB8", type: int }
+  - { name: crouching, offset: "0x1E4", type: bool }
+  - { name: fire_action, offset: "0x1F0", type: "const S_fire_action*" }
+  - { name: fire_step, offset: "0x1F4", type: int }
+  - { name: fire_time, offset: "0x1F8", type: int }
+  - { name: throw_dir, offset: "0x200", type: "S_vector" }
+  - { name: cartridge_frame, offset: "0x20C", type: "I3D_frame*" }
+  - { name: pose_back1, offset: "0x2A4", type: "I3D_pose*" }
+  - { name: pose_back2, offset: "0x2A8", type: "I3D_pose*" }
+  - { name: pose_neck, offset: "0x2AC", type: "I3D_pose*" }
+  - { name: look_frame, offset: "0x2D8", type: "I3D_frame*" }
+  - { name: killed_by_shot, offset: "0x454", type: bool }
+  - { name: stealing_car, offset: "0x478", type: "C_car*" }
+  - { name: inventory, offset: "0x480", type: "G_Inventory" }
+  - { name: weapon_model, offset: "0x564", type: "I3D_model*" }
+  - { name: weapon_model2, offset: "0x568", type: "I3D_model*" }
+  - { name: right_hand, offset: "0x56C", type: "I3D_frame*" }
+  - { name: left_hand, offset: "0x570", type: "I3D_frame*" }
+  - { name: max_properties, offset: "0x600", type: "float[16]", description: "HUMAN_PROPERTY_*" }
+  - { name: properties, offset: "0x640", type: "float[16]" }
+  - { name: shut_up, offset: "0x684", type: bool }
+  - { name: colls, offset: "0x688", type: "tDynamicCollObject**" }
+  - { name: num_colls, offset: "0x690", type: int }
+  - { name: voice_priority, offset: "0x6D0", type: int }
+  - { name: ground_material, offset: "0x6D4", type: int }
+  - { name: fire_target, offset: "0x6E0", type: "I3D_frame*" }
+  - { name: bleed_count, offset: "0x6E4", type: int }
+  - { name: bleed_time, offset: "0x6E8", type: int }
+methods:
+  - "AI"
+  - "Init"
+  - "LoadData"
+  - "SaveData"
+  - "ChangeAnim"
+  - "Do_Shoot"
+  - "Do_ThrowGrenade"
+  - "Use_Actor"
+behavior:
+  source: "marvis-re:game/actors/C_human.cpp"
+  symbol: "C_human"
+evidence:
+  - "game_exe.bt: C_human constructor properties"
+  - "REA procedure_info 0x56EFD0"
+confidence: high

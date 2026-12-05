@@ -1,0 +1,118 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: effects.bin.bt
+//   Purpose: Mafia: The City of Lost Heaven static particle effects
+//            (missions\<mission>\effects.bin), after mafia-re's
+//            game/mission/C_effects.cpp (LoadStaticParticles).
+//
+//   A chunk file (C_chunk: u16 type, u32 size, size includes the
+//   6-byte header):
+//     type 0x64  effects.bin, followed by effect chunks
+//     type 0x3E8 effect: S_matrix (16 floats) + int effect id,
+//                optionally followed by a 0x3E9 frame-name chunk
+//     type 0x3E9 frame name: NUL-terminated string
+//
+//   The top-level size is normally the file size.  A few shipped files
+//   have size 6 with the effect chunks after it, and one has a correct
+//   size smaller than the file with trailing bytes; the template uses
+//   the top-level size when it is usable, else the file size.
+//------------------------------------------------
+
+struct EFFECTS_FRAME
+{
+    uint16 type <comment="0x3E9">;
+    uint32 size <comment="includes this 6-byte header">;
+    if (size >= 6)
+        char name[size - 6] <comment="NUL-terminated frame name">;
+};
+
+struct EFFECTS_EFFECT(int64 endPos)
+{
+    uint16 type <comment="0x3E8">;
+    uint32 size <comment="includes this 6-byte header">;
+
+    local int64 nodeStart = FTell() - 6;
+    local int64 nodeEnd = nodeStart + size;
+
+    if (size >= 74)
+    {
+        float matrix[16] <optimize=false, comment="S_matrix">;
+        int32 effectId <comment="index into tables\\effects.tbl">;
+
+        if (FTell() < nodeEnd)
+        {
+            if (nodeEnd - FTell() >= 6 && ReadUShort(FTell()) == 0x3E9)
+                EFFECTS_FRAME frame <comment="frame-name child chunk">;
+            else
+            {
+                local int64 rem = nodeEnd - FTell();
+                if (rem > 0)
+                    uchar extra[rem] <comment="unknown effect payload">;
+            }
+        }
+        else if (FTell() + 6 <= endPos && ReadUShort(FTell()) == 0x3E9)
+        {
+            // One shipped file stores the frame-name chunk after the
+            // effect chunk instead of inside it.
+            EFFECTS_FRAME frameAfter <comment="frame-name chunk after the effect">;
+        }
+    }
+    else
+        Warning("effects.bin: short effect chunk at 0x%X (size %u)", (uint)nodeStart, size);
+};
+
+struct EFFECTS_FILE
+{
+    uint16 type <comment="0x64">;
+    uint32 size <comment="usually the file size">;
+
+    local int64 parseEnd = FileSize();
+    if (size >= 6 && (int64)size <= FileSize())
+        parseEnd = (int64)size;
+    if (size == 6 && FileSize() > 6)
+        parseEnd = FileSize();  // empty top-level header, effect chunks follow
+
+    if (type != 0x64)
+        Warning("effects.bin: unexpected top-level type 0x%X", type);
+
+    while (FTell() + 6 <= parseEnd)
+    {
+        local int64 chunkStart = FTell();
+        uint16 chunkType;
+        uint32 chunkSize;
+        local int64 chunkEnd = chunkStart + chunkSize;
+
+        if (chunkSize < 6 || chunkEnd > parseEnd)
+        {
+            Warning("effects.bin: bad chunk at 0x%X (type 0x%X, size %u)", (uint)chunkStart, chunkType, chunkSize);
+            FSeek(parseEnd);
+            break;
+        }
+
+        FSeek(chunkStart);
+        if (chunkType == 0x3E8)
+            EFFECTS_EFFECT effect(parseEnd);
+        else if (chunkType == 0x3E9)
+            EFFECTS_FRAME frame;
+        else
+        {
+            FSeek(chunkStart + 6);
+            local int64 rem = chunkSize - 6;
+            if (rem > 0)
+                uchar raw[rem] <comment="unknown chunk payload">;
+            FSeek(chunkEnd);
+        }
+
+        if (FTell() <= chunkStart)
+            break;
+    }
+
+    if (FTell() < FileSize())
+    {
+        local int64 trailing = FileSize() - FTell();
+        uchar appendix[trailing] <comment="bytes after the top-level chunk">;
+    }
+};
+
+EFFECTS_FILE file;

@@ -1,0 +1,601 @@
+//--------------------------------------
+//--- 010 Editor v5.0 Binary Template
+//
+// File:        4ds.bt
+// Author:      hdmaster, minor updates by RoadTrain, pudingus
+// Revision:    0.4  (Mafia layout verified against 3223 .4ds files)
+// Purpose:     Defines a template for parsing 4ds files
+//--------------------------------------
+
+#include "ls3d.bt"
+
+
+// Mafia 4DS material flags (MATF_* in the engine; the low bits are
+// texture-setup flags that the loader does not read from the file).
+enum <uint32> MtlFlag
+{
+    MTL_TEXTURE         = 0x00040000,   // MATF_TEXTURE: diffuse texture is used
+    MTL_ENVMAP          = 0x00080000,   // MATF_ENVMAP: reflection/environment texture is used
+    MTL_IMAGE_ALPHA     = 0x01000000,   // MATF_IMAGE_ALPHA: alpha comes from the image itself
+    MTL_ANIM_ALPHA      = 0x02000000,   // MATF_ANIM_ALPHA: animated alpha images are numbered too
+    MTL_ANIMATED        = 0x04000000,   // MATF_ANIMATED: animated material, has the extra block
+    MTL_CKEY_ALPHA      = 0x20000000,   // MATF_CKEY_ALPHA
+    MTL_TXT_ALPHA       = 0x40000000,   // MATF_TXT_ALPHA: separate opacity texture name follows
+    MTL_ADD_MODE        = 0x80000000    // MATF_ADD_MODE
+};
+
+enum <uint16> FileVersion
+{
+    VERSION_MAFIA_27    = 27,           // older Mafia build, same layout
+    VERSION_MAFIA       = 29,
+    VERSION_HD2         = 41,
+    VERSION_CHAMELEON   = 42
+};
+
+// The two Mafia versions that use the layout this template parses
+int IsMafia()
+{
+    return file.version == VERSION_MAFIA || file.version == VERSION_MAFIA_27;
+}
+
+struct MATERIAL
+{
+    uint32 flags<format=hex>;
+
+    if (IsMafia()) {
+        // The loader reads 0x28 bytes at once: ambient, diffuse, emissive, alpha
+        COLOR3 ambient;
+        COLOR3 diffuse;
+        COLOR3 emissive;
+        float  alpha;
+
+        // With an environment map the loader reads 0x2C bytes (alpha + env_alpha)
+        if (flags & MTL_ENVMAP) {
+            float envAlpha;
+            ubyte envTextureNameLength;
+            if (envTextureNameLength > 0)
+                char envTextureName[envTextureNameLength];
+        }
+
+        // The diffuse texture name is ALWAYS preceded by a length byte,
+        // even when the material has no texture (the byte is 0 then).
+        ubyte diffuseTextureNameLength;
+        if (diffuseTextureNameLength > 0)
+            char diffuseTextureName[diffuseTextureNameLength];
+
+        // A second (opacity) name is present only for MATF_TXT_ALPHA and only
+        // when the alpha is not the image's own / additive / colour-keyed.
+        if ((flags & MTL_TXT_ALPHA) && !(flags & (MTL_IMAGE_ALPHA | MTL_ADD_MODE | MTL_CKEY_ALPHA)) &&
+            diffuseTextureNameLength > 0) {
+            ubyte opacityTextureNameLength;
+            if (opacityTextureNameLength > 0)
+                char opacityTextureName[opacityTextureNameLength];
+        }
+
+        // Animated material: frame counts and timing (18 bytes)
+        if (flags & MTL_ANIMATED) {
+            ubyte numFrames;
+            ubyte numEnvFrames;
+            int32 loopFrame;
+            int32 frameDelay;
+            int32 envLoopFrame;
+            int32 envFrameDelay;
+        }
+
+    } else {
+        // ---- HD2 / Chameleon layout (kept from the old template) ----
+        COLOR4 ambient;
+        COLOR4 diffuse;
+        COLOR4 specular;
+        COLOR4 emissive;
+        float  shininess;
+        float  opacity;
+
+        local bool hasTex<hidden=true>;
+
+        if (flags & 0x00080000) { // reflection texture
+            float reflectionLevel;
+            ubyte reflectionTextureNameLength;
+            if (reflectionTextureNameLength > 0)
+                char reflectionTextureName[reflectionTextureNameLength];
+        }
+
+        if (flags & 0x00040000) { // diffuse texture
+            hasTex = true;
+            ubyte diffuseTextureNameLength;
+            if (diffuseTextureNameLength > 0)
+                char diffuseTextureName[diffuseTextureNameLength];
+        }
+
+        if ((flags & 0x40000000) && !(flags & 0x01000000)) {
+            hasTex = true;
+            ubyte opacityTextureNameLength;
+            if (opacityTextureNameLength > 0)
+                char opacityTextureName[opacityTextureNameLength];
+        }
+
+        if (!hasTex)
+            FSkip(1);
+
+        struct ANIMATION
+        {
+            uint32 numFrames;
+            uint16 unknown;
+            uint32 delay;
+            uint32 unknown2;
+            uint32 unknown3;
+        };
+
+        if (flags & 0x02000000)
+            ANIMATION opacityTextureAnimation;
+        else if (flags & 0x04000000)
+            ANIMATION diffuseTextureAnimation;
+    }
+};
+
+
+
+struct OBJECT
+{
+    uint16 instanceID;
+
+    if (instanceID == 0) {
+        ubyte numLODs;
+
+        // The first LOD's vertex count is needed when a later LOD stores
+        // only texture coordinates (numVertices == 0xFFFF).
+        local uint16 firstLODVertices = 0;
+        local int    lodIndex = 0;
+
+        struct LOD
+        {
+            float clippingRange;
+            if (!IsMafia())
+                uint32 extraDataLength;
+
+            uint16 numVertices;
+
+            if (IsMafia()) {
+                if (numVertices == 0xFFFF) {
+                    // "An older level's m_pUV": only UV pairs for the
+                    // same number of vertices as the first LOD.
+                    VECTOR2 uv[firstLODVertices];
+                } else {
+                    VERTEX vertices[numVertices];
+                    if (lodIndex == 0)
+                        firstLODVertices = numVertices;
+                }
+            } else {
+                VERTEX vertices[numVertices];
+                if (extraDataLength > 0)
+                    float extraData[extraDataLength * numVertices];
+            }
+
+            ubyte numFaceGroups;
+            struct FACEGROUP
+            {
+                uint16 numFaces;
+                FACE   faces[numFaces];
+                uint16 mtlID;
+            } faceGroups[numFaceGroups]<optimize=false>;
+
+            lodIndex++;
+        } LODs[numLODs]<optimize=false>;
+    }
+};
+
+struct SINGLEMESH(ubyte numLODs)
+{
+    if (IsMafia()) {
+        struct
+        {
+            ubyte numBones;
+
+            uint32 numNonWeightedVerts;
+
+            VECTOR3 min;
+            VECTOR3 max;
+
+            struct // BONE (SM_INFO without the weights pointer)
+            {
+                MATRIX inverseTransform;
+                uint32 numNonWeightedVerts;
+                uint32 numWeightedVerts;
+                uint32 boneID;
+                VECTOR3 min;
+                VECTOR3 max;
+
+                float  data[numWeightedVerts];
+            } bones[numBones]<optimize=false>;
+        } LODs[numLODs]<optimize=false>;
+
+    } else {
+        ubyte numBones;
+
+        if (file.version == VERSION_HD2) {
+            VECTOR4 min;
+            VECTOR4 max;
+        } else {
+            VECTOR3 min;
+            VECTOR3 max;
+        }
+
+        ubyte parentIDs[numBones];
+
+        struct // BONE
+        {
+            MATRIX inverseTransform;
+            if (file.version == VERSION_HD2) {
+                VECTOR4 min;
+                VECTOR4 max;
+            } else {
+                VECTOR3 min;
+                VECTOR3 max;
+            }
+        } bones[numBones]<optimize=false>;
+
+        struct // LOD
+        {
+            uint32 numWeights;
+            struct WEIGHT
+            {
+                ubyte boneID;
+                ubyte weight;
+            } weights[numWeights];
+        } LODs[numLODs]<optimize=false>;
+    }
+};
+
+struct BILLBOARD
+{
+    uint32  axis;
+    bool    axisMode;
+};
+
+struct MORPH
+{
+    ubyte numTargets;       // engine "num levels"
+
+    if (numTargets > 0) {
+        ubyte numChannels;  // engine "num regions"
+        ubyte numLods;
+
+        struct MORPHLOD
+        {
+            struct MORPHCHANNEL
+            {
+                uint16 numVertices;
+
+                if (numVertices > 0) {
+                    struct MORPHEDVERTEX
+                    {
+                        struct MORPHTARGET
+                        {
+                            VECTOR3 p;
+                            VECTOR3 n;
+                        } morphTargets[numTargets]<optimize=false>;
+                    } vertices[numVertices]<optimize=false>;
+
+                    bool unknown;
+                    if (unknown != 0)
+                        uint16 vertexIndices[numVertices];
+                }
+            } channels[numChannels]<optimize=false>;
+
+        } lods[numLods]<optimize=false>;
+
+        // I3D_bvolume: bbox + bounding sphere
+        if (IsMafia() || file.version != VERSION_HD2) {
+            VECTOR3 min;
+            VECTOR3 max;
+            VECTOR3 center;
+            float   radius;
+        } else {
+            VECTOR4 min;
+            VECTOR4 max;
+            VECTOR3 center;
+            float   radius;
+        }
+    }
+};
+
+struct LENSFLARE
+{
+    ubyte numGlows;
+
+    struct GLOW
+    {
+        if (IsMafia()) {
+            float position;
+            uint16 mtlID;
+        } else {
+            float position;
+            float scale; // ?
+            uint16 mtlID;
+        }
+    } glows[numGlows]<optimize=true>;
+};
+
+struct MIRROR
+{
+    // I3D_bvolume: bbox + bounding sphere
+    if (file.version == VERSION_HD2) {
+        VECTOR4 min;
+        VECTOR4 max;
+    } else {
+        VECTOR3 min;
+        VECTOR3 max;
+    }
+
+    // bounding-sphere centre and radius (Mafia)
+    float sphereCenter[3];
+    float sphereRadius;
+
+    // view_box, colour, range, counts
+    MATRIX viewboxMatrix;
+    if (file.version == VERSION_HD2)
+        COLOR4 color;
+    else
+        COLOR3 color;
+    float  activeRange;
+    uint32 numVertices;
+    uint32 numFaces;
+
+    if (file.version == VERSION_HD2)
+        VECTOR4 vertices[numVertices];
+    else
+        VECTOR3 vertices[numVertices];
+    FACE faces[numFaces];
+};
+
+struct SECTOR
+{
+    uint32 flags[2];
+    uint32 numVertices;
+    uint32 numFaces;
+
+    if (file.version == VERSION_HD2) {
+        VECTOR4 min;
+        VECTOR4 max;
+        VECTOR4 vertices[numVertices];
+    } else {
+        if (!IsMafia()) {
+            VECTOR3 min;
+            VECTOR3 max;
+        }
+        VECTOR3 vertices[numVertices];
+    }
+
+    FACE faces[numFaces];
+
+    if (IsMafia()) {
+        VECTOR3 min;
+        VECTOR3 max;
+    }
+
+    ubyte numPortals;
+    struct PORTAL
+    {
+        ubyte   numVertices;
+        PLANE   plane;
+        uint32  flags;
+        float   nearRange;
+        float   farRange;
+
+        if (!IsMafia())
+            int32 unknown;
+
+        if (file.version == VERSION_HD2)
+            VECTOR4 vertices[numVertices];
+        else
+            VECTOR3 vertices[numVertices];
+    } portals[numPortals]<optimize=false>;
+};
+
+
+struct DUMMY
+{
+    if (file.version == VERSION_HD2) {
+        VECTOR3 min;
+        int32 unknown;
+        VECTOR3 max;
+        int32 unknown2;
+    } else {
+        VECTOR3 min;
+        VECTOR3 max;
+    }
+};
+
+struct TARGET
+{
+    uint16  unknown;
+    ubyte   numLinks;
+    uint16  linkIDs[numLinks];
+};
+
+struct JOINT
+{
+    if (IsMafia())
+        MATRIX  matrix;
+    uint32  ID;
+};
+
+struct OCCLUDER
+{
+    uint32 numVertices;
+    uint32 numFaces;
+
+    VECTOR3 vertices[numVertices];
+    FACE faces[numFaces];
+};
+
+struct PROJECTOR
+{
+    bool  orthogonal;
+    bool  mode;
+    uint16 mtlID;
+};
+
+struct LIGHT
+{
+    uint32  mode;
+    uint32  type;
+    float   power;
+    VECTOR3 diffuse;
+    float   nearRange;
+    float   farRange;
+    float   coneIn;
+    float   coneOut;
+};
+
+struct NODE
+{
+    FrameType frameType;
+    if (frameType == FRAME_VISUAL) {
+        VisualType  visualType;
+        ubyte       visualFlags[2];
+    }
+
+    uint16 parentID;
+
+    VECTOR3 position;
+
+    if (IsMafia()) {
+        VECTOR3 scale;
+        QUAT_WXYZ rotation;
+
+    } else {
+        QUAT_XYZW rotation;
+        VECTOR3 scale;
+
+        if (file.version == VERSION_HD2)
+            float unknown1;
+    }
+
+    ubyte cullingFlags;
+
+    ubyte nameLength<hidden=false>;
+    if (nameLength > 0)
+        char name[nameLength];
+    ubyte userPropertiesLength<hidden=false>;
+    if (userPropertiesLength > 0)
+        char userProperties[userPropertiesLength];
+
+    switch (frameType) {
+    case FRAME_VISUAL: {
+        switch (visualType) {
+        case VISUAL_OBJECT:
+            OBJECT object;
+            break;
+        case VISUAL_LITOBJECT:
+            OBJECT object;
+            break;
+        case VISUAL_SINGLEMESH:
+            OBJECT object;
+            SINGLEMESH singleMesh(object.numLODs);
+            break;
+        case VISUAL_SINGLEMORPH:
+            OBJECT object;
+            SINGLEMESH singleMesh(object.numLODs);
+            MORPH morph;
+            break;
+        case VISUAL_BILLBOARD:
+            OBJECT object;
+            BILLBOARD billboard;
+            break;
+        case VISUAL_MORPH:
+            OBJECT object;
+            MORPH morph;
+            break;
+        case VISUAL_LENS:
+            LENSFLARE lens;
+            break;
+        case VISUAL_PROJECTOR:
+            PROJECTOR projector;
+            break;
+        case VISUAL_MIRROR:
+            MIRROR mirror;
+            break;
+        default:
+            Warning("Invalid visual type: %d", visualType);
+            return -1;
+        }
+    } break;
+    case FRAME_LIGHT:
+        if (IsMafia())
+            LIGHT light;
+        else
+            FSkip(84);
+        break;
+    case FRAME_CAMERA:      // I3D_camera::LoadImage: base frame only
+        break;
+    case FRAME_SOUND:       // I3D_sound::LoadImage: base frame only
+        break;
+    case FRAME_SECTOR:
+        SECTOR sector;
+        break;
+    case FRAME_DUMMY:
+        DUMMY  dummy;
+        break;
+    case FRAME_TARGET:
+        TARGET target;
+        break;
+    case FRAME_USER:        // I3D_user::LoadImage: base frame only
+        break;
+    case FRAME_MODEL:       // I3D_model::LoadImage: base frame only
+        break;
+    case FRAME_JOINT:
+        JOINT  joint;
+        break;
+    case FRAME_VOLUME:      // I3D_volume::LoadImage: base frame only
+        break;
+    case FRAME_OCCLUDER:
+        OCCLUDER occluder;
+        break;
+    case FRAME_SCENE:       // I3D_scene::LoadImage: base frame only
+        break;
+    case FRAME_AREA:        // I3D_area::LoadImage: base frame only
+        break;
+    case FRAME_SHADOW:      // I3D_shadow::LoadImage: base frame only
+        break;
+    case FRAME_LANDSCAPE:   // I3D_landscape::LoadImage: base frame only
+        break;
+    case FRAME_EMITOR:
+        OBJECT object;      // I3D_emitor::LoadImage reads only a mesh
+        break;
+    case FRAME_NULL:        // not creatable by the game, but harmless to map
+        break;
+    default:
+        Warning("Invalid frame type: %d", frameType);
+        return -1;
+    }
+
+};
+
+struct FILE
+{
+    char fourCC[4];
+
+    if (fourCC != "4DS") {
+        Warning("Invalid file format: %s", fourCC);
+        return -1;
+    }
+
+    FileVersion version;
+
+    if (version != VERSION_MAFIA_27 && version != VERSION_MAFIA &&
+        version != VERSION_HD2 && version != VERSION_CHAMELEON) {
+        Warning("Invalid file version: %d", version);
+        return -1;
+    }
+
+    FILETIME timestamp;
+
+    uint16 numMaterials;
+    MATERIAL materials[numMaterials]<optimize=false>;
+
+    uint16 numNodes;
+    NODE nodes[numNodes]<optimize=false>;
+
+    ubyte animationFlag;   // LoadAnimCount: nonzero = the model has a .5ds animation set
+} file;

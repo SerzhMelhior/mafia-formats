@@ -1,0 +1,1593 @@
+//------------------------------------------------
+//--- 010 Editor v8.0.1 Binary Template
+//
+//      File: scene2.bt
+//   Authors: format research by the community (hostar/YAMSE class names),
+//            structure verified on original Mafia missions and MafiaEditor scenes
+//   Version: 1.1
+//   Purpose: For parsing scene2.bin (mission scene) files from
+//            Mafia: The City of Lost Heaven.
+//            The file is a tree of DNC nodes:
+//                uint16 tag
+//                uint32 size   (total size including this 6-byte header)
+//            Parent nodes store their children back-to-back in the payload.
+//
+//            Node map:
+//              0x0001 game version (major/minor) + mission comment
+//              0xAFFF mission data (two dwords)
+//              0x3200 background color (read and ignored)
+//              0x3010 camera FOV, 0x3011 camera far range 0x3211 backdrop range
+//              0x4000 objects section
+//                0x4010 object:
+//                  0x4011 type, 0x0010 name, 0x0020 position, 0x0022 rotation,
+//                  0x002D scale, 0x002C world/cached position, 0x2012 model,
+//                  0x4020 sector, 0x4040 light, 0x4050 bbox, 0x4060 sound,
+//                  0x4090 visual kind (LMAP/LENS), 0x40A0 LMAP data,
+//                  0x4083 occluder geometry, 0xB110 lens flare, 0xB151 area volume,
+//                  0xB400/0xB401 sector sound environment
+//              0xAE20 actors section: 0xAE21 -> 0xAE22 type, 0xAE23 frame name,
+//                  0xAE24 type-specific data (LoadData of the C_ class);
+//                  cars (0x04/0x24) are C_car::SaveData: version 1 + COMP/STCars
+//              0xAE02 time shifts (UV animation): 0xAE03 entries
+//              0xAE50 init scripts section: 0xAE51 -> name + script text
+//              0xAEF0 weather parameters, 0xAEF1 weather dummy names
+//  Category:
+// File Mask: scene2.bin
+//  ID Bytes: 53 4C ("SL")
+//   History: 1.0 - initial version
+//            1.1 - car COMP/STCars decoded, EOF-safe container loops
+//------------------------------------------------
+
+#include "ls3d.bt"
+
+// Object (scene node) classes, stored in node 0x4011
+enum <uint32> ObjectType
+{
+    OBJECT_LIGHT        = 2,
+    OBJECT_CAMERA       = 3,
+    OBJECT_SOUND        = 4,
+    OBJECT_STANDARD     = 6,    // generic scene object / script helper
+    OBJECT_MODEL        = 9,    // object with a 4DS/I3D model
+    OBJECT_OCCLUDER     = 12,
+    OBJECT_AREA         = 14    // AREA frame: city-music / trigger areas (YAMSE calls it CityMusic)
+};
+
+//------------------------------------------------
+// Actor types — node 0xAE22, C_actor::type
+//
+// The 0xAE20 section lists the actors placed on the map. 0xAE22 is the
+// type C_mission::CreateActor turns into a class, and 0xAE24 is the data
+// that class's LoadData reads. Values are C_actor.h's ACTOR_* defines
+// (the same in the original game binaries).
+//------------------------------------------------
+enum <uint32> ActorType
+{
+    ACTOR_ACTOR             = 0x01, // C_actor, LoadData reads nothing
+    ACTOR_PLAYER            = 0x02, // C_player -> C_human
+    ACTOR_HUMAN             = 0x03, // C_human
+    ACTOR_CAR               = 0x04, // C_car (COMP/STCars, RLE-packed)
+    ACTOR_DETECTOR          = 0x05, // C_detector: script trigger
+    ACTOR_DOOR              = 0x06, // C_door
+    ACTOR_RAILWAY           = 0x08, // C_railway
+    ACTOR_DYN_OBJECT        = 0x09, // C_dyn_object
+    ACTOR_BOTTLE            = 0x0A, // C_bottle
+    ACTOR_TRAFFIC_CAR       = 0x0C, // C_traffic_car
+    ACTOR_TRAFFIC_GENERATOR = 0x12, // C_traffic_generator (YAMSE: "PedestrianSetup")
+    ACTOR_BRIDGE            = 0x14, // C_bridge
+    ACTOR_DOG               = 0x15, // C_dog
+    ACTOR_AIRPLANE          = 0x16, // C_airplane
+    ACTOR_SEAGULL           = 0x17, // C_seagull
+    ACTOR_TURNOUT           = 0x18, // C_turnout
+    ACTOR_PUMPER            = 0x19, // C_pumper
+    ACTOR_CRASH_OBJ         = 0x1A, // C_crash_obj
+    ACTOR_ENTITY            = 0x1B, // C_entity: C_human data + AI source code
+    ACTOR_RACECAM           = 0x1C, // C_racecam
+    ACTOR_SCATTER           = 0x1D, // C_scatter
+    ACTOR_WAGON             = 0x1E, // C_wagon
+    ACTOR_IRENKA            = 0x1F, // C_irenka
+    ACTOR_PUBLIC_PHYSICS    = 0x20, // C_public_physics
+    ACTOR_ACTOR_SHOT        = 0x21, // C_actor_shot
+    ACTOR_CLOCK             = 0x22, // C_clock
+    ACTOR_BOX_NEW           = 0x23, // C_box_new
+    ACTOR_CAR_EX            = 0x24, // C_car_ex
+    ACTOR_DROP_IN_WEAPON    = 0x25, // C_drop_in_weapon
+    ACTOR_RAIL_GENERATOR    = 0x26  // C_rail_generator
+};
+
+// Type of the current 0xAE21 record (0xAE22 -> used by 0xAE24)
+local uint32 g_actorType = 0xFFFFFFFF;
+
+// I3D_LIGHTTYPE — node 0x4041
+enum <uint32> LightType
+{
+    I3DLIGHT_NULL          = 0,
+    I3DLIGHT_POINT         = 1,
+    I3DLIGHT_SPOT          = 2,
+    I3DLIGHT_DIRECTIONAL   = 3,
+    I3DLIGHT_AMBIENT       = 4,
+    I3DLIGHT_FOG           = 5,
+    I3DLIGHT_POINTAMBIENT  = 6,
+    I3DLIGHT_POINTFOG      = 7
+};
+
+// I3D_SOUNDTYPE — node 0x4061
+enum <uint32> SoundType
+{
+    I3DSOUND_NULL    = 0,   // silent
+    I3DSOUND_POINT   = 1,   // fades with distance
+    I3DSOUND_SPOT    = 2,   // and outside its cone
+    I3DSOUND_AMBIENT = 3    // everywhere at its volume
+};
+
+//------------------------------------------------
+// C_program::LoadSourceCode — a script's name and source
+//   u8  unknown;            // always 1, not read
+//   u32 nameLength; char name[nameLength];
+//   u32 sourceLength; char source[sourceLength];
+//------------------------------------------------
+struct SOURCE_CODE(int64 endPos)
+{
+    uchar sourceUnknown <comment="always 1; nothing reads it">;
+    uint32 sourceNameLength;
+    if (sourceNameLength > 0 && sourceNameLength <= endPos - FTell())
+        char sourceName[sourceNameLength];
+
+    uint32 sourceLength;
+    if (sourceLength > 0 && sourceLength <= endPos - FTell())
+        char source[sourceLength] <comment="script source text">;
+};
+
+//------------------------------------------------
+// C_human::LoadData — mission data of humans, players, entities
+//
+// HUMAN_DATA_VERSION = 6:
+//   u8  version;                 // 6
+//   u32 human_type;              // 1 = player; 2 friend; 4 police
+//   u32 voice_type;
+//   f32 max_properties[16];      // HUMAN_PROPERTY_*
+// Older versions (1..5) are shorter: 5 has no voice_type, 3/4 read the
+// pre-6 property block, 1/2 an older character struct.
+//------------------------------------------------
+struct ACTOR_HUMAN_DATA
+{
+    uchar humanDataVersion <comment="HUMAN_DATA_VERSION = 6">;
+
+    if (humanDataVersion == 6)
+    {
+        uint32 humanType <comment="1 = player, 2 = friend, 4 = police">;
+        uint32 voiceType;
+        float maxProperties[16] <optimize=false, comment="0 strength, 1 energy, 2-5 limb energy, 6 reactions, 7 speed, 8 aggressivity, 9 intelligence, 10 shooting, 11 sight, 12 hearing, 13 driving, 14 mass, 15 unknown">;
+    }
+    else if (humanDataVersion == 5)
+    {
+        uint32 humanType5;
+        float maxProperties5[16] <optimize=false>;
+    }
+    else
+    {
+        Warning("scene2: human data version %u at 0x%X (layout known only for 5/6)", humanDataVersion, (uint)FTell());
+    }
+};
+
+//------------------------------------------------
+// C_door::LoadData — DOOR_DATA_VERSION = 8
+//
+//   u32 version;                 // 8
+//   u8  passive;                 // no collision / using object
+//   u8  open_away;               // opens away from the actor
+//   u8  reverse;                 // turns the other way
+//   f32 max_angle;               // radians, PI/2 by default
+//   u8  open;                    // starts open
+//   u8  locked;
+//   f32 open_speed;              // radians per ms
+//   f32 close_speed;
+//   char open_sound[16];         // "d_woodop.wav"
+//   char close_sound[16];        // "d_woodcl.wav"
+//   char lock_sound[16];         // "d_woodlo.wav"
+//   u8  in_omni_sector;
+//
+// 70 bytes. Versions 5..7 lack passive/open_away/in_omni_sector.
+//------------------------------------------------
+struct ACTOR_DOOR_DATA
+{
+    uint32 doorVersion <comment="8 = DOOR_DATA_VERSION">;
+
+    if (doorVersion >= 8)
+    {
+        uchar doorPassive <comment="no collision and no using object">;
+        uchar doorOpenAway <comment="opens away from the actor">;
+        uchar doorReverse <comment="turns the other way">;
+    }
+    if (doorVersion >= 6 && doorVersion < 8)
+    {
+        uchar doorOpenAway;
+        uchar doorReverse;
+    }
+    if (doorVersion >= 5 && doorVersion < 6)
+    {
+        uchar doorReverse;
+    }
+
+    float doorMaxAngle <comment="radians; PI/2 by default">;
+    uchar doorOpen <comment="starts open">;
+    uchar doorLocked;
+    float doorOpenSpeed <comment="radians per ms">;
+    float doorCloseSpeed;
+    char doorOpenSound[16] <comment="e.g. d_woodop.wav">;
+    char doorCloseSound[16] <comment="e.g. d_woodcl.wav">;
+    char doorLockSound[16] <comment="e.g. d_woodlo.wav">;
+
+    if (doorVersion >= 8)
+        uchar doorInOmniSector;
+};
+
+//------------------------------------------------
+// One pedestrian model of a traffic generator: a 17-byte file name.
+// All names come first, then one count per name.
+//------------------------------------------------
+struct TRAFFIC_MODEL
+{
+    char trafficModel[17] <comment="model file name">;
+};
+
+//------------------------------------------------
+// C_traffic_generator::LoadData — pedestrian generator
+//
+//   u32 version;                 // 0 or 1; 1 adds max_active
+//   u8  no_range;
+//   f32 range;                   // 100
+//   f32 max_dist;                // 100
+//   f32 activate_min;            // 50
+//   f32 activate_max;            // 90
+//   f32 unknown_94;              // 50
+//   if version == 1: u32 max_active;
+//   u32 num_models;
+//   char models[num_models][17]; // model file names
+//   u32 model_counts[num_models];// pedestrians of each model
+//
+// Size = 33 + 21 * num_models for version 1.
+//------------------------------------------------
+struct ACTOR_TRAFFIC_DATA(int64 endPos)
+{
+    uint32 trafficVersion;
+
+    if (trafficVersion == 0 || trafficVersion == 1)
+    {
+        uchar trafficNoRange;
+        float trafficRange;
+        float trafficMaxDist;
+        float trafficActivateMin;
+        float trafficActivateMax;
+        float trafficUnknown;
+        if (trafficVersion == 1)
+            uint32 trafficMaxActive;
+
+        uint32 trafficNumModels;
+        if (trafficNumModels > 0 && trafficNumModels * 21 <= endPos - FTell())
+        {
+            local int tm;
+            for (tm = 0; tm < trafficNumModels; tm++)
+                TRAFFIC_MODEL trafficModels <optimize=false>;
+
+            local int tc;
+            for (tc = 0; tc < trafficNumModels; tc++)
+                uint32 trafficModelCount <comment="pedestrians of this model">;
+        }
+        else
+        {
+            Warning("scene2: bad traffic generator model count %u at 0x%X", trafficNumModels, (uint)FTell());
+        }
+    }
+    else
+    {
+        Warning("scene2: unknown traffic generator version %u at 0x%X", trafficVersion, (uint)FTell());
+    }
+};
+
+//------------------------------------------------
+// C_car::LoadData — car mission data
+//
+// The scene2 car payload is exactly C_car::SaveData's format (the same
+// COMP/STCars block as the .chg type-4 car):
+//
+//   u32 version;          // 1
+//   u32 dataSize;         // bytes after this field; equals COMP.packedSize
+//   COMP block:
+//     u32 magic;          // "COMP"
+//     u32 uncompressedSize; // 0x1121 (STCars + 4 x 0xCD filler)
+//     u32 packedSize;     // includes the 13-byte COMP header
+//     u8  escape;         // RLE escape byte (2..5 in the files)
+//     u8  data[packedSize - 13]; // RLE: escape, byte, count
+//
+// The RLE expands to STCars (mafia-re's C_car.h), 0x111D bytes; the
+// extra 4 bytes in the 0x1121 size are 0xCD filler.  All 286 cars in the
+// 79 scene2.bin files use version 1, magic COMP, uncompressedSize 0x1121
+// and escape 2..5.  010 cannot expand this custom RLE, so the template
+// shows the COMP header and the packed bytes; decompress them to inspect
+// the STCars fields.
+//
+// STCars layout (packed, mafia-re's C_car.h):
+//   0x000 general parameters; 0x050 gears[11] (3 floats each);
+//   0x0D4..0x11C scalars; 0x120 wheels[10] (0x77 bytes each);
+//   0x5C6..0x7C8 scalars and flags; 0x7C9 names_a[3][16];
+//   0x7F9 sound A (0x44A); 0xC43 names_a2[6][16] + 4 floats;
+//   0xCB3 sound B (0x44A); 0x10FD names_b[2][16].
+//
+// An empty record is a single byte 0x01 (version 1, no data), as the
+// template already handled.
+//------------------------------------------------
+struct SCENE2_CAR_COMP(int64 endPos)
+{
+    uint32 magic <format=hex, comment="COMP = 0x504D4F43">;
+    uint32 uncompressedSize <comment="STCars size: 0x1121 (0x111D + 4 filler bytes)">;
+    uint32 packedSize <comment="includes this 13-byte header">;
+    uchar  escape <comment="RLE escape byte; 2..5 in the files">;
+
+    local int64 dataBytes = packedSize - 13;
+    if (dataBytes > 0 && FTell() + dataBytes <= endPos)
+        uchar packed[dataBytes] <comment="RLE data; expands to STCars">;
+};
+
+struct ACTOR_CAR_DATA(int64 endPos)
+{
+    local int64 carRemaining = endPos - FTell();
+
+    if (carRemaining >= 4)
+    {
+        uint32 carVersion;
+
+        if (carVersion == 1)
+        {
+            uint32 carDataSize <comment="bytes following; equals COMP.packedSize">;
+            SCENE2_CAR_COMP comp;
+
+            if (carDataSize != comp.packedSize)
+                Warning("scene2: car dataSize %u != COMP packedSize %u", carDataSize, comp.packedSize);
+        }
+        else
+        {
+            local int64 carRem2 = endPos - FTell();
+            if (carRem2 > 0)
+                uchar carData[carRem2] <comment="raw car data">;
+        }
+    }
+    else if (carRemaining > 0)
+    {
+        uchar carEmptyVersion <comment="1 = version 1 with no data (empty car record)">;
+    }
+};
+
+
+//------------------------------------------------
+// C_railway::LoadData — a train
+//
+//   u8  version;          // 0
+//   i32 num_wagons;
+//   f32 wagon_length;     // 17.0 by default
+//   f32 vehicle_length;   // 8.0
+//   f32 max_speed;        // 12.5 in the constructor; 9.72 in the files
+//   f32 acceleration;     // 3.0; 1.0 in the files
+//   f32 vehicle_mass;     // 10000
+//
+// 25 bytes, version 0 in every shipped file.
+//------------------------------------------------
+struct ACTOR_RAILWAY_DATA
+{
+    uchar railwayVersion <comment="0">;
+    int32 railwayNumWagons <comment="0..4 in shipped files">;
+    float railwayWagonLength <comment="17.0 by default">;
+    float railwayVehicleLength <comment="8.0 by default">;
+    float railwayMaxSpeed <comment="9.72 in shipped files">;
+    float railwayAcceleration <comment="1.0 in shipped files">;
+    float railwayVehicleMass <comment="10000.0">;
+};
+
+//------------------------------------------------
+// C_pumper::LoadData — a petrol pump attendant
+//
+// The PC reconstruction has C_pumper::LoadData as a stub, so the field
+// meanings below are inferred from the values (all 133 records checked):
+//
+//   u8  version;          // 1
+//   u32 unknown0;         // 666 / 668 / 670
+//   u32 unknown1;         // 667 / 669 / 671 (always unknown0 + 1)
+//   u32 unknown2;         // 301004 in every file
+//   u32 unknown3;         // 0 / 1 / 2
+//   u32 unknown4;         // 30 in every file
+//   u32 fuelValues[5];    // 121, 122, 123, 124, 125 in every file
+//
+// 41 bytes.
+//------------------------------------------------
+struct ACTOR_PUMPER_DATA
+{
+    uchar pumperVersion <comment="1">;
+    uint32 pumperUnknown0 <comment="666 / 668 / 670">;
+    uint32 pumperUnknown1 <comment="667 / 669 / 671 = unknown0 + 1">;
+    uint32 pumperUnknown2 <comment="301004 in every file">;
+    uint32 pumperUnknown3 <comment="0 / 1 / 2">;
+    uint32 pumperUnknown4 <comment="30 in every file">;
+    uint32 pumperFuelValues[5] <comment="121..125 in every file; likely the five fuel grades">;
+};
+
+//------------------------------------------------
+// C_traffic_car::LoadData — the traffic's cars
+//
+// The PC reconstruction has C_traffic_car::LoadData as a stub, but the
+// layout is unambiguous: every payload is `24 + 32 * n` bytes and the
+// header's n matches exactly (92 records checked).
+//
+//   u32 version;          // 5 in every file
+//   f32 dist1;            // 180 (230 in one mission)
+//   f32 dist2;            // 150 (50)
+//   f32 dist3;            // 170 (230)
+//   u32 unknown10;        // 0..100, independent from the model count
+//   u32 num_models;
+//   models[num_models] (32 bytes each):
+//     char name[16];      // model name (the in-memory stride is
+//                         // TRAFFIC_NAME_SIZE = 0x20)
+//     u32  unknown16;     // 0, or uninitialized 0xCDCDCDCD
+//     f32  speed;         // 2..20
+//     u32  count;         // 1..5
+//     u32  flags;         // 0, 0x100, 0x101, or uninitialized
+//
+// The two "unknown" ints are 0xCDCDCDCD in some missions: the game wrote
+// uninitialized memory there, so they carry no usable data.
+//------------------------------------------------
+struct TRAFFIC_CAR_MODEL
+{
+    char trafficCarName[16] <comment="model name">;
+    uint32 trafficCarUnknown16 <comment="0 or uninitialized 0xCDCDCDCD">;
+    float trafficCarSpeed <comment="2..20">;
+    uint32 trafficCarCount <comment="1..5">;
+    uint32 trafficCarFlags <comment="0, 0x100, 0x101 or uninitialized">;
+};
+
+struct ACTOR_TRAFFIC_CAR_DATA(int64 endPos)
+{
+    uint32 trafficCarVersion <comment="5">;
+    float trafficCarDist1 <comment="180 (230 in one mission)">;
+    float trafficCarDist2 <comment="150 (50)">;
+    float trafficCarDist3 <comment="170 (230)">;
+    uint32 trafficCarUnknown10 <comment="0..100">;
+    uint32 trafficCarNumModels;
+
+    if (trafficCarNumModels > 0 && trafficCarNumModels * 32 <= endPos - FTell())
+    {
+        local int tcm;
+        for (tcm = 0; tcm < trafficCarNumModels; tcm++)
+            TRAFFIC_CAR_MODEL trafficCarModels <optimize=false>;
+    }
+    else if (trafficCarNumModels != 0)
+    {
+        Warning("scene2: bad traffic car model count %u at 0x%X", trafficCarNumModels, (uint)FTell());
+    }
+};
+
+
+//------------------------------------------------
+// C_box_new::LoadData — a physical box or wheel
+//   (C_box_new.cpp, BOX_NEW_DATA_VERSION = 2)
+//
+//   u8  version;              // 2
+//   u8  is_box;               // 1 = box, 0 = wheel
+//   f32 radius;               // wheel, 1.0
+//   f32 width;                // wheel, 1.0
+//   f32 weight;               // 2.78 etc.
+//   f32 friction;             // 0.5
+//   f32 rolling_friction;     // 0.01
+//   i32 hit_sound;            // -1 = none
+//   u8  hit_sound_restart;
+//   i32 material;             // -1 = none
+//
+// 31 bytes, packed (no alignment padding), version 2 in every file.
+// Versions 0/1 are shorter (no hit sounds / no material).
+//------------------------------------------------
+struct ACTOR_BOX_NEW_DATA
+{
+    uchar boxVersion <comment="2 = BOX_NEW_DATA_VERSION">;
+    uchar boxIsBox <comment="1 = box, 0 = wheel">;
+    float boxRadius <comment="wheel radius, 1.0">;
+    float boxWidth <comment="wheel width, 1.0">;
+    float boxWeight;
+    float boxFriction <comment="0.5">;
+    float boxRollingFriction <comment="0.01">;
+    int32 boxHitSound <comment="-1 = none">;
+    uchar boxHitSoundRestart;
+    int32 boxMaterial <comment="-1 = none">;
+};
+
+//------------------------------------------------
+// C_turnout::LoadData — a railway turnout (switch)
+//   (C_turnout.cpp, version 0)
+//
+//   u8  version;              // 0
+//   u8  switched;
+//   f32 max_angle;            // 0.5 default, 1.2 in the files
+//   f32 turn_speed;           // 0.004
+//   i32 sound_id;             // 0x85 = 133
+//   u32 node_id;
+//   u32 rail1_node_id;
+//   u32 rail2_node_id;
+//   char rail1_name[32];
+//   char rail2_name[32];
+//
+// 90 bytes. Some files have 98: the same data plus 8 trailing bytes
+// (0xCDCDCDCD in the checked file, not read by LoadData).
+//------------------------------------------------
+struct ACTOR_TURNOUT_DATA(int64 endPos)
+{
+    uchar turnoutVersion <comment="0">;
+    uchar turnoutSwitched;
+    float turnoutMaxAngle <comment="0.5 default, 1.2 in files">;
+    float turnoutTurnSpeed <comment="0.004">;
+    int32 turnoutSoundId <comment="0x85 = 133">;
+    uint32 turnoutNodeId;
+    uint32 turnoutRail1NodeId;
+    uint32 turnoutRail2NodeId;
+    char turnoutRail1Name[32] <comment="e.g. vyhbk3">;
+    char turnoutRail2Name[32] <comment="e.g. vyhbk4">;
+
+    local int64 turnoutRem = endPos - FTell();
+    if (turnoutRem >= 8)
+    {
+        uint32 turnoutExtra0 <comment="unused; 0xCDCDCDCD in the checked file">;
+        uint32 turnoutExtra1 <comment="unused; 0xCDCDCDCD in the checked file">;
+    }
+};
+
+//------------------------------------------------
+// C_racecam::LoadData — a race camera (G_RaceCamera)
+//   (c_racecam.cpp, reads sizeof(race_camera) = 24)
+//
+//   u32 frame;                // runtime I3D_frame pointer leaked into the file
+//                             // (LoadData overwrites it with the actor's frame)
+//   f32 unknown_4;            // 70.0
+//   f32 unknown_8;            // 70.0
+//   f32 unknown_c;            // 1.0
+//   i32 gate_from;
+//   i32 gate_to;
+//
+// 24 bytes. Older racing missions store 14 or 22 bytes; the engine still
+// reads a full 24-byte struct there (C_chunk does not bound reads), so those
+// forms cannot be decoded reliably and are shown raw.
+//------------------------------------------------
+struct ACTOR_RACECAM_DATA(int64 endPos)
+{
+    local int64 raceCamRem = endPos - FTell();
+
+    if (raceCamRem >= 24)
+    {
+        uint32 raceCamFrame <comment="runtime pointer (meaningless in the file)">;
+        float raceCamUnknown4 <comment="70.0">;
+        float raceCamUnknown8 <comment="70.0">;
+        float raceCamUnknownC <comment="1.0">;
+        int32 raceCamGateFrom;
+        int32 raceCamGateTo;
+    }
+    else if (raceCamRem > 0)
+    {
+        uchar raceCamOld[raceCamRem] <comment="older 14/22-byte form; the engine still reads 24 bytes">;
+    }
+};
+
+//------------------------------------------------
+// C_dog::LoadData — a dog
+//
+// C_dog::LoadData is a stub in the reconstruction (it only calls C_actor,
+// which reads nothing), so the field meanings are unknown. Every record is
+// 46 bytes with this shape:
+//
+//   u8  version;              // 1
+//   f32 f1;                   // 2.0
+//   f32 f2;                   // 4.0
+//   f32 f3;                   // 4.0
+//   f32 f4;                   // 100.0
+//   u32 id1..id5;             // 127, 127, 126, 129, 128
+//   f32 f5, f6;               // 20.0, 20.0
+//   u8  byte;                 // 0
+//------------------------------------------------
+struct ACTOR_DOG_DATA
+{
+    uchar dogVersion <comment="1">;
+    float dogF1 <comment="2.0">;
+    float dogF2 <comment="4.0">;
+    float dogF3 <comment="4.0">;
+    float dogF4 <comment="100.0">;
+    uint32 dogId1 <comment="127">;
+    uint32 dogId2 <comment="127">;
+    uint32 dogId3 <comment="126">;
+    uint32 dogId4 <comment="129">;
+    uint32 dogId5 <comment="128">;
+    float dogF5 <comment="20.0">;
+    float dogF6 <comment="20.0">;
+    uchar dogByte <comment="0">;
+};
+
+//------------------------------------------------
+// C_airplane::LoadData — an airplane
+//
+// C_airplane::LoadData is a stub in the reconstruction, so the field
+// meanings are unknown. Every record is 69 bytes with this shape:
+//
+//   u8  version;              // 1
+//   f32 f1..f6;               // 10, 33.333, 25, -1, 1, 10
+//   u32 id1..id3;             // 132, 132, 132
+//   u32 a, b;                 // 2, 1
+//   f32 c, d;                 // 0.015, 1.0
+//   u32 e, f;                 // 2, 1
+//   f32 g, h;                 // 5.0, 20.0
+//------------------------------------------------
+struct ACTOR_AIRPLANE_DATA
+{
+    uchar planeVersion <comment="1">;
+    float planeF1 <comment="10.0">;
+    float planeF2 <comment="33.333">;
+    float planeF3 <comment="25.0">;
+    float planeF4 <comment="-1.0">;
+    float planeF5 <comment="1.0">;
+    float planeF6 <comment="10.0">;
+    uint32 planeId1 <comment="132">;
+    uint32 planeId2 <comment="132">;
+    uint32 planeId3 <comment="132">;
+    uint32 planeA <comment="2">;
+    uint32 planeB <comment="1">;
+    float planeC <comment="0.015">;
+    float planeD <comment="1.0">;
+    uint32 planeE <comment="2">;
+    uint32 planeF <comment="1">;
+    float planeG <comment="5.0">;
+    float planeH <comment="20.0">;
+};
+
+//------------------------------------------------
+// C_dyn_object::LoadData — a dynamic object
+//
+// Stub in the reconstruction (only C_actor, which reads nothing); 24-byte
+// records:
+//
+//   u32 unknown0;             // 17 in the one checked record
+//   f32 f1;                   // 40.0
+//   f32 f2;                   // 0.6
+//   f32 f3;                   // 8.0
+//   f32 f4;                   // 0.2
+//   u32 unknown14;            // uninitialized (0xCDCDCD00)
+//------------------------------------------------
+struct ACTOR_DYN_OBJECT_DATA
+{
+    uint32 dynObjectUnknown0 <comment="17 in the checked record">;
+    float dynObjectF1 <comment="40.0">;
+    float dynObjectF2 <comment="0.6">;
+    float dynObjectF3 <comment="8.0">;
+    float dynObjectF4 <comment="0.2">;
+    uint32 dynObjectUnknown14 <comment="uninitialized 0xCDCDCD00">;
+};
+
+
+//------------------------------------------------
+// Weather system parameters (0xAEF0, CT_WEATHER_PARAMS)
+//
+// Pairs of u32: the parameter (I3D_scene's WS_PARAM_*) and its value.
+// Shipped files store params 0..13 (SNOW/MODE are absent). The value's
+// type depends on the parameter; floats and integers share the 4 bytes.
+//
+//   0  WS_PARAM_ON             u32 0/1
+//   1  WS_PARAM_SECTOR_TEST    u32 flags
+//   2  WS_PARAM_DUMMY_TEST     u32 flags
+//   3  WS_PARAM_COLOR          u32 ARGB
+//   4  WS_PARAM_COLOR_2        u32 ARGB
+//   5  WS_PARAM_DENSITY        f32 per 1000
+//   6  WS_PARAM_SIZE           f32
+//   7  WS_PARAM_SPEED          f32 (half of it is stored)
+//   8  WS_PARAM_RANGE_X        f32
+//   9  WS_PARAM_RANGE_Y        f32
+//  10  WS_PARAM_COUNT          u32 particles
+//  11  WS_PARAM_WIND_X         f32
+//  12  WS_PARAM_WIND_Y         f32
+//  13  WS_PARAM_WIND_Z         f32
+//  14  WS_PARAM_SNOW           u32
+//  15  WS_PARAM_MODE           u32 1/2
+//------------------------------------------------
+struct WEATHER_PARAMS(int64 endPos)
+{
+    while (FTell() + 8 <= endPos)
+    {
+        uint32 weatherParam <comment="WS_PARAM_*">;
+        switch (weatherParam)
+        {
+        case 0:  { uint32 weatherOn <comment="WS_PARAM_ON">; break; }
+        case 1:  { uint32 weatherSectorTest <comment="WS_PARAM_SECTOR_TEST flags">; break; }
+        case 2:  { uint32 weatherDummyTest <comment="WS_PARAM_DUMMY_TEST flags">; break; }
+        case 3:  { uint32 weatherColor <comment="WS_PARAM_COLOR, ARGB">; break; }
+        case 4:  { uint32 weatherColor2 <comment="WS_PARAM_COLOR_2, ARGB">; break; }
+        case 5:  { float weatherDensity <comment="WS_PARAM_DENSITY, per 1000">; break; }
+        case 6:  { float weatherSize <comment="WS_PARAM_SIZE">; break; }
+        case 7:  { float weatherSpeed <comment="WS_PARAM_SPEED, half stored">; break; }
+        case 8:  { float weatherRangeX <comment="WS_PARAM_RANGE_X">; break; }
+        case 9:  { float weatherRangeY <comment="WS_PARAM_RANGE_Y">; break; }
+        case 10: { uint32 weatherCount <comment="WS_PARAM_COUNT, particles">; break; }
+        case 11: { float weatherWindX <comment="WS_PARAM_WIND_X">; break; }
+        case 12: { float weatherWindY <comment="WS_PARAM_WIND_Y">; break; }
+        case 13: { float weatherWindZ <comment="WS_PARAM_WIND_Z">; break; }
+        case 14: { uint32 weatherSnow <comment="WS_PARAM_SNOW">; break; }
+        case 15: { uint32 weatherMode <comment="WS_PARAM_MODE, 1 or 2">; break; }
+        default: { uint32 weatherValue <comment="unknown weather parameter">; break; }
+        }
+    }
+};
+
+//------------------------------------------------
+// Weather dummies (0xAEF1, CT_WEATHER_DUMMIES)
+//
+//   u32 count;
+//   count * { u32 nameLength; char name[nameLength]; }
+//
+// The names are frames the rain/snow may fall around.
+//------------------------------------------------
+struct WEATHER_DUMMY_NAME(int64 endPos)
+{
+    uint32 weatherDummyNameLength;
+    if (weatherDummyNameLength > 0 && weatherDummyNameLength <= endPos - FTell())
+        char weatherDummyName[weatherDummyNameLength] <comment="frame name">;
+};
+
+struct WEATHER_DUMMIES(int64 endPos)
+{
+    uint32 weatherDummyCount;
+
+    local int wd;
+    for (wd = 0; wd < weatherDummyCount; wd++)
+        WEATHER_DUMMY_NAME weatherDummy(endPos);
+};
+
+
+//
+//------------------------------------------------
+// Sector sound environment (0xB400 / 0xB401)
+//
+// Not generic "sector properties": these are the EAX 3.0 listener
+// parameters of I3D_sector::SetSoundData. Each child's tag is the
+// I3D_SECTOR_SOUND_DATA_INDEX of its value.
+//
+//   0x00 SSD_ROOM_LF              f32 0..1
+//   0x01 SSD_ROOM_HF              f32 0..1
+//   0x02 SSD_DECAY_TIME           u32 ms (100..20000)
+//   0x03 SSD_DECAY_HF_RATIO       f32 0..1
+//   0x04 SSD_REFLECTIONS          f32 0..1
+//   0x05 SSD_REFLECTIONS_DELAY    u32 ms (0..300)
+//   0x06 SSD_REVERB               f32 0..1
+//   0x07 SSD_REVERB_DELAY         u32 ms (0..100)
+//   0x08 SSD_ENVIRONMENT_DIFFUSION f32 0..1
+//   0x09 SSD_BLEND_TIME           u32 ms
+//   0x0A SSD_DECAY_LF_RATIO       f32 0..1
+//   0x0B SSD_ROOM                 f32 0..1
+//   0x0C SSD_ECHO_TIME            u32 ms (75..250)
+//   0x0D SSD_ECHO_DEPTH           f32 0..1
+//   0x0E SSD_MODULATION_TIME      u32 ms (39..4000)
+//   0x0F SSD_MODULATION_DEPTH     f32 0..1
+//   0x10 SSD_ROOM_ROLLOFF_FACTOR  f32
+//   0x11 SSD_AIR_ABSORPTION_HF    f32
+//   0x12 SSD_HF_REFERENCE         f32
+//   0x13 SSD_LF_REFERENCE         f32
+//   0x14 SSD_REFLECTIONS_PAN      VECTOR3
+//   0x15 SSD_REVERB_PAN           VECTOR3
+//
+// 0xB401 (CT_SECTOR_SOUND_DATA2) carries all 22 values in shipped files,
+// with 12-byte vectors for 0x14/0x15. 0xB400 (CT_SECTOR_SOUND_DATA) is
+// the u32-only variant; if its first child is 0x00 the engine also sets
+// index 11 (SSD_ROOM) to the same value.
+//------------------------------------------------
+struct SECTOR_SOUND_DATA(int64 endPos, int hasVectors)
+{
+    local int64 paramStart;
+    local int64 paramEnd;
+    local int64 remProp;
+
+    while (FTell() < endPos)
+    {
+        paramStart = FTell();
+        uint16 paramTag <comment="I3D_SECTOR_SOUND_DATA_INDEX">;
+        uint32 paramSize;
+        paramEnd = paramStart + paramSize;
+
+        if (paramSize < 6 || paramEnd > endPos)
+        {
+            Warning("scene2: invalid sector sound value at 0x%X", (uint)paramStart);
+            FSeek(endPos);
+        }
+        else
+        {
+            switch (paramTag)
+            {
+            case 0x0000: { float ssdRoomLF <comment="SSD_ROOM_LF">; break; }
+            case 0x0001: { float ssdRoomHF <comment="SSD_ROOM_HF">; break; }
+            case 0x0002: { uint32 ssdDecayTime <comment="SSD_DECAY_TIME, ms">; break; }
+            case 0x0003: { float ssdDecayHFRatio <comment="SSD_DECAY_HF_RATIO">; break; }
+            case 0x0004: { float ssdReflections <comment="SSD_REFLECTIONS">; break; }
+            case 0x0005: { uint32 ssdReflectionsDelay <comment="SSD_REFLECTIONS_DELAY, ms">; break; }
+            case 0x0006: { float ssdReverb <comment="SSD_REVERB">; break; }
+            case 0x0007: { uint32 ssdReverbDelay <comment="SSD_REVERB_DELAY, ms">; break; }
+            case 0x0008: { float ssdEnvironmentDiffusion <comment="SSD_ENVIRONMENT_DIFFUSION">; break; }
+            case 0x0009: { uint32 ssdBlendTime <comment="SSD_BLEND_TIME">; break; }
+            case 0x000A: { float ssdDecayLFRatio <comment="SSD_DECAY_LF_RATIO">; break; }
+            case 0x000B: { float ssdRoom <comment="SSD_ROOM">; break; }
+            case 0x000C: { uint32 ssdEchoTime <comment="SSD_ECHO_TIME, ms">; break; }
+            case 0x000D: { float ssdEchoDepth <comment="SSD_ECHO_DEPTH">; break; }
+            case 0x000E: { uint32 ssdModulationTime <comment="SSD_MODULATION_TIME, ms">; break; }
+            case 0x000F: { float ssdModulationDepth <comment="SSD_MODULATION_DEPTH">; break; }
+            case 0x0010: { float ssdRoomRolloffFactor <comment="SSD_ROOM_ROLLOFF_FACTOR">; break; }
+            case 0x0011: { float ssdAirAbsorptionHF <comment="SSD_AIR_ABSORPTION_HF">; break; }
+            case 0x0012: { float ssdHFReference <comment="SSD_HF_REFERENCE">; break; }
+            case 0x0013: { float ssdLFReference <comment="SSD_LF_REFERENCE">; break; }
+            case 0x0014:
+            {
+                if (hasVectors)
+                    VECTOR3 ssdReflectionsPan <comment="SSD_REFLECTIONS_PAN">;
+                break;
+            }
+            case 0x0015:
+            {
+                if (hasVectors)
+                    VECTOR3 ssdReverbPan <comment="SSD_REVERB_PAN">;
+                break;
+            }
+            default:
+            {
+                remProp = paramEnd - FTell();
+                if (remProp > 0)
+                    uchar ssdUnknown[remProp] <comment="unknown sector sound value">;
+                break;
+            }
+            }
+
+            if (FTell() < paramEnd)
+                FSkip(paramEnd - FTell());
+            else if (FTell() > paramEnd)
+                FSeek(paramEnd);
+        }
+    }
+};
+
+//------------------------------------------------
+// 0x40A0 — LMAP lighting (I3D_lit_object::Load)
+//
+// The scene stores one I3D_lit_object lighting per set bit of levelMask.
+//   u8 levelMask;             // bit i = lighting i present (levels 1..6)
+//   for each set bit:
+//     u8  version;            // LM_VERSION = 0x21
+//     u8  mode;               // LITMODE_VERTEX 0x1, LITMODE_LIGHTMAP 0x2,
+//                             // LITMODE_NUM_VERTS 0x4
+//     u32 num_lods;           // must equal the mesh's num_lods
+//     f32 resolution;         // texels per unit (Construct default 5.0)
+//     f32 angle;              // lighting angle (default 45.0)
+//     u8  level;              // lighting index, 1-based; >6 -> 1
+//     for each LOD:
+//       u16 lod_flags;        // per-LOD flags; unused by the PC loader
+//       if (mode & LITMODE_LIGHTMAP):
+//         u16 num_rects, num_fgroups;
+//         num_fgroups must equal the mesh level's face group count
+//         rects[num_rects]:
+//           u8  single;       // 1 = solid-colour rectangle
+//           if single: u32 data;   // D3DCOLOR, 0xAARRGGBB (only RGB used)
+//           u32 num_maps;     // maps/mips; only the first is stored
+//           maps[num_maps]:
+//             u32 sx, sy;     // texels per side
+//             if !single: u8 texels[sx*sy*3]
+//         u32 num_lverts;     // lit vertices
+//         I3D_text_coor litUVs[num_lverts];       // {u, v}
+//         VERTEX_INFO vertexInfos[num_lverts];    // {vertex, rect}
+//         u32 num_indices;    // == mesh level NumFaces()*3
+//         u16 indices[num_indices];               // into lit vertices
+//         faceGroups[num_fgroups]:
+//           u32 num_faces;    // == mesh face group num_faces
+//           u16 rects[num_faces];                   // rectangle per face
+//       else:
+//         u32 num_vertices;   // when mode & LITMODE_NUM_VERTS
+//         u32 colors[num_vertices];                 // one D3D colour per vertex
+//
+// Atlas packing (LightMap::m_CreateLM / m_AddTexture):
+//   Each loaded rectangle becomes RECTANGLE_INFO {sx, sy, data}: a 3x3
+//   "single" rectangle holds one D3DCOLOR (4 bytes) and is never resized.
+//   All rectangles are sorted by area, largest first, and packed into
+//   shared textures of 128..512 texels a side, powers of two:
+//     - an existing texture from the free list is tried first, if its
+//       free area is large enough;
+//     - otherwise every sx/sy power-of-two combination is tried and the
+//       one with the least free area left wins;
+//     - in a texture, m_AddTexture takes the first free rectangle (the
+//       list is sorted by area) that fits, rotating it when that leaves
+//       the larger remainder, then splits the rest in two, keeping the
+//       larger piece whole;
+//     - a free piece narrower or shorter than 3 texels is discarded
+//       (LM_SINGLE_COLOR_SIZE);
+//     - if even 512x512 cannot hold everything, rectangles are halved
+//       (m_Resize) and packing restarts.
+//   The lightmap UVs in the file are in texels relative to each rectangle;
+//   the engine adds the rectangle's atlas corner (u, v) at runtime.
+//------------------------------------------------
+
+struct LMAP_UV
+{
+    float u <comment="lightmap U">;
+    float v <comment="lightmap V">;
+};
+
+struct LMAP_REF
+{
+    uint16 vertex <comment="mesh level vertex index">;
+    uint16 rect <comment="lightmap rectangle index">;
+};
+
+local int g_lmapSingle = 0;
+
+struct LMAP_SUBRECT
+{
+    uint32 sx <comment="map width in texels">;
+    uint32 sy <comment="map height in texels">;
+
+    if (g_lmapSingle == 0 && sx > 0 && sy > 0)
+        uchar texels[sx * sy * 3] <comment="RGB/BGR lightmap texels">;
+};
+
+struct LMAP_RECT
+{
+    uchar single <comment="1 = solid-colour rectangle">;
+    if (single != 0)
+        uint32 data <comment="D3DCOLOR, 0xAARRGGBB">;
+
+    uint32 num_maps;
+
+    local int mapIndex;
+    g_lmapSingle = single;
+    for (mapIndex = 0; mapIndex < num_maps; mapIndex++)
+        LMAP_SUBRECT maps <optimize=false>;
+};
+
+local int g_lmapMode = 0;
+
+struct LMAP_FACE_GROUP
+{
+    uint32 num_faces;
+    if (num_faces > 0)
+        uint16 rects[num_faces] <comment="lightmap rectangle per face">;
+};
+
+struct LMAP_LOD
+{
+    uint16 lod_flags <comment="per-LOD flags; unused by the PC loader">;
+
+    if (g_lmapMode & 2)
+    {
+        uint16 num_rects;
+        uint16 num_fgroups;
+        if (num_rects > 0)
+            LMAP_RECT rects[num_rects] <optimize=false>;
+
+        uint32 num_lverts;
+        if (num_lverts > 0)
+        {
+            LMAP_UV  litUVs[num_lverts] <optimize=false>;
+            LMAP_REF vertexInfos[num_lverts] <optimize=false>;
+        }
+
+        uint32 num_indices;
+        if (num_indices > 0)
+            uint16 indices[num_indices] <comment="indices into lit vertices (triangles)">;
+
+        local int fg;
+        for (fg = 0; fg < num_fgroups; fg++)
+            LMAP_FACE_GROUP faceGroups <optimize=false>;
+    }
+    else
+    {
+        uint32 num_vertices;
+        if (num_vertices > 0)
+            uchar colors[num_vertices * 4] <comment="one D3D colour per vertex">;
+    }
+};
+
+struct LMAP_LEVEL
+{
+    uchar version <comment="LM_VERSION = 0x21">;
+    uchar mode <comment="LITMODE_VERTEX 0x1 | LITMODE_LIGHTMAP 0x2 | LITMODE_NUM_VERTS 0x4">;
+    uint32 num_lods;
+    float resolution <comment="texels per unit; Construct default 5.0">;
+    float angle <comment="lighting angle; Construct default 45.0">;
+    uchar level <comment="1-based lighting index; >6 clamps to 1">;
+
+    local int lod;
+    g_lmapMode = mode;
+    for (lod = 0; lod < num_lods; lod++)
+        LMAP_LOD lods <optimize=false>;
+};
+
+struct LMAP_DATA
+{
+    uchar levelMask;
+
+    local int levelCount = 0;
+    local int b;
+    for (b = 0; b < 8; b++)
+    {
+        if (levelMask & (1 << b))
+            levelCount++;
+    }
+
+    if (levelCount > 0)
+        LMAP_LEVEL levels[levelCount] <optimize=false>;
+};
+
+//------------------------------------------------
+// 0x4083 — occluder hull (frame type 12, OCCLUDER)
+//   u32 numVertices
+//   VECTOR3 vertices[numVertices]      // object-local coordinates
+//   u32 numTriangles
+//   FACE triangles[numTriangles]       // local vertex indices
+//
+// Non-empty hulls are closed convex polyhedra:
+//   V vertices, E = 3V-6 edges, F = 2V-4 triangles,
+//   every undirected edge is shared by exactly two triangles,
+//   winding is consistently outward (positive signed volume).
+// numVertices = 0, numTriangles = 0 is a valid empty/disabled occluder.
+// The frame transform (0x0020 / 0x0022 / 0x002D) places the hull in the world.
+//
+// PC loader (mission_open_bin, chunk 0x4083):
+//   reads n, n*12 bytes, m, m*6 bytes, then calls frame vtable +0x50
+//   with (vertices, n, triangles, m, stride = 12).
+//
+// The same mesh format is used by chunk 0xB151 on AREA frames (type 14):
+// those volumes are usually city-music / trigger areas and may be non-convex,
+// but they are still closed triangulated 2-manifolds.
+//
+// Runtime (LS3DF I3d_occluder.cpp):
+//   Build()  -> edge adjacency (XSBTree keyed by sorted vertex indices)
+//   UpdateV()-> world vertices, one plane per face, bound sphere
+//   UpdateShadow() -> face planes turned to the camera, side planes through
+//     the camera and the silhouette edges, depth plane along the view;
+//     gives up if more than OCCL_MAX_PLANES (32) side/face planes.
+// Keep occluder hulls simple: shipped files use at most 14 vertices / 24 faces.
+//------------------------------------------------
+
+struct HULL_MESH
+{
+    uint32 numVertices <comment="0 = empty mesh">;
+    if (numVertices > 0)
+        VECTOR3 vertices[numVertices] <optimize=false, comment="object-local vertices">;
+
+    uint32 numTriangles <comment="closed hulls: 2*numVertices - 4">;
+    if (numTriangles > 0)
+        FACE triangles[numTriangles] <optimize=false, comment="local vertex indices">;
+};
+
+//------------------------------------------------
+// Generic DNC node. Container tags recurse into their payload.
+//------------------------------------------------
+struct NODE;
+
+struct NODE
+{
+    uint16 tag <format=hex>;
+    uint32 size;
+
+    local int64 nodeStart = FTell() - 6;
+    local int64 nodeEnd   = nodeStart + size;
+
+    if (size < 6 || nodeEnd > FileSize())
+    {
+        Warning("scene2: invalid node at 0x%X (tag 0x%X, size %u)", (uint)nodeStart, tag, size);
+    }
+    else
+    {
+        //----- containers -----------------------------------------
+        if (tag == 0x4000 ||    // Objects section
+            tag == 0x4010 ||    // Object
+            tag == 0x4020 ||    // Sector reference
+            tag == 0x4040 ||    // Light properties
+            tag == 0x4060 ||    // Sound properties
+            tag == 0xAE20 ||    // Object definitions section
+            tag == 0xAE21 ||    // Object definition
+            tag == 0xAE02 ||    // Unknown section (contains 0xAE03 entries)
+            tag == 0xAE50 ||    // Init scripts section
+            tag == 0xB110)      // Lens flare parameters
+        {
+            if (tag == 0xAE21)
+                g_actorType = 0xFFFFFFFF;
+
+            while (FTell() + 6 <= nodeEnd)
+                NODE child;
+        }
+        else if (tag == 0xB400 || tag == 0xB401) // Sector sound environment (EAX)
+        {
+            SECTOR_SOUND_DATA sectorSound(nodeEnd, tag == 0xB401);
+        }
+        else
+        {
+        switch (tag)
+        {
+        //----- file header ----------------------------------------
+        case 0x0001: // CT_VERSION: game version + mission comment
+            {
+                uint16 version <comment="major, e.g. 5">;
+                uint16 versionMinor <comment="minor, e.g. 10">;
+                char comment[] <comment="mission comment/copyright text">;
+                break;
+            }
+
+        case 0xAFFF: // CT_MISSION_DATA: two dwords copied into C_mission
+            {
+                // C_mission::OpenBin does chunk.Read(this, 8); the meaning of
+                // the two dwords is not documented in the reconstruction.
+                uint32 missionData0 <comment="copied into C_mission, purpose unknown">;
+                uint32 missionData1 <comment="copied into C_mission, purpose unknown">;
+                break;
+            }
+
+        case 0x3200: // CT_BG_COLOR: read and ignored (the background stays black)
+            {
+                COLOR3 backgroundColor <comment="read, then forced to (0,0,0)">;
+                break;
+            }
+
+        case 0x3010: // CT_CAMERA_FOV
+            {
+                float cameraFov <comment="radians">;
+                break;
+            }
+
+        case 0x3011: // CT_CAMERA_RANGE: the far range the options keep
+            {
+                float cameraFarRange <comment="cam->SetRange(0.05, value)">;
+                break;
+            }
+
+        case 0x3211: // CT_BACKDROP_RANGE: near and far backdrop range
+            {
+                float backdropNear <comment="near backdrop range">;
+                float backdropFar <comment="far range; clamped to at least 3000">;
+                break;
+            }
+
+        //----- object fields --------------------------------------
+        case 0x4011:
+            {
+                ObjectType objectType;
+                break;
+            }
+
+        case 0x0010: // Object name / sector ref name / sound file
+            {
+                char name[];
+                break;
+            }
+
+        case 0x0020: // Object position
+            {
+                VECTOR3 position;
+                break;
+            }
+
+        case 0x0022: // Object rotation (Mafia/4DS uses WXYZ order)
+            {
+                QUAT_WXYZ rotation;
+                break;
+            }
+
+        case 0x002D: // Object scale
+            {
+                VECTOR3 scale;
+                break;
+            }
+
+        case 0x002C: // Secondary/world position (cached, may be uninitialized)
+            {
+                VECTOR3 positionWorld <comment="world/parent-space position; can contain garbage for some objects">;
+                break;
+            }
+
+        case 0x2012: // Model file name
+            {
+                char model[];
+                break;
+            }
+
+        case 0x4050: // Local bounding box
+            {
+                VECTOR3 bboxMin;
+                VECTOR3 bboxMax;
+                break;
+            }
+
+        case 0x4090: // CT_CHANGE_VISUAL_TYPE: four-character visual tag
+            {
+                // Observed values:
+                //   "LMAP" - lit object with a lightmap (60 372)
+                //   "LENS" - lens flare            (1 088)
+                //   "MRPH" - morph                 (1)
+                char visualKind[4] <comment="LMAP / LENS / MRPH">;
+                break;
+            }
+
+        case 0x40A0: // LMAP lightmap data
+            {
+                LMAP_DATA lmap;
+                break;
+            }
+
+        case 0x4083: // Occluder hull: closed convex polyhedron (object-local)
+            {
+                HULL_MESH hull;
+                break;
+            }
+
+        case 0xB151: // AREA volume (same mesh format; may be non-convex)
+            {
+                HULL_MESH hull;
+                break;
+            }
+
+        //----- light properties -----------------------------------
+        // Set of 0x4040 children for an I3D_light (frame type 2).
+        // 0x4046 may appear several times (one sector per child).
+        case 0x0026:
+            {
+                VECTOR3 lightDiffuse <comment="I3D_light::SetDiffuse (3 floats, not bytes)">;
+                break;
+            }
+
+        case 0x4041:
+            {
+                LightType lightType;
+                break;
+            }
+
+        case 0x4042:
+            {
+                float lightPower <comment="I3D_light::SetDiffusePower">;
+                break;
+            }
+
+        case 0x4043:
+            {
+                float coneInner <comment="inner cone angle in radians (default 20 deg)">;
+                float coneOuter <comment="outer cone angle in radians (default 40 deg)">;
+                break;
+            }
+
+        case 0x4044:
+            {
+                float rangeNear <comment="near range; a point light is full here">;
+                float rangeFar <comment="far range; a point light is dark here">;
+                break;
+            }
+
+        case 0x4045:
+            {
+                // I3DLIGHTMODE_* bit mask:
+                //   0x01 VERTEX           0x02 LIGHTMAP
+                //   0x08 DYNAMIC_SHADOW  0x10 DYNAMIC_LM
+                //   0x20 SHADOW          0x40 LIGHTNESS
+                // low bits of 0x6B are the default; 0xFF6B is
+                // I3DLIGHTMODE_DEFAULT (upper byte 0xFF)
+                uint32 lightMode <comment="I3DLIGHTMODE_* bit mask">;
+                break;
+            }
+
+        case 0x4046:
+            {
+                char lightSector[] <comment="name of a sector the light lights">;
+                break;
+            }
+
+        //----- sound properties -----------------------------------
+        // Set of 0x4060 children for an I3D_sound (frame type 4).
+        // 0x0010 inside 0x4060 is the sound file; 0xB200 may repeat.
+        case 0x4061:
+            {
+                SoundType soundType;
+                break;
+            }
+
+        case 0x4062:
+            {
+                float soundVolume <comment="I3D_sound::SetVolume">;
+                break;
+            }
+
+        case 0x4063:
+            {
+                float soundOutVolume <comment="I3D_sound::SetOutVol: volume outside the cone">;
+                break;
+            }
+
+        case 0x4064:
+            {
+                float soundConeInner <comment="inner cone angle in radians (default 60 deg)">;
+                float soundConeOuter <comment="outer cone angle in radians (default 90 deg)">;
+                break;
+            }
+
+        case 0x4065:
+            {
+                float soundRangeNear <comment="full volume up to here">;
+                float soundRangeFar <comment="silent from here">;
+                float soundRangeMid <comment="fraction of the way near..far where mid-volume applies">;
+                break;
+            }
+
+        case 0x4066: // empty marker: CT_SOUND_LOOP
+            {
+                break;
+            }
+
+        case 0x4067: // empty marker: CT_SOUND_UNKNOWN_4067
+            {
+                break;
+            }
+
+        case 0x4068:
+            {
+                float soundRangeNear2 <comment="same as 0x4065 near">;
+                float soundRangeFar2 <comment="same as 0x4065 far">;
+                float soundRangeMid2 <comment="same as 0x4065 mid">;
+                float soundRangeMidVol <comment="volume at range_mid (1.0 when 0x4065 was used)">;
+                break;
+            }
+
+        case 0xB200:
+            {
+                char soundSector[] <comment="name of a sector the sound plays in">;
+                break;
+            }
+
+        case 0xB201:
+            {
+                char soundArea[] <comment="name of an area the sound plays in">;
+                break;
+            }
+
+        case 0xB800:
+            {
+                float soundFrequency <comment="I3D_sound::SetFrequency, 1.0 = normal">;
+                break;
+            }
+
+        //----- lens flare parameters ------------------------------
+        // Children of 0xB110, an I3D_lensflare (visual type 6, "LENS").
+        // All six are always present and always 4-byte floats.
+        // Defaults are the constructor's: size 1.0, intensity 1.0,
+        // test interval 150 ms, fade in 15, fade out 8, range 300.
+        case 0xB112: { float lensSize <comment="scales the glows' size in pixels (1.0)">; break; }
+        case 0xB113: { float lensIntensity <comment="scales the glows' alpha (1.0)">; break; }
+        case 0xB114: { float lensTestInterval <comment="ms between occlusion tests (150); read as float, cast to uint">; break; }
+        case 0xB115: { float lensFadeIn <comment="fade-in speed per second (15)">; break; }
+        case 0xB116: { float lensFadeOut <comment="fade-out speed per second (8)">; break; }
+        case 0xB117: { float lensRange <comment="distance where the flare disappears (300)">; break; }
+
+        //----- actors ---------------------------------------------
+        case 0x4033: // empty marker on some objects
+            {
+                break;
+            }
+
+        case 0xAEF0: // weather parameters (WS_PARAM_* index/value pairs)
+            {
+                WEATHER_PARAMS weatherParams(nodeEnd);
+                break;
+            }
+
+        case 0xAEF1: // weather dummies: count + names
+            {
+                WEATHER_DUMMIES weatherDummies(nodeEnd);
+                break;
+            }
+
+        case 0xAE03: // CT_TSHIFT: a time-shifted lightmapped/plain object
+            {
+                // C_mission creates S_tshift_elem::Init(frame, mesh, b, c, a):
+                // the two floats are the texture-coordinate speeds and the
+                // u16 tells which offsets the shift sets.
+                uint16 tshiftFlags <comment="TSHIFT_TEXTURE 0x1 | TSHIFT_ENVIRONMENT 0x2">;
+                float tshiftUSpeed <comment="texture U shift per second">;
+                float tshiftVSpeed <comment="texture V shift per second">;
+                uint32 tshiftNameLength;
+                if (tshiftNameLength > 0 && tshiftNameLength <= nodeEnd - FTell())
+                    char tshiftFrameName[tshiftNameLength] <comment="frame of the animated mesh">;
+                break;
+            }
+
+        case 0xAE23:
+            {
+                char actorFrameName[] <comment="name of the frame the actor is attached to">;
+                break;
+            }
+
+        case 0xAE22:
+            {
+                ActorType actorType;
+                g_actorType = (uint32)actorType;
+                break;
+            }
+
+        case 0xAE24: // actor data, read by the C_ class's LoadData
+            {
+                local int64 defRem = nodeEnd - FTell();
+
+                if (g_actorType == ACTOR_PLAYER || g_actorType == ACTOR_HUMAN)
+                {
+                    ACTOR_HUMAN_DATA human;
+                }
+                else if (g_actorType == ACTOR_ENTITY)
+                {
+                    // C_entity: the human's data, then its AI script
+                    ACTOR_HUMAN_DATA entityHuman;
+
+                    if (entityHuman.humanDataVersion == 6 && nodeEnd - FTell() >= 15)
+                        SOURCE_CODE entitySource(nodeEnd);
+                    else if (nodeEnd > FTell())
+                        uchar entityRest[nodeEnd - FTell()] <comment="raw entity payload">;
+                }
+                else if (g_actorType == ACTOR_DETECTOR)
+                {
+                    // C_detector: a byte nothing reads, the human types
+                    // mask, then the trigger's script
+                    uchar detectorUnknown <comment="always 1; nothing reads it">;
+                    uint32 detectorHumanTypes <comment="mask of human types the detector tests">;
+
+                    if (nodeEnd - FTell() >= 15)
+                        SOURCE_CODE detectorSource(nodeEnd);
+                }
+                else if (g_actorType == ACTOR_DOOR)
+                {
+                    ACTOR_DOOR_DATA door;
+                }
+                else if (g_actorType == ACTOR_TRAFFIC_GENERATOR)
+                {
+                    ACTOR_TRAFFIC_DATA traffic(nodeEnd);
+                }
+                else if (g_actorType == ACTOR_CAR || g_actorType == ACTOR_CAR_EX)
+                {
+                    ACTOR_CAR_DATA car(nodeEnd);
+                }
+                else if (g_actorType == ACTOR_RAILWAY)
+                {
+                    if (defRem >= 25)
+                        ACTOR_RAILWAY_DATA railway;
+                    else if (defRem > 0)
+                        uchar railwayRest[defRem] <comment="truncated railway payload">;
+                }
+                else if (g_actorType == ACTOR_PUMPER)
+                {
+                    if (defRem >= 41)
+                        ACTOR_PUMPER_DATA pumper;
+                    else if (defRem > 0)
+                        uchar pumperRest[defRem] <comment="truncated pumper payload">;
+                }
+                else if (g_actorType == ACTOR_TRAFFIC_CAR)
+                {
+                    ACTOR_TRAFFIC_CAR_DATA trafficCar(nodeEnd);
+                }
+                else if (g_actorType == ACTOR_BOX_NEW)
+                {
+                    if (defRem >= 31)
+                        ACTOR_BOX_NEW_DATA boxNew;
+                    else if (defRem > 0)
+                        uchar boxNewRest[defRem] <comment="truncated box payload">;
+                }
+                else if (g_actorType == ACTOR_TURNOUT)
+                {
+                    if (defRem >= 90)
+                        ACTOR_TURNOUT_DATA turnout(nodeEnd);
+                    else if (defRem > 0)
+                        uchar turnoutRest[defRem] <comment="truncated turnout payload">;
+                }
+                else if (g_actorType == ACTOR_RACECAM)
+                {
+                    ACTOR_RACECAM_DATA raceCam(nodeEnd);
+                }
+                else if (g_actorType == ACTOR_DOG)
+                {
+                    if (defRem >= 46)
+                        ACTOR_DOG_DATA dog;
+                    else if (defRem > 0)
+                        uchar dogRest[defRem] <comment="truncated dog payload">;
+                }
+                else if (g_actorType == ACTOR_AIRPLANE)
+                {
+                    if (defRem >= 69)
+                        ACTOR_AIRPLANE_DATA airplane;
+                    else if (defRem > 0)
+                        uchar airplaneRest[defRem] <comment="truncated airplane payload">;
+                }
+                else if (g_actorType == ACTOR_DYN_OBJECT)
+                {
+                    if (defRem >= 24)
+                        ACTOR_DYN_OBJECT_DATA dynObject;
+                    else if (defRem > 0)
+                        uchar dynObjectRest[defRem] <comment="truncated dynamic object payload">;
+                }
+                else if (g_actorType == ACTOR_BOTTLE ||
+                         g_actorType == ACTOR_WAGON ||
+                         g_actorType == ACTOR_CLOCK)
+                {
+                    // These actors store no scene2 data (0-byte payload in
+                    // every checked file); LoadData is the base's or absent.
+                    if (defRem > 0)
+                        uchar emptyActorData[defRem] <comment="unexpected actor payload">;
+                }
+                else if (g_actorType == ACTOR_BRIDGE)
+                {
+                    // C_bridge::LoadData ignores the chunk: it opens
+                    // tables\parnik.def for the steamships' routes.
+                    if (defRem > 0)
+                        uchar bridgeData[defRem] <comment="unused bridge payload (0 bytes in shipped files)">;
+                }
+                else
+                {
+                    if (defRem > 0)
+                        uchar actorData[defRem] <comment="raw actor payload">;
+                }
+                break;
+            }
+
+        //----- init scripts ---------------------------------------
+        case 0xAE51:
+            {
+                if (nodeEnd - FTell() >= 5)
+                {
+                    uchar initVersion;
+                    uint32 initNameLength;
+
+                    if (initNameLength > 0 && initNameLength <= nodeEnd - FTell())
+                    {
+                        char initName[initNameLength];
+
+                        if (nodeEnd - FTell() >= 4)
+                        {
+                            uint32 initScriptSize;
+
+                            if (initScriptSize <= nodeEnd - FTell())
+                            {
+                                if (initScriptSize > 0)
+                                    char initScript[initScriptSize] <comment="init script source text">;
+                            }
+                            else
+                            {
+                                Warning("scene2: bad init script size at 0x%X", (uint)FTell());
+                            }
+                        }
+                    }
+                }
+                break;
+            }
+
+        //----- unknown node ---------------------------------------
+        default:
+            {
+                local int64 rawLen = nodeEnd - FTell();
+                if (rawLen > 0)
+                    uchar rawData[rawLen] <comment="unknown payload (raw)">;
+                break;
+            }
+        }
+        }
+
+        if (FTell() < nodeEnd)
+            FSkip(nodeEnd - FTell());
+        else if (FTell() > nodeEnd)
+        {
+            Warning("scene2: node 0x%X overran by %d bytes", (uint)nodeStart, (int)(FTell() - nodeEnd));
+            FSeek(nodeEnd);
+        }
+    }
+};
+
+//------------------------------------------------
+// File
+//------------------------------------------------
+struct SCENE2_FILE
+{
+    char magic[2] <comment="SL magic">;
+    uint32 fileSize <comment="equals the real file size">;
+
+    while (FTell() + 6 <= FileSize())
+        NODE node;
+} file;

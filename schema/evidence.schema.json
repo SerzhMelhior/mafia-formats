@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mafia-formats.local/schema/evidence.schema.json",
+  "title": "Mafia evidence record",
+  "type": "object",
+  "required": ["id", "kind", "source"],
+  "properties": {
+    "id": { "type": "string" },
+    "kind": { "type": "string", "enum": ["rea", "ghidra", "objdump", "source", "sample", "test", "manual"] },
+    "source": { "type": "string" },
+    "address": { "type": ["integer", "string"] },
+    "file": { "type": "string" },
+    "lines": { "type": "string" },
+    "sha256": { "type": "string" },
+    "note": { "type": "string" },
+    "confidence": { "type": "string", "enum": ["low", "medium", "high"] }
+  },
+  "additionalProperties": true
+}

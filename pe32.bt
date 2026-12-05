@@ -1,0 +1,461 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: pe32.bt
+//   Purpose: Generic PE32 parser used by the per-binary templates
+//            game_exe.bt, rw_data_dll.bt, ijoy_dll.bt and setup_exe.bt.
+//            Parses the DOS/COFF/optional headers, the section table,
+//            the export and import tables, base relocations, the debug
+//            directory (CodeView/PDB), the resource root and any overlay
+//            after the last section.
+//
+//   Notes:   PE32 only (IMAGE_NT_HEADERS32); a PE32+ file gets a warning.
+//------------------------------------------------
+
+//------------------------------------------------
+// RVA -> file offset, through the section table
+//------------------------------------------------
+local uint32 g_numSec = 0;
+local uint32 g_secVA[16];
+local uint32 g_secVS[16];
+local uint32 g_secRaw[16];
+local uint32 g_secRS[16];
+
+int64 RvaToOff(uint32 rva)
+{
+    local int i;
+    for (i = 0; i < g_numSec; i++)
+    {
+        if (rva >= g_secVA[i] && rva < g_secVA[i] + g_secVS[i])
+            return (int64)g_secRaw[i] + (rva - g_secVA[i]);
+    }
+    return -1;
+}
+
+//------------------------------------------------
+// DOS header
+//------------------------------------------------
+struct IMAGE_DOS_HEADER
+{
+    uint16 e_magic <comment="MZ">;
+    uint16 e_cblp;
+    uint16 e_cp;
+    uint16 e_crlc;
+    uint16 e_cparhdr;
+    uint16 e_minalloc;
+    uint16 e_maxalloc;
+    uint16 e_ss;
+    uint16 e_sp;
+    uint16 e_csum;
+    uint16 e_ip;
+    uint16 e_cs;
+    uint16 e_lfarlc;
+    uint16 e_ovno;
+    uint16 e_res[4];
+    uint16 e_oemid;
+    uint16 e_oeminfo;
+    uint16 e_res2[10];
+    uint32 e_lfanew <comment="file offset of the PE header">;
+} dosHeader;
+
+FSeek(dosHeader.e_lfanew);
+uint32 peSignature <comment="PE\0\0 = 0x00004550">;
+
+struct IMAGE_FILE_HEADER
+{
+    uint16 Machine <comment="0x014c = i386">;
+    uint16 NumberOfSections;
+    uint32 TimeDateStamp;
+    uint32 PointerToSymbolTable;
+    uint32 NumberOfSymbols;
+    uint16 SizeOfOptionalHeader;
+    uint16 Characteristics;
+} fileHeader;
+
+//------------------------------------------------
+// Optional header (PE32 = 0x10b)
+//------------------------------------------------
+local int64 optStart = FTell();
+uint16 optMagic <hidden=true>;
+FSeek(optStart);
+
+if (optMagic == 0x10b)
+{
+    FSeek(optStart);
+
+    struct IMAGE_DATA_DIRECTORY
+    {
+        uint32 VirtualAddress;
+        uint32 Size;
+    };
+
+    struct IMAGE_DATA_DIRECTORIES
+    {
+        IMAGE_DATA_DIRECTORY Export;
+        IMAGE_DATA_DIRECTORY Import;
+        IMAGE_DATA_DIRECTORY Resource;
+        IMAGE_DATA_DIRECTORY Exception;
+        IMAGE_DATA_DIRECTORY Security;
+        IMAGE_DATA_DIRECTORY BaseReloc;
+        IMAGE_DATA_DIRECTORY Debug;
+        IMAGE_DATA_DIRECTORY Architecture;
+        IMAGE_DATA_DIRECTORY GlobalPtr;
+        IMAGE_DATA_DIRECTORY TLS;
+        IMAGE_DATA_DIRECTORY LoadConfig;
+        IMAGE_DATA_DIRECTORY BoundImport;
+        IMAGE_DATA_DIRECTORY IAT;
+        IMAGE_DATA_DIRECTORY DelayImport;
+        IMAGE_DATA_DIRECTORY CLR;
+        IMAGE_DATA_DIRECTORY Reserved;
+    };
+
+    struct IMAGE_OPTIONAL_HEADER32
+    {
+        uint16 Magic <comment="0x10b = PE32">;
+        uchar  MajorLinkerVersion;
+        uchar  MinorLinkerVersion;
+        uint32 SizeOfCode;
+        uint32 SizeOfInitializedData;
+        uint32 SizeOfUninitializedData;
+        uint32 AddressOfEntryPoint;
+        uint32 BaseOfCode;
+        uint32 BaseOfData;
+        uint32 ImageBase;
+        uint32 SectionAlignment;
+        uint32 FileAlignment;
+        uint16 MajorOperatingSystemVersion;
+        uint16 MinorOperatingSystemVersion;
+        uint16 MajorImageVersion;
+        uint16 MinorImageVersion;
+        uint16 MajorSubsystemVersion;
+        uint16 MinorSubsystemVersion;
+        uint32 Win32VersionValue;
+        uint32 SizeOfImage;
+        uint32 SizeOfHeaders;
+        uint32 CheckSum;
+        uint16 Subsystem;
+        uint16 DllCharacteristics;
+        uint32 SizeOfStackReserve;
+        uint32 SizeOfStackCommit;
+        uint32 SizeOfHeapReserve;
+        uint32 SizeOfHeapCommit;
+        uint32 LoaderFlags;
+        uint32 NumberOfRvaAndSizes;
+        IMAGE_DATA_DIRECTORIES DataDirectory;
+    } optionalHeader;
+
+    //------------------------------------------------
+    // Section table
+    //------------------------------------------------
+    g_numSec = fileHeader.NumberOfSections;
+    if (g_numSec > 16)
+        g_numSec = 16;
+
+    struct IMAGE_SECTION_HEADER
+    {
+        char   Name[8];
+        uint32 VirtualSize;
+        uint32 VirtualAddress;
+        uint32 SizeOfRawData;
+        uint32 PointerToRawData;
+        uint32 PointerToRelocations;
+        uint32 PointerToLinenumbers;
+        uint16 NumberOfRelocations;
+        uint16 NumberOfLinenumbers;
+        uint32 Characteristics;
+    } sections[g_numSec] <optimize=false>;
+
+    local int si;
+    local int64 lastRawEnd = 0;
+    for (si = 0; si < g_numSec; si++)
+    {
+        g_secVA[si]  = sections[si].VirtualAddress;
+        g_secVS[si]  = sections[si].VirtualSize;
+        g_secRaw[si] = sections[si].PointerToRawData;
+        g_secRS[si]  = sections[si].SizeOfRawData;
+        if ((int64)sections[si].PointerToRawData + sections[si].SizeOfRawData > lastRawEnd)
+            lastRawEnd = (int64)sections[si].PointerToRawData + sections[si].SizeOfRawData;
+    }
+
+    //------------------------------------------------
+    // Exports: DLL name, name RVA table, ordinal table, function RVA table
+    //------------------------------------------------
+    local int64 exportDirOff = RvaToOff(optionalHeader.DataDirectory.Export.VirtualAddress);
+
+    if (exportDirOff >= 0 && optionalHeader.DataDirectory.Export.Size > 0)
+    {
+        FSeek(exportDirOff);
+
+        struct IMAGE_EXPORT_DIRECTORY
+        {
+            uint32 Characteristics;
+            uint32 TimeDateStamp;
+            uint16 MajorVersion;
+            uint16 MinorVersion;
+            uint32 Name;
+            uint32 Base;
+            uint32 NumberOfFunctions;
+            uint32 NumberOfNames;
+            uint32 AddressOfFunctions;
+            uint32 AddressOfNames;
+            uint32 AddressOfNameOrdinals;
+        } exportDir;
+
+        local int64 expNameOff = RvaToOff(exportDir.Name);
+        if (expNameOff >= 0)
+        {
+            FSeek(expNameOff);
+            string exportModuleName <comment="e.g. rw_data.dll">;
+        }
+
+        if (exportDir.NumberOfNames > 0 && exportDir.AddressOfNames != 0)
+        {
+            local int64 nameTbl = RvaToOff(exportDir.AddressOfNames);
+            if (nameTbl >= 0)
+            {
+                FSeek(nameTbl);
+
+                struct EXPORT_NAME
+                {
+                    uint32 NameRVA;
+                    local int64 back = FTell();
+                    local int64 strOff = RvaToOff(NameRVA);
+                    if (strOff >= 0 && strOff < FileSize())
+                    {
+                        FSeek(strOff);
+                        string Name;
+                    }
+                    FSeek(back);
+                } exportNames[exportDir.NumberOfNames] <optimize=false>;
+            }
+        }
+
+        if (exportDir.NumberOfNames > 0 && exportDir.AddressOfNameOrdinals != 0)
+        {
+            local int64 ordTbl = RvaToOff(exportDir.AddressOfNameOrdinals);
+            if (ordTbl >= 0)
+            {
+                FSeek(ordTbl);
+
+                struct EXPORT_ORDINAL
+                {
+                    uint16 OrdinalIndex;
+                } exportOrdinals[exportDir.NumberOfNames] <optimize=false>;
+            }
+        }
+
+        if (exportDir.NumberOfFunctions > 0 && exportDir.AddressOfFunctions != 0)
+        {
+            local int64 funcTbl = RvaToOff(exportDir.AddressOfFunctions);
+            if (funcTbl >= 0)
+            {
+                FSeek(funcTbl);
+
+                struct EXPORT_FUNCTION
+                {
+                    uint32 FunctionRVA;
+                } exportFunctions[exportDir.NumberOfFunctions] <optimize=false>;
+            }
+        }
+    }
+
+    //------------------------------------------------
+    // Imports: one descriptor per DLL, then its lookup/IAT thunks
+    //------------------------------------------------
+    local int64 importDirOff = RvaToOff(optionalHeader.DataDirectory.Import.VirtualAddress);
+
+    if (importDirOff >= 0 && optionalHeader.DataDirectory.Import.Size > 0)
+    {
+        struct IMPORT_DESCRIPTOR
+        {
+            uint32 OriginalFirstThunk <comment="RVA of the lookup table">;
+            uint32 TimeDateStamp;
+            uint32 ForwarderChain;
+            uint32 Name <comment="RVA of the DLL name">;
+            uint32 FirstThunk <comment="RVA of the IAT">;
+        };
+
+        struct IMPORT_BY_NAME
+        {
+            uint16 Hint;
+            string Name;
+        };
+
+        struct DLL_NAME
+        {
+            string Name;
+        };
+
+        FSeek(importDirOff);
+
+        local int64 impDllNameOff;
+        local int64 impThunkBase;
+        local int64 impThunkOff;
+        local int64 impIbnOff;
+        local int ti;
+        local int di;
+        for (di = 0; di < 64; di++)
+        {
+            FSeek(importDirOff + di * 20);
+            IMPORT_DESCRIPTOR desc;
+            if (desc.Name == 0)
+                break;
+
+            impDllNameOff = RvaToOff(desc.Name);
+            if (impDllNameOff >= 0)
+            {
+                FSeek(impDllNameOff);
+                DLL_NAME dll;
+            }
+
+            impThunkBase = desc.OriginalFirstThunk;
+            if (impThunkBase == 0)
+                impThunkBase = desc.FirstThunk;
+            impThunkOff = RvaToOff(impThunkBase);
+
+            if (impThunkOff >= 0)
+            {
+                for (ti = 0; ti < 4096; ti++)
+                {
+                    FSeek(impThunkOff + ti * 4);
+                    uint32 thunk;
+                    if (thunk == 0)
+                        break;
+                    if ((thunk & 0x80000000) == 0)
+                    {
+                        impIbnOff = RvaToOff(thunk);
+                        if (impIbnOff >= 0)
+                        {
+                            FSeek(impIbnOff);
+                            IMPORT_BY_NAME byName;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    //------------------------------------------------
+    // Base relocations
+    //------------------------------------------------
+    local int64 relocOff = RvaToOff(optionalHeader.DataDirectory.BaseReloc.VirtualAddress);
+    local uint32 relocSize = optionalHeader.DataDirectory.BaseReloc.Size;
+
+    if (relocOff >= 0 && relocSize > 0)
+    {
+        struct RELOC_ENTRY
+        {
+            uint16 Data <comment="type (high 4 bits) | offset (low 12 bits)">;
+        };
+
+        struct RELOC_BLOCK
+        {
+            uint32 PageRVA;
+            uint32 BlockSize;
+            if (BlockSize >= 8 && BlockSize <= 0x10000)
+                RELOC_ENTRY entries[(BlockSize - 8) / 2] <optimize=false>;
+        };
+
+        local int64 rp = relocOff;
+        local int64 relocEnd = relocOff + relocSize;
+        local int bi;
+        for (bi = 0; bi < 4096; bi++)
+        {
+            if (rp + 8 > relocEnd)
+                break;
+            FSeek(rp);
+            RELOC_BLOCK block;
+            if (block.BlockSize < 8)
+                break;
+            rp += block.BlockSize;
+        }
+    }
+
+    //------------------------------------------------
+    // Debug directory (CodeView RSDS/PDB)
+    //------------------------------------------------
+    local int64 debugDirOff = RvaToOff(optionalHeader.DataDirectory.Debug.VirtualAddress);
+
+    if (debugDirOff >= 0 && optionalHeader.DataDirectory.Debug.Size > 0)
+    {
+        FSeek(debugDirOff);
+
+        struct IMAGE_DEBUG_DIRECTORY
+        {
+            uint32 Characteristics;
+            uint32 TimeDateStamp;
+            uint16 MajorVersion;
+            uint16 MinorVersion;
+            uint32 Type;
+            uint32 SizeOfData;
+            uint32 AddressOfRawData;
+            uint32 PointerToRawData;
+        };
+
+        struct CV_INFO_PDB70
+        {
+            uint32 CvSignature <comment="RSDS">;
+            uchar  Guid[16];
+            uint32 Age;
+            string PdbFileName;
+        };
+
+        local uint32 dbgCount = optionalHeader.DataDirectory.Debug.Size / 28;
+        local int dbi;
+        for (dbi = 0; dbi < (int)dbgCount; dbi++)
+        {
+            FSeek(debugDirOff + dbi * 28);
+            IMAGE_DEBUG_DIRECTORY dbg;
+            if (dbg.Type == 2 && dbg.PointerToRawData > 0 && dbg.PointerToRawData < FileSize())
+            {
+                FSeek(dbg.PointerToRawData);
+                CV_INFO_PDB70 cv;
+            }
+        }
+    }
+
+    //------------------------------------------------
+    // Resource directory (root level)
+    //------------------------------------------------
+    local int64 rsrcDirOff = RvaToOff(optionalHeader.DataDirectory.Resource.VirtualAddress);
+
+    if (rsrcDirOff >= 0 && optionalHeader.DataDirectory.Resource.Size > 0)
+    {
+        FSeek(rsrcDirOff);
+
+        struct IMAGE_RESOURCE_DIRECTORY
+        {
+            uint32 Characteristics;
+            uint32 TimeDateStamp;
+            uint16 MajorVersion;
+            uint16 MinorVersion;
+            uint16 NumberOfNamedEntries;
+            uint16 NumberOfIdEntries;
+        } rsrcRoot;
+
+        local uint32 rsrcCount = rsrcRoot.NumberOfNamedEntries + rsrcRoot.NumberOfIdEntries;
+
+        struct IMAGE_RESOURCE_DIRECTORY_ENTRY
+        {
+            uint32 Name <comment="high bit set = string offset, else id">;
+            uint32 OffsetToData <comment="high bit set = subdirectory">;
+        };
+
+        if (rsrcCount > 0)
+            IMAGE_RESOURCE_DIRECTORY_ENTRY rsrcEntries[rsrcCount] <optimize=false>;
+    }
+
+    //------------------------------------------------
+    // Overlay: bytes after the last section's raw data
+    //------------------------------------------------
+    if (lastRawEnd > 0 && lastRawEnd < FileSize())
+    {
+        local int64 overlayLen = FileSize() - lastRawEnd;
+        FSeek(lastRawEnd);
+        uchar overlay[overlayLen] <comment="data after the last section (installer/packer/extra)">;
+    }
+}
+else
+{
+    Warning("pe32.bt: optional header magic 0x%X is not PE32 (0x10b)", optMagic);
+}

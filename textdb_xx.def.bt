@@ -1,0 +1,40 @@
+//------------------------------------------------
+//--- 010 Editor v8.0.1 Binary Template
+//
+//      File: textdb_xx.def.bt
+//   Authors: RoadTrain
+//   Version: 0.2  (verified against textdb_en/ru/de.def)
+//   Purpose: For parsing textdb_xx.def files from Mafia: The City of Lost Heaven.
+//  Category:
+// File Mask: textdb_xx.def
+//  ID Bytes:
+//   History:
+//------------------------------------------------
+//
+// Layout (from the game's G_TextDatabase::LoadDatabase):
+//   uint32 numStrings;
+//   uint32 reserved;              always 0 in the shipped files
+//   struct { uint32 id; uint32 offset; } entries[numStrings];
+//   char   strings[];             zero-terminated, back to back, to EOF
+//
+// The offsets are absolute file offsets. The ids are ascending, which lets
+// GetText/GetTextOrNULL binary-search them. The file is loaded whole by the
+// game, and the offsets are turned into pointers at load time.
+
+uint32 numStrings;
+uint32 reserved;
+
+struct TEXT_ENTRY
+{
+    uint32 id;
+    uint32 offset;              // absolute offset of the text in the file
+
+    local int64 nextEntry = FTell();
+    FSeek(offset);
+    char text[];
+    FSeek(nextEntry);
+} entries[numStrings]<optimize=false>;
+
+// The string heap has already been read through the entry offsets.
+// Move to the true end so an EOF check also succeeds.
+FSeek(FileSize());

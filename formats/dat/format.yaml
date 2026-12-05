@@ -1,0 +1,59 @@
+id: mafia.pc.dat
+name: Dialogue face animation
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.0
+  - retail-1.1
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "tables/dat/*.dat"
+spec: format.ksy
+bt: ../../dat.bt
+samples:
+  - note: "3 238 files checked; empty files are valid and ignored by the game"
+sources:
+  - "010: dat.bt"
+  - "marvis-re: game/g_dabing.cpp / g_dabing.h"
+notes: |
+  Each file is an 8-byte header followed by 8-byte frames.
+  numFrames counts the frames after the header.
+  Empty files (0 bytes) are valid and ignored by DabingSpeak.
+layout:
+  - name: numFrames
+    type: uint32
+    description: number of frames after the header
+  - name: unknown
+    type: uint32
+    description: always 1 in shipped files
+  - name: frames
+    type: struct
+    repeat: numFrames
+    description: mouth and eye weights
+    fields:
+      - name: mouthWeight
+        type: uint8
+        description: 0 closed, 255 open
+      - name: mouthLevelA
+        type: uint8
+        description: level 1 vs 2 of the open mouth
+      - name: mouthLevelB
+        type: uint8
+        description: level 3 vs 4 of the closed mouth
+      - name: eyeLevelA
+        type: uint8
+        description: level 1 vs 2 of eye region 1
+      - name: eyeWeight
+        type: uint8
+        description: 0 closed, 255 open
+      - name: eyeLevelB
+        type: uint8
+        description: level 1 vs 2 of eye region 2
+      - name: unknown6
+        type: uint8
+      - name: unknown7
+        type: uint8

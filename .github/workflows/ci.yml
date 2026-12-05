@@ -1,0 +1,25 @@
+name: knowledge-base
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install pyyaml jsonschema mkdocs-material
+      - name: Validate schemas
+        run: python tools/validate.py
+      - name: Generate demo template
+        run: python tools/generate_bt.py formats/dat/format.yaml
+      - name: Build index
+        run: python tools/build_index.py
+      - name: Build docs
+        run: mkdocs build

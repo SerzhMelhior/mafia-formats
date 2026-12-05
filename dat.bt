@@ -1,0 +1,69 @@
+//------------------------------------------------
+//--- 010 Editor v8.0.1 Binary Template
+//
+//      File: dat.bt
+//   Authors: RoadTrain
+//   Version: 0.2  (decoded from g_dabing.cpp / g_dabing.h, checked on 3238 files)
+//   Purpose: For parsing .dat files from Mafia: The City of Lost Heaven.
+//            These files contain speaking face animations.
+//  Category:
+// File Mask: /tables/dat/*.dat
+//  ID Bytes:
+//   History:
+//------------------------------------------------
+//
+// Format (from the game):
+//   uint32 numFrames;      number of frames AFTER the 8-byte header
+//   uint32 unknown;        always 1 in the shipped files
+//   FRAME  frames[numFrames];
+//
+// Each FRAME is 8 bytes: six morph weights (0..255) and two unknown bytes.
+// The file size is (numFrames + 1) * 8. Empty (0-byte) files occur and are
+// valid: the game's DabingSpeak simply ignores them.
+//
+// DabingTick blends three morph regions from the six weights:
+//   region 0 (mouth):
+//     level 1 = mouthWeight * mouthLevelA
+//     level 2 = (1 - mouthLevelA) * mouthWeight
+//     level 3 = (1 - mouthLevelB) * (1 - mouthWeight)
+//     level 4 = (1 - mouthWeight) * mouthLevelB
+//   region 1 (eye):
+//     level 1 = eyeLevelA * eyeWeight
+//     level 2 = (1 - eyeLevelA) * eyeWeight
+//     level 3 = 1 - eyeWeight
+//   region 2 (eye):
+//     level 1 = eyeLevelB * eyeWeight
+//     level 2 = (1 - eyeLevelB) * eyeWeight
+//     level 3 = 1 - eyeWeight
+//
+// So byte 0 is the mouth's overall weight (0 closed, 255 open), byte 4 is
+// the eye's overall weight (0 closed, 255 open); the other four bytes select
+// the shape at the levels.
+
+if (FileSize() >= 8)
+{
+    struct HEADER
+    {
+        uint32 numFrames;       // frames that follow, not counting this header
+        uint32 unknown;         // always 1 in the shipped files
+    } header;
+
+    struct FRAME
+    {
+        uchar mouthWeight;      // w1, byte 0: 0 = mouth closed, 255 = open
+        uchar mouthLevelA;      // w0, byte 1: level 1 vs 2 of the open mouth
+        uchar mouthLevelB;      // w2, byte 2: level 3 vs 4 of the closed mouth
+        uchar eyeLevelA;        // w4, byte 3: level 1 vs 2 of eye region 1
+        uchar eyeWeight;        // w3, byte 4: 0 = eye closed, 255 = open
+        uchar eyeLevelB;        // w5, byte 5: level 1 vs 2 of eye region 2
+        uchar unknown_6[2];     // not used by DabingTick
+    } frames[header.numFrames];
+}
+else if (FileSize() == 0)
+{
+    // Empty speech file: the game ignores it.
+}
+else
+{
+    Warning("dat: file is shorter than the 8-byte header");
+}
