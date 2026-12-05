@@ -24,6 +24,20 @@ python tools/generate_bt.py formats/dat/format.yaml
 
 Formats without a `layout:` block are Kaitai-only and are skipped.
 
+## mafia.js
+
+Command-line interface for the knowledge base:
+
+```bash
+node tools/mafia.js list
+node tools/mafia.js info <format>
+node tools/mafia.js parse <format> <file> [--json] [--depth N]
+node tools/mafia.js dump <format> <file> [--depth N]
+node tools/mafia.js validate <format> <file>
+```
+
+`mafia-formats` is also declared as an npm bin.
+
 ## compile_kaitai.js
 
 Compiles every `formats/**/format.ksy` with the reference Kaitai compiler.

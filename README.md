@@ -59,6 +59,16 @@ MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia" \
   node tools/test_samples.js --all
 ```
 
+Use the CLI:
+
+```bash
+node tools/mafia.js list
+node tools/mafia.js info 4ds
+node tools/mafia.js parse dat file.dat --json
+node tools/mafia.js dump 4ds scene.4ds --depth 3
+node tools/mafia.js validate ijoy_dll IJoy.dll
+```
+
 ## Relationship to marvis-re
 
 [`marvis-re`](https://github.com/Marvisak/mafia-re) is the reconstruction of
