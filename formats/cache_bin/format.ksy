@@ -1,7 +1,7 @@
 meta:
   id: mafia_cache_bin
   title: Mafia mission cache
-  application: Mafia: The City of Lost Heaven
+  application: "Mafia: The City of Lost Heaven"
   endian: le
   file-extension: bin
   license: CC-BY-4.0

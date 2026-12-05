@@ -1,7 +1,7 @@
 meta:
   id: mafia_car_table
   title: Mafia mission car table
-  application: Mafia: The City of Lost Heaven
+  application: "Mafia: The City of Lost Heaven"
   endian: le
   file-extension: dat
   license: CC-BY-4.0

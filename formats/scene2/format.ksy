@@ -1,7 +1,7 @@
 meta:
   id: mafia_scene2
   title: Mafia mission scene
-  application: Mafia: The City of Lost Heaven
+  application: "Mafia: The City of Lost Heaven"
   endian: le
   file-extension: bin
   license: CC-BY-4.0

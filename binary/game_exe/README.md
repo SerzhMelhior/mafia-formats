@@ -28,6 +28,8 @@ mafia.pc.steam1.2.game_exe.C_program.vtable
 
 - class inventory: all classes in `game_exe.bt`;
 - `C_program`: layout, vtable, `Process` card;
+- `C_actor`, `C_human`, `C_car`, `C_shvestky`: layout cards;
+- `marvis-re.yaml`: index of behavioural links;
 - script command table: in `game_exe.bt`;
 - handler profiles: in `game_exe.bt`;
 - remaining classes/functions: add cards as they are verified.
