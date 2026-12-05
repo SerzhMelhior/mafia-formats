@@ -77,9 +77,34 @@ behavior:
 - class inventory and vtables: `game_exe.bt` plus 51 cards in `binary/game_exe/classes`;
 - script command table and handler profiles: documented in `game_exe.bt`;
 - file formats: all 24 formats have registry cards; 23 have Kaitai specs;
-- CI and generators: initial skeleton, ready for a remote.
+- CI: active; it validates schemas, compiles all Kaitai specs, generates a demo
+  template, builds the SQLite index and builds the MkDocs site.
 
-## Authors
+## Sources and acknowledgements
 
-* hdmaster
-* RoadTrain
+This knowledge base was built from, and cross-checked against, the following
+sources:
+
+- **Mafia: The City of Lost Heaven** — game and file data. The game is
+  © Illusion Softworks / 2K Games. No game assets are distributed here.
+- **marvis-re** — reconstructed C++ source, class layouts, function addresses,
+  `docs/game-files.md` and `tools/reconstruct_game_exe.py`. Used as the
+  behavioural source of truth for `Game.exe`.
+- **Legacy 010 Editor templates** — `4ds.bt`, `5ds.bt`, `6ds.bt`, `cache.bin.bt`,
+  `car_table.bt`, `check.bin.bt`, `chg.bt`, `clusters.bt`, `dat.bt`, `dta.bt`,
+  `effects.bin.bt`, `game_exe.bt`, `ijoy_dll.bt`, `klz.bt`, `ls3d.bt`,
+  `ls3df_dll.bt`, `menu.def.bt`, `mnu.bt`, `pe32.bt`, `rep.bt`, `road.bin.bt`,
+  `rw_data_dll.bt`, `scene2.bt`, `setup_exe.bt` and `textdb_xx.def.bt`;
+  originally written by hdmaster, RoadTrain, pudingus, rea and other
+  contributors.
+- **REA / Ghidra / objdump** — disassembly, decompilation, procedure and
+  xref evidence for `Game.exe` and the shipped binaries.
+- **Kaitai Struct** — declarative binary format specifications and generated
+  parsers.
+- **010 Editor** by SweetScape — interactive template validation.
+- **Community format research** — YAMSE/hostar class names for `scene2`;
+  MassaSnygga (kamalook.de) and the progamercity.net “Mafia DTA files format”
+  tutorial for DTA; `CHG_structure.docx` and `CHG.hexpat` for CHG;
+  `RepLoader.cs` and `rep.xlsx` for REP; MafiaEditor scenes for scene2.
+- **Steam 1.2 installation** — sample files used for validation; only their
+  SHA-256 hashes and sizes are recorded in `fixtures/hashes.yaml`.
