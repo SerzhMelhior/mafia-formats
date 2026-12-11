@@ -3,8 +3,8 @@
 //
 // File:        ls3d.bt
 // Author:      hdmaster, small update by pudingus
-// Revision:    0.2
-// Purpose:     Defines some common used stuff
+// Revision:    0.3  (shared by 9 templates; sizes checked against the engine)
+// Purpose:     Common LS3D engine types used by the Mafia format templates
 //--------------------------------------
 
 typedef uchar bool;

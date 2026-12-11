@@ -6,10 +6,16 @@ builds:
   - retail-1.2
   - steam-1.2
 endianness: little
-status: partial
+kind: library
+status: verified
 confidence: high
 bt: ../../ls3d.bt
 sources:
   - "010: ls3d.bt"
+  - "marvis-re: ls3df/I3D/I3d_common.h, I3d_math.h, I3d_frame.h"
 notes: |
-  Shared 010 definitions (vectors, matrices, frame types); not a standalone file format.
+  Shared 010 type library: vectors, matrices, quaternions, boxes/spheres,
+  vertices/faces/planes, frame/visual/volume enums.  Not a standalone file
+  format, so it has no Kaitai spec by design.  All nine templates that include
+  it (4ds, 5ds, 6ds, cache.bin, chg, clusters, klz, rep, scene2) compile and
+  parse their samples; every type they use is defined here with its size.

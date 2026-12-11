@@ -15,4 +15,7 @@ bt: ../../pe32.bt
 sources:
   - "010: pe32.bt"
 notes: |
-  Generic PE32 parser used by the per-binary templates.
+  Generic PE32 parser used by the per-binary templates.  Decodes headers,
+  sections, imports, exports, debug, the full resource directory tree and
+  base relocations.  Resources/relocations use an RVA-to-file-offset map
+  through the section table; checked on all five shipped binaries.

@@ -33,6 +33,47 @@ int64 RvaToOff(uint32 rva)
 }
 
 //------------------------------------------------
+// Resource tree (recursive): type -> name -> language -> data
+//------------------------------------------------
+void ParseResourceDir(int64 base, int depth)
+{
+    local int64 save = FTell();
+    local uint32 named = ReadUShort(base + 12);
+    local uint32 ids = ReadUShort(base + 14);
+    local uint32 count = named + ids;
+    local uint32 i;
+    local uint32 offset;
+    local int64 entry;
+    local uint32 dataRva;
+    local uint32 dataSize;
+    local int64 dataOff;
+
+    for (i = 0; i < count; i++)
+    {
+        offset = ReadUInt(base + 20 + (int64)i * 8);
+
+        // The Name field is either an integer id or a UTF-16 name offset;
+        // Kaitai decodes it.  This template walks the tree and data entries.
+        if ((offset & 0x80000000) != 0)
+        {
+            if (depth < 8)
+                ParseResourceDir(base + (offset & 0x7FFFFFFF), depth + 1);
+        }
+        else
+        {
+            entry = base + (offset & 0x7FFFFFFF);
+            dataRva = ReadUInt(entry);
+            dataSize = ReadUInt(entry + 4);
+            dataOff = RvaToOff(dataRva);
+            if (dataSize > 0 && dataOff < 0)
+                Warning("pe32: resource data RVA 0x%X is outside the sections", dataRva);
+        }
+    }
+
+    FSeek(save);
+}
+
+//------------------------------------------------
 // DOS header
 //------------------------------------------------
 struct IMAGE_DOS_HEADER
@@ -415,35 +456,12 @@ if (optMagic == 0x10b)
     }
 
     //------------------------------------------------
-    // Resource directory (root level)
+    // Resource directory (full tree: type -> name -> language -> data)
     //------------------------------------------------
     local int64 rsrcDirOff = RvaToOff(optionalHeader.DataDirectory.Resource.VirtualAddress);
 
     if (rsrcDirOff >= 0 && optionalHeader.DataDirectory.Resource.Size > 0)
-    {
-        FSeek(rsrcDirOff);
-
-        struct IMAGE_RESOURCE_DIRECTORY
-        {
-            uint32 Characteristics;
-            uint32 TimeDateStamp;
-            uint16 MajorVersion;
-            uint16 MinorVersion;
-            uint16 NumberOfNamedEntries;
-            uint16 NumberOfIdEntries;
-        } rsrcRoot;
-
-        local uint32 rsrcCount = rsrcRoot.NumberOfNamedEntries + rsrcRoot.NumberOfIdEntries;
-
-        struct IMAGE_RESOURCE_DIRECTORY_ENTRY
-        {
-            uint32 Name <comment="high bit set = string offset, else id">;
-            uint32 OffsetToData <comment="high bit set = subdirectory">;
-        };
-
-        if (rsrcCount > 0)
-            IMAGE_RESOURCE_DIRECTORY_ENTRY rsrcEntries[rsrcCount] <optimize=false>;
-    }
+        ParseResourceDir(rsrcDirOff, 0);
 
     //------------------------------------------------
     // Overlay: bytes after the last section's raw data

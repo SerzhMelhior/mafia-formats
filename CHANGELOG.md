@@ -26,6 +26,13 @@ All notable changes to this knowledge base are documented here.
 - `car_table.dat`: documented as an unused tool artifact (a leftover copy of
   `tables\vehicles.dat`); neither Game.exe nor LS3DF opens it, so its fields
   have no game meaning.
+- `pe32`: Kaitai now decodes the full resource directory tree (named/id
+  entries, names, language levels, data entries and their bytes) and base
+  relocation blocks/entries.  Resources and relocations use section-table
+  RVA-to-offset mapping; checked on all five shipped binaries.
+- `ls3d`: documented and marked verified as a shared 010 type library, not a
+  standalone format; all types used by the nine including templates are
+  listed with their sizes.
 - `4ds`: Mafia 27/29 is now fully decoded.  The emitor frame reads only its
   mesh; an unknown frame type is kept raw.  All 3329 shipped files parse to
   EOF (129348 nodes); eight have one trailing zero byte and `zaclon01.4ds`
