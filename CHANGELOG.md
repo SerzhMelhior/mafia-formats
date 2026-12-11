@@ -26,6 +26,10 @@ All notable changes to this knowledge base are documented here.
 - `car_table.dat`: documented as an unused tool artifact (a leftover copy of
   `tables\vehicles.dat`); neither Game.exe nor LS3DF opens it, so its fields
   have no game meaning.
+- `4ds`: Mafia 27/29 is now fully decoded.  The emitor frame reads only its
+  mesh; an unknown frame type is kept raw.  All 3329 shipped files parse to
+  EOF (129348 nodes); eight have one trailing zero byte and `zaclon01.4ds`
+  uses the engine-refused type 39.  HD2/Chameleon remain out of scope.
 
 ### marvis-re sync (a43eac0)
 

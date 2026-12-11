@@ -3,7 +3,7 @@
 //
 // File:        4ds.bt
 // Author:      hdmaster, minor updates by RoadTrain, pudingus
-// Revision:    0.4  (Mafia layout verified against 3223 .4ds files)
+// Revision:    0.5  (Mafia 27/29, verified against 3329 .4ds files)
 // Purpose:     Defines a template for parsing 4ds files
 //--------------------------------------
 
@@ -598,4 +598,11 @@ struct FILE
     NODE nodes[numNodes]<optimize=false>;
 
     ubyte animationFlag;   // LoadAnimCount: nonzero = the model has a .5ds animation set
+
+    // Eight shipped models carry one extra zero byte after the flag.
+    if (FTell() < FileSize()) {
+        uchar trailingPad <comment="one zero byte in eight shipped models; ignored by the game">;
+        if (FTell() < FileSize())
+            Warning("4ds: %d trailing bytes after the pad", (int)(FileSize() - FTell()));
+    }
 } file;

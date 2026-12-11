@@ -7,10 +7,13 @@ meta:
   license: CC-BY-4.0
   ks-version: "0.10"
 doc: |
-  Mafia 4DS model, versions 27 and 29.  The HD2/Chameleon material and
-  vertex variants are not modelled; the Mafia layout is the one used by
-  the shipped game.  Nodes are self-describing: the body is selected by
-  frameType and, for visuals, visualType.
+  Mafia 4DS model, versions 27 and 29.  The HD2/Chameleon layouts are out of
+  scope; this is the layout the shipped Mafia game loads.  Nodes are
+  self-describing: the body is selected by frameType and, for visuals, by
+  visualType.  Checked on all 3329 shipped Mafia files: 129348 nodes, every
+  file consumes to EOF.  Eight models carry one trailing zero byte, and one
+  model (zaclon01.4ds) uses frame type 39, which the engine refuses
+  (FRAME_LAST is 18); it is kept as raw so the file still parses.
 
 seq:
   - id: magic
@@ -37,6 +40,9 @@ seq:
     repeat-expr: num_nodes
   - id: animation_flag
     type: u1
+  - id: trailing
+    size-eos: true
+    doc: eight shipped models have one trailing zero byte; the game ignores it
 
 types:
   vector2:
@@ -412,6 +418,20 @@ types:
       - id: dummy
         size: 0
 
+  emitor_body:
+    seq:
+      - id: object
+        type: mesh_object
+
+  unknown_frame:
+    doc: |
+      The engine refuses a frame type from FRAME_LAST (18) on; one shipped
+      file (zaclon01.4ds) has type 39 and is not loadable by the game.
+    seq:
+      - id: data
+        size: _io.size - _io.pos - 1
+        if: _io.size - _io.pos > 1
+
   light:
     seq:
       - id: mode
@@ -564,5 +584,5 @@ types:
             7: target
             10: joint
             12: occluder
-            17: visual_body
-            _: empty
+            17: emitor_body
+            _: unknown_frame

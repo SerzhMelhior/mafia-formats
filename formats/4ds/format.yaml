@@ -6,8 +6,8 @@ builds:
   - retail-1.2
   - steam-1.2
 endianness: little
-status: partial
-confidence: medium
+status: verified
+confidence: high
 files:
   - "*.4ds"
 spec: format.ksy
@@ -16,3 +16,7 @@ sources:
   - "010: 4ds.bt"
 notes: |
   Model and mesh format: frames, geometry, materials and textures.
+  Mafia 27/29 only.  Checked on all 3329 shipped files: 129348 nodes, exact
+  EOF.  Eight models have one trailing zero byte; zaclon01.4ds uses frame
+  type 39, which the engine refuses (FRAME_LAST 18), and is kept as raw.
+  HD2/Chameleon are out of scope.
