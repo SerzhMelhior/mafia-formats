@@ -3,7 +3,7 @@
 //
 //      File: road.bin.bt
 //   Purpose: Mafia: The City of Lost Heaven car road network
-//            (missions\<mission>\road.bin), after mafia-re's
+//            (missions\<mission>\road.bin), after marvis-re's
 //            game/ai/road_web.h and road_web.cpp (C_roads::LoadData).
 //
 //   File layout:
@@ -14,10 +14,11 @@
 //     NODE nodes[numNodes];             // 0x18 bytes each
 //------------------------------------------------
 
+// Lane types (marvis-re): LANE_NONE 0, LANE_INNER 1, LANE_TRAFFIC 2, LANE_SIDE 3.
 struct ROAD_LANE
 {
     uint16 count <comment="how many traffic locks hold the lane">;
-    uchar  type <comment="0 none; 1..3 driven by the chases">;
+    uchar  type <comment="LANE_NONE 0, LANE_INNER 1, LANE_TRAFFIC 2, LANE_SIDE 3">;
     uchar  padding;
     float  width;
 };
@@ -28,12 +29,12 @@ struct ROAD_LANES
     uint16 padding;
     float  distance <comment="road length to that crossing">;
     float  angle <comment="angle round the crossing from the previous road">;
-    uchar  unknown_c;
-    uchar  unknown_d;
+    uchar  priority <comment="set on about half the roads; C_trf_c's T-junction yield test compares it">;
+    uchar  unknown_d <comment="padding">;
     uint16 capacity <comment="traffic cars before the road counts as full">;
     uint16 count <comment="traffic cars on the road">;
     uchar  unknown_12[2];
-    ROAD_LANE lane[4] <comment="lanes from the middle out">;
+    ROAD_LANE lane[4] <comment="lanes from the middle out (ROAD_LANES = 4)">;
 };
 
 struct ROAD_CROSSING
@@ -42,7 +43,7 @@ struct ROAD_CROSSING
     uchar  semaphore <comment="the crossing has a semaphore">;
     uchar  padding[3];
     float  speed <comment="m/s; LoadData turns 16.666 into 13.3">;
-    uint16 conns[4] <comment="first road-node index per connection; NEARNODE_FLAG for a node">;
+    uint16 conns[4] <comment="first road-node index per connection; NEARNODE_FLAG for a node (ROAD_CROSSING_CONNS = 4)">;
     ROAD_LANES lanes[4] <comment="the road through each connection">;
 };
 
@@ -50,7 +51,7 @@ struct ROAD_NODE
 {
     float  pos[3];
     float  speed <comment="m/s">;
-    uint16 conns[2] <comment="neighbours: a crossing index, or a node index with NEARNODE_FLAG">;
+    uint16 conns[2] <comment="neighbours: a crossing index, or a node index with NEARNODE_FLAG (ROAD_NODE_CONNS = 2)">;
     uint16 cross0 <comment="crossing at the road's first end">;
     uint16 cross1 <comment="crossing at the road's second end">;
 };

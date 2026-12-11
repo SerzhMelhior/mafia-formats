@@ -3,7 +3,7 @@
 //
 //      File: effects.bin.bt
 //   Purpose: Mafia: The City of Lost Heaven static particle effects
-//            (missions\<mission>\effects.bin), after mafia-re's
+//            (missions\<mission>\effects.bin), after marvis-re's
 //            game/mission/C_effects.cpp (LoadStaticParticles).
 //
 //   A chunk file (C_chunk: u16 type, u32 size, size includes the

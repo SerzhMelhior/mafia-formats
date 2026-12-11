@@ -7,9 +7,21 @@ size: "0x12C"
 vtable: "0x625AD8"
 constructor: null
 bases: []
+fields:
+  - { name: camera_pos, offset: "0x100", type: "S_vector" }
+  - { name: camera_rot, offset: "0x10C", type: "S_quat" }
+  - { name: cur_time, offset: "0x11C", type: int }
+  - { name: scaled_time, offset: "0x120", type: uint32 }
+  - { name: time_speed, offset: "0x124", type: float }
+  - { name: closed, offset: "0x128", type: bool }
+  - { name: speed_keys_on, offset: "0x129", type: bool }
 behavior:
   source: "marvis-re:game/mission/C_recorder.cpp"
   symbol: "C_recorder"
 evidence:
   - "game_exe.bt: class inventory"
 confidence: medium
+notes: |
+  marvis-re renamed the cutscene states: CUTSCENE_IDLE (0),
+  CUTSCENE_PLAY (1), CUTSCENE_RECORD (2).  field 0x128 is now
+  `closed`; 0x14 is `recorded_actors`.

@@ -13,3 +13,7 @@ behavior:
 evidence:
   - "game_exe.bt: class inventory"
 confidence: medium
+notes: |
+  marvis-re now names WEBF_PEDESTRIAN 0x1, WEBF_WALK_AREA 0x2,
+  WEBF_RAIL 0x4, WEBF_PASSAGE 0x10 (a guess) and WEBF_CROSSING 0x200.
+  C_web_node's 0x14 is the packed check-segment description.

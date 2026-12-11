@@ -4,6 +4,7 @@
 # behavior.source; this file is a single index of those links.
 
 root: "marvis-re"
+commit: "a43eac0"
 mappings:
   - id: mafia.pc.steam1.2.game_exe.C_actor
     source: "game/actors/C_actor.h"
@@ -23,6 +24,9 @@ mappings:
   - id: mafia.pc.steam1.2.game_exe.C_car
     source: "game/vehicles/C_car.cpp"
     symbol: "C_car"
+  - id: mafia.pc.steam1.2.game_exe.C_smoke_trail
+    source: "game/actors/C_smoke_trail.cpp"
+    symbol: "C_smoke_trail"
   - id: mafia.pc.dat
     source: "game/g_dabing.cpp"
     symbol: "DabingTick"

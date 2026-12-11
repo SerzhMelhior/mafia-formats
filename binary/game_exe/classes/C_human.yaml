@@ -58,3 +58,8 @@ evidence:
   - "game_exe.bt: C_human constructor properties"
   - "REA procedure_info 0x56EFD0"
 confidence: high
+notes: |
+  Property 15 is now HUMAN_PROPERTY_MORALE (was HUMAN_PROPERTY_15).
+  HUMAN_VOICE_PLAYER is 3.  Mission human types gain the names
+  HUMAN_TYPE_CIVILIAN_ARMED (0x40), HUMAN_TYPE_CIVILIAN (0x80) and
+  HUMAN_TYPE_MAFIA (0x10).

@@ -6,9 +6,10 @@
 //            (RECORDS\*.rep, loaded by C_recorder::RecLoadFull).
 //
 //   The format was checked against RepLoader.cs, rep.xlsx and all 93
-//   .rep files in the game's Unpacked\RECORDS folder. The names follow
-//   the reconstruction (game/mission/C_recorder.h); RepLoader.cs's names
-//   are given in the comments where they differ.
+//   .rep files in the game's Unpacked\RECORDS folder.  The names follow
+//   marvis-re (game/mission/C_recorder.h, synced to a43eac0); its
+//   S_cutscene_* names are given in the comments, and RepLoader.cs's
+//   where they differ.
 //
 //   File layout:
 //     header (0x60)
@@ -33,15 +34,16 @@
 //------------------------------------------------
 // Header (0x60 bytes)
 //------------------------------------------------
+// S_cutscene_file_header, 0x60 bytes.
 struct REP_HEADER
 {
-    uint32 magic <comment="0x1631 (0x1630 in record10e1.rep)">;
-    int32  animNamesSize <comment="RepLoader: sizeOfAnimationBlocks">;
-    uint32 recordsDataSize <comment="RepLoader: sizeOfObjectDefinitionsSection">;
+    uint32 magic <comment="CUTSCENE_FILE_MAGIC 0x1631 (0x1630 in record10e1.rep)">;
+    int32  animNamesSize <comment="names_size; RepLoader: sizeOfAnimationBlocks">;
+    uint32 recordsDataSize <comment="data_size; RepLoader: sizeOfObjectDefinitionsSection">;
     uint32 numActors <comment="RepLoader: countOfObjectDefinitionBlocks">;
-    int32  unknown10 <comment="RepLoader: fixedCCSequence; 0xCCCCCCCC (uninitialized)">;
-    uint32 numCameraKeys <comment="RepLoader: countOfCameraChunks">;
-    uint32 numCameraTargets <comment="RepLoader: countOfCameraFocusChunks">;
+    int32  unknown10 <comment="unknown_10, neither written nor read; 0xCCCCCCCC (uninitialized)">;
+    uint32 numCameraKeys <comment="camera.num_keys; RepLoader: countOfCameraChunks">;
+    uint32 numCameraTargets <comment="camera.num_targets; RepLoader: countOfCameraFocusChunks">;
     uint32 listsSize <comment="RepLoader: sizeOfScriptEventsSequence">;
     uint32 tracksSize <comment="RepLoader: sizeOfDialogSection">;
     int32  reserved[15] <comment="RepLoader: padding[60]; zero">;
@@ -50,18 +52,20 @@ struct REP_HEADER
 //------------------------------------------------
 // Animations' names
 //------------------------------------------------
+// S_cutscene_anim_name without the in-memory value at 0x34: the file
+// saves only the id and the name (marvis-re SaveFile/GetSaveSize).
 struct REP_ANIM_NAME
 {
     int32 id;
-    char  name[48];
+    char  name[0x30];
 };
 
 struct REP_ANIM_NAMES(int64 endPos)
 {
-    int32 count <comment="RepLoader: countOfAnimationBlocks">;
-    int32 lastId <comment="RepLoader: unknown">;
+    int32 count <comment="num_items; RepLoader: countOfAnimationBlocks">;
+    int32 lastId <comment="last_id, the last id NewId gave (0x100 from the constructor)">;
     if (count > 0 && 8 + (int64)count * 52 <= endPos)
-        REP_ANIM_NAME items[count] <optimize=false, comment="id + 48-byte name, 52 bytes each">;
+        REP_ANIM_NAME items[count] <optimize=false, comment="id + 0x30-byte name, 52 bytes each">;
     else if (count != 0)
         Warning("rep: bad animations count %d", count);
 
@@ -75,14 +79,15 @@ struct REP_ANIM_NAMES(int64 endPos)
 //------------------------------------------------
 // An actor's entry (0x6C bytes)
 //------------------------------------------------
+// S_cutscene_file_actor, 0x6C bytes.
 struct REP_ACTOR_ENTRY
 {
-    char   frameName[36] <comment="RepLoader: Name">;
-    char   recordName[36] <comment="RepLoader: NameTypeFlags">;
+    char   frameName[0x24] <comment="frame_name; RepLoader: Name">;
+    char   recordName[0x24] <comment="name; RepLoader: NameTypeFlags">;
     int32  recordSizes[4] <comment="RepLoader: chkData[2]; record size by type">;
-    int32  ended <comment="RepLoader: chkDataEmpty">;
+    int32  ended <comment="S_cutscene_records::ended; RepLoader: chkDataEmpty">;
     int32  lastKeyTime <comment="RepLoader: timeActivation">;
-    int32  type <comment="RepLoader: definitionID; ACTOR_*">;
+    int32  type <comment="S_cutscene_actor::type; RepLoader: definitionID; ACTOR_*">;
     uint32 recordsSize <comment="RepLoader: size; includes the 8-byte block header">;
     uint32 recordsOffset <comment="RepLoader: offset; from the records data start">;
 };
@@ -222,17 +227,18 @@ struct REP_RECORDS(int64 start, int64 size, int kind, int s0, int s1, int s2, in
 
 //------------------------------------------------
 // Camera keys and their targets
+// S_cutscene_camera_key (0x40) and S_cutscene_target_key (0x38).
 //------------------------------------------------
 struct REP_CAMERA_KEY
 {
-    uint32  time;
-    uint32  keyTime;
-    uint32  flags <comment="CUTKEYF_*">;
+    uint32  time <comment="cur_time's">;
+    uint32  keyTime <comment="the interpolation's">;
+    uint32  flags <comment="CUTKEYF_UNKNOWN_1 0x1, CUTKEYF_UNKNOWN_2 0x2">;
     VECTOR3 pos;
     VECTOR3 tangentOut;
     VECTOR3 tangentIn;
     float   roll;
-    float   fov <comment="666.0 ends the cutscene">;
+    float   fov <comment="CUTSCENE_END_FOV 666.0 ends the cutscene">;
     float   easeOut;
     float   easeIn;
 };
@@ -241,7 +247,7 @@ struct REP_TARGET_KEY
 {
     uint32  time;
     uint32  keyTime;
-    uint32  flags;
+    uint32  flags <comment="CUTKEYF_UNKNOWN_1/2">;
     VECTOR3 pos;
     VECTOR3 tangentOut;
     VECTOR3 tangentIn;
@@ -259,26 +265,29 @@ struct REP_SPEED_KEY
     float  speed;
 };
 
+// S_cutscene_overlay_key, 0x20 bytes
 struct REP_OVERLAY_KEY
 {
-    uint32 flags <comment="OVERLAYF_* | time">;
+    uint32 flags <comment="OVERLAYF_TIME 0xffffff and OVERLAYF_OPAQUE/FULL/TEXTURE/FADE_IN/FADE_OUT">;
     float  fadeOut;
     float  fadeIn;
     uint32 color <comment="0xrrggbb">;
-    char   texture[16];
+    char   texture[0x10];
 };
 
+// S_cutscene_program, 0x28 bytes
 struct REP_PROGRAM
 {
     uint32 time;
-    char   name[36];
+    char   name[0x24] <comment="C_mission::GlobalProgramRun's">;
 };
 
+// S_cutscene_sound, 0x28 bytes
 struct REP_SOUND
 {
     uint32 time;
-    int32  mode <comment="CUTSCENE_SOUND_ON/OFF">;
-    char   frameName[32];
+    int32  mode <comment="CUTSCENE_SOUND_ON 0 / CUTSCENE_SOUND_OFF 1">;
+    char   frameName[0x20];
 };
 
 //------------------------------------------------
@@ -299,12 +308,13 @@ struct REP_SUBTITLE
     uint32 textId;
 };
 
+// S_cutscene_morph, 0x2c bytes
 struct REP_MORPH
 {
     uint32 time;
     int32  duration;
-    char   frameName[32];
-    uchar  level[4] <comment="two 2-byte levels, flattened">;
+    char   frameName[0x20];
+    uchar  level[4] <comment="two 2-byte levels, as G_DabingMorphObj's">;
 };
 
 //------------------------------------------------

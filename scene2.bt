@@ -5,6 +5,7 @@
 //   Authors: format research by the community (hostar/YAMSE class names),
 //            structure verified on original Mafia missions and MafiaEditor scenes
 //   Version: 1.1
+//   Synced with marvis-re a43eac0 (2026-12-11).
 //   Purpose: For parsing scene2.bin (mission scene) files from
 //            Mafia: The City of Lost Heaven.
 //            The file is a tree of DNC nodes:
@@ -142,7 +143,8 @@ struct SOURCE_CODE(int64 endPos)
 //
 // HUMAN_DATA_VERSION = 6:
 //   u8  version;                 // 6
-//   u32 human_type;              // 1 = player; 2 friend; 4 police
+//   u32 human_type;              // HUMAN_TYPE_PLAYER 1, FRIEND 2, POLICE 4,
+//                                // CIVILIAN_ARMED 0x40, CIVILIAN 0x80, MAFIA 0x10
 //   u32 voice_type;
 //   f32 max_properties[16];      // HUMAN_PROPERTY_*
 // Older versions (1..5) are shorter: 5 has no voice_type, 3/4 read the
@@ -154,9 +156,9 @@ struct ACTOR_HUMAN_DATA
 
     if (humanDataVersion == 6)
     {
-        uint32 humanType <comment="1 = player, 2 = friend, 4 = police">;
+        uint32 humanType <comment="HUMAN_TYPE_*: 1 player, 2 friend, 4 police, 0x10 mafia, 0x40 civilian armed, 0x80 civilian">;
         uint32 voiceType;
-        float maxProperties[16] <optimize=false, comment="0 strength, 1 energy, 2-5 limb energy, 6 reactions, 7 speed, 8 aggressivity, 9 intelligence, 10 shooting, 11 sight, 12 hearing, 13 driving, 14 mass, 15 unknown">;
+        float maxProperties[16] <optimize=false, comment="0 strength, 1 energy, 2-5 limb energy, 6 reactions, 7 speed, 8 aggressivity, 9 intelligence, 10 shooting, 11 sight, 12 hearing, 13 driving, 14 mass, 15 morale">;
     }
     else if (humanDataVersion == 5)
     {
@@ -299,14 +301,14 @@ struct ACTOR_TRAFFIC_DATA(int64 endPos)
 //     u8  escape;         // RLE escape byte (2..5 in the files)
 //     u8  data[packedSize - 13]; // RLE: escape, byte, count
 //
-// The RLE expands to STCars (mafia-re's C_car.h), 0x111D bytes; the
+// The RLE expands to STCars (marvis-re's C_car.h), 0x111D bytes; the
 // extra 4 bytes in the 0x1121 size are 0xCD filler.  All 286 cars in the
 // 79 scene2.bin files use version 1, magic COMP, uncompressedSize 0x1121
 // and escape 2..5.  010 cannot expand this custom RLE, so the template
 // shows the COMP header and the packed bytes; decompress them to inspect
 // the STCars fields.
 //
-// STCars layout (packed, mafia-re's C_car.h):
+// STCars layout (packed, marvis-re's C_car.h):
 //   0x000 general parameters; 0x050 gears[11] (3 floats each);
 //   0x0D4..0x11C scalars; 0x120 wheels[10] (0x77 bytes each);
 //   0x5C6..0x7C8 scalars and flags; 0x7C9 names_a[3][16];
@@ -385,81 +387,77 @@ struct ACTOR_RAILWAY_DATA
 //------------------------------------------------
 // C_pumper::LoadData — a petrol pump attendant
 //
-// The PC reconstruction has C_pumper::LoadData as a stub, so the field
-// meanings below are inferred from the values (all 133 records checked):
+// marvis-re now implements C_pumper::LoadData.  The 41-byte record is
+// (1 + four dwords + PUMPER_NUM_SOUNDS = 6 sound ids):
 //
 //   u8  version;          // 1
-//   u32 unknown0;         // 666 / 668 / 670
-//   u32 unknown1;         // 667 / 669 / 671 (always unknown0 + 1)
-//   u32 unknown2;         // 301004 in every file
-//   u32 unknown3;         // 0 / 1 / 2
-//   u32 unknown4;         // 30 in every file
-//   u32 fuelValues[5];    // 121, 122, 123, 124, 125 in every file
-//
-// 41 bytes.
+//   u32 home_node_id;     // 666 / 668 / 670
+//   u32 pump_node_id;     // 667 / 669 / 671 (home_node_id + 1)
+//   u32 dabing_id;        // 301004 in every file
+//   u32 id;               // 0 / 1 / 2
+//   u32 sound_ids[6];     // 30, then 121..125 (C_sound_table ids)
 //------------------------------------------------
 struct ACTOR_PUMPER_DATA
 {
     uchar pumperVersion <comment="1">;
-    uint32 pumperUnknown0 <comment="666 / 668 / 670">;
-    uint32 pumperUnknown1 <comment="667 / 669 / 671 = unknown0 + 1">;
-    uint32 pumperUnknown2 <comment="301004 in every file">;
-    uint32 pumperUnknown3 <comment="0 / 1 / 2">;
-    uint32 pumperUnknown4 <comment="30 in every file">;
-    uint32 pumperFuelValues[5] <comment="121..125 in every file; likely the five fuel grades">;
+    uint32 pumperHomeNodeId <comment="666 / 668 / 670">;
+    uint32 pumperPumpNodeId <comment="667 / 669 / 671 = home_node_id + 1">;
+    uint32 pumperDabingId <comment="301004 in every file (the header's 0x84)">;
+    uint32 pumperId <comment="0 / 1 / 2 (the header's 0x80)">;
+    uint32 pumperSoundIds[6] <comment="30, 121..125; PUMPER_NUM_SOUNDS = 6">;
 };
 
 //------------------------------------------------
 // C_traffic_car::LoadData — the traffic's cars
 //
-// The PC reconstruction has C_traffic_car::LoadData as a stub, but the
-// layout is unambiguous: every payload is `24 + 32 * n` bytes and the
-// header's n matches exactly (92 records checked).
+// marvis-re now implements C_traffic_car::LoadData (versions 4 and 5).
+// Every payload is `24 + 32 * n` bytes:
 //
-//   u32 version;          // 5 in every file
-//   f32 dist1;            // 180 (230 in one mission)
-//   f32 dist2;            // 150 (50)
-//   f32 dist3;            // 170 (230)
-//   u32 unknown10;        // 0..100, independent from the model count
-//   u32 num_models;
-//   models[num_models] (32 bytes each):
-//     char name[16];      // model name (the in-memory stride is
-//                         // TRAFFIC_NAME_SIZE = 0x20)
-//     u32  unknown16;     // 0, or uninitialized 0xCDCDCDCD
-//     f32  speed;         // 2..20
-//     u32  count;         // 1..5
-//     u32  flags;         // 0, 0x100, 0x101, or uninitialized
+//   u32 version;          // 4 or 5
+//   f32 remove_dist;      // 180 (230 in one mission)
+//   f32 reach_min;        // 150 (50)
+//   f32 reach_max;        // 170 (230)
+//   u32 data_num_elems;   // 0..100
+//   u32 num_names;
+//   names[num_names] (32 bytes each):
+//     char name[0x14];    // model name
+//     f32  weight;
+//     int  max_colors;
+//     bool police;
+//     bool no_lane_change;
+//     bool mafia;         // false in version 4
 //
-// The two "unknown" ints are 0xCDCDCDCD in some missions: the game wrote
-// uninitialized memory there, so they carry no usable data.
+// S_CAR_NAME is padded to 0x20 bytes.
 //------------------------------------------------
 struct TRAFFIC_CAR_MODEL
 {
-    char trafficCarName[16] <comment="model name">;
-    uint32 trafficCarUnknown16 <comment="0 or uninitialized 0xCDCDCDCD">;
-    float trafficCarSpeed <comment="2..20">;
-    uint32 trafficCarCount <comment="1..5">;
-    uint32 trafficCarFlags <comment="0, 0x100, 0x101 or uninitialized">;
+    char trafficCarName[0x14] <comment="model name">;
+    float trafficCarWeight <comment="share of the traffic">;
+    int32 trafficCarMaxColors <comment="colour count">;
+    uchar trafficCarPolice <comment="its share counts with police_coefff">;
+    uchar trafficCarNoLaneChange <comment="no lane change (a guess)">;
+    uchar trafficCarMafia <comment="its share counts with mafian_coefff; false in version 4">;
+    uchar trafficCarPadding <comment="padding to 0x20">;
 };
 
 struct ACTOR_TRAFFIC_CAR_DATA(int64 endPos)
 {
-    uint32 trafficCarVersion <comment="5">;
-    float trafficCarDist1 <comment="180 (230 in one mission)">;
-    float trafficCarDist2 <comment="150 (50)">;
-    float trafficCarDist3 <comment="170 (230)">;
-    uint32 trafficCarUnknown10 <comment="0..100">;
-    uint32 trafficCarNumModels;
+    uint32 trafficCarVersion <comment="4 or 5">;
+    float trafficCarRemoveDist <comment="180 (230 in one mission)">;
+    float trafficCarReachMin <comment="150 (50)">;
+    float trafficCarReachMax <comment="170 (230)">;
+    uint32 trafficCarDataNumElems <comment="0..100">;
+    uint32 trafficCarNumNames;
 
-    if (trafficCarNumModels > 0 && trafficCarNumModels * 32 <= endPos - FTell())
+    if (trafficCarNumNames > 0 && trafficCarNumNames * 32 <= endPos - FTell())
     {
         local int tcm;
-        for (tcm = 0; tcm < trafficCarNumModels; tcm++)
+        for (tcm = 0; tcm < trafficCarNumNames; tcm++)
             TRAFFIC_CAR_MODEL trafficCarModels <optimize=false>;
     }
-    else if (trafficCarNumModels != 0)
+    else if (trafficCarNumNames != 0)
     {
-        Warning("scene2: bad traffic car model count %u at 0x%X", trafficCarNumModels, (uint)FTell());
+        Warning("scene2: bad traffic car model count %u at 0x%X", trafficCarNumNames, (uint)FTell());
     }
 };
 
@@ -573,93 +571,97 @@ struct ACTOR_RACECAM_DATA(int64 endPos)
 //------------------------------------------------
 // C_dog::LoadData — a dog
 //
-// C_dog::LoadData is a stub in the reconstruction (it only calls C_actor,
-// which reads nothing), so the field meanings are unknown. Every record is
-// 46 bytes with this shape:
+// marvis-re now implements C_dog::LoadData.  Every record is 46 bytes:
 //
 //   u8  version;              // 1
-//   f32 f1;                   // 2.0
-//   f32 f2;                   // 4.0
-//   f32 f3;                   // 4.0
-//   f32 f4;                   // 100.0
-//   u32 id1..id5;             // 127, 127, 126, 129, 128
-//   f32 f5, f6;               // 20.0, 20.0
-//   u8  byte;                 // 0
+//   f32 walk_speed;           // 2.0
+//   f32 run_speed;            // 4.0
+//   f32 acceleration;         // 4.0
+//   f32 max_energy;           // 100.0
+//   u32 sound_ids[5];         // 127, 127, 126, 129, 128
+//   f32 damage;               // 20.0
+//   f32 attack_range;         // 20.0
+//   u8  aggressive;           // 0 or 1
 //------------------------------------------------
 struct ACTOR_DOG_DATA
 {
     uchar dogVersion <comment="1">;
-    float dogF1 <comment="2.0">;
-    float dogF2 <comment="4.0">;
-    float dogF3 <comment="4.0">;
-    float dogF4 <comment="100.0">;
-    uint32 dogId1 <comment="127">;
-    uint32 dogId2 <comment="127">;
-    uint32 dogId3 <comment="126">;
-    uint32 dogId4 <comment="129">;
-    uint32 dogId5 <comment="128">;
-    float dogF5 <comment="20.0">;
-    float dogF6 <comment="20.0">;
-    uchar dogByte <comment="0">;
+    float dogWalkSpeed <comment="2.0">;
+    float dogRunSpeed <comment="4.0">;
+    float dogAcceleration <comment="4.0">;
+    float dogMaxEnergy <comment="100.0">;
+    uint32 dogSoundIds[5] <comment="127, 127, 126, 129, 128; C_sound_table ids">;
+    float dogDamage <comment="20.0">;
+    float dogAttackRange <comment="20.0">;
+    uchar dogAggressive <comment="0 or 1">;
 };
 
 //------------------------------------------------
 // C_airplane::LoadData — an airplane
 //
-// C_airplane::LoadData is a stub in the reconstruction, so the field
-// meanings are unknown. Every record is 69 bytes with this shape:
+// marvis-re now implements C_airplane::LoadData.  Every record is 69 bytes:
 //
 //   u8  version;              // 1
-//   f32 f1..f6;               // 10, 33.333, 25, -1, 1, 10
-//   u32 id1..id3;             // 132, 132, 132
-//   u32 a, b;                 // 2, 1
-//   f32 c, d;                 // 0.015, 1.0
-//   u32 e, f;                 // 2, 1
-//   f32 g, h;                 // 5.0, 20.0
+//   f32 acceleration;         // 10
+//   f32 max_speed;            // 33.333
+//   f32 start_speed;          // 25
+//   f32 turn_factor;          // -1
+//   f32 pitch_min;            // 1
+//   f32 pitch_max;            // 10
+//   u32 sound_ids[3];         // 132, 132, 132
+//   f32 propeller_turn_start; // 2
+//   f32 propeller_turn_max;   // 1
+//   f32 propeller_turn_accel; // 0.015
+//   f32 max_energy;           // 1.0
+//   u32 particle_damaged;     // 2
+//   u32 particle_destroyed;   // 1
+//   f32 propeller_speed;      // 5.0
+//   f32 taxi_speed;           // 20.0
 //------------------------------------------------
 struct ACTOR_AIRPLANE_DATA
 {
     uchar planeVersion <comment="1">;
-    float planeF1 <comment="10.0">;
-    float planeF2 <comment="33.333">;
-    float planeF3 <comment="25.0">;
-    float planeF4 <comment="-1.0">;
-    float planeF5 <comment="1.0">;
-    float planeF6 <comment="10.0">;
-    uint32 planeId1 <comment="132">;
-    uint32 planeId2 <comment="132">;
-    uint32 planeId3 <comment="132">;
-    uint32 planeA <comment="2">;
-    uint32 planeB <comment="1">;
-    float planeC <comment="0.015">;
-    float planeD <comment="1.0">;
-    uint32 planeE <comment="2">;
-    uint32 planeF <comment="1">;
-    float planeG <comment="5.0">;
-    float planeH <comment="20.0">;
+    float planeAcceleration <comment="10.0">;
+    float planeMaxSpeed <comment="33.333">;
+    float planeStartSpeed <comment="25.0">;
+    float planeTurnFactor <comment="-1.0">;
+    float planePitchMin <comment="1.0">;
+    float planePitchMax <comment="10.0">;
+    uint32 planeSoundIds[3] <comment="132, 132, 132; C_sound_table ids">;
+    float planePropellerTurnStart <comment="2.0">;
+    float planePropellerTurnMax <comment="1.0">;
+    float planePropellerTurnAccel <comment="0.015">;
+    float planeMaxEnergy <comment="1.0">;
+    uint32 planeParticleDamaged <comment="2">;
+    uint32 planeParticleDestroyed <comment="1">;
+    float planePropellerSpeed <comment="5.0">;
+    float planeTaxiSpeed <comment="20.0">;
 };
 
 //------------------------------------------------
 // C_dyn_object::LoadData — a dynamic object
 //
-// Stub in the reconstruction (only C_actor, which reads nothing); 24-byte
-// records:
+// marvis-re now implements C_dyn_object::LoadData.  The version is
+// DYN_OBJECT_DATA_VERSION = 0x11; the 20 bytes that follow are the
+// density..radius block:
 //
-//   u32 unknown0;             // 17 in the one checked record
-//   f32 f1;                   // 40.0
-//   f32 f2;                   // 0.6
-//   f32 f3;                   // 8.0
-//   f32 f4;                   // 0.2
-//   u32 unknown14;            // uninitialized (0xCDCDCD00)
+//   u32 version;              // 0x11
+//   f32 density;              // 40.0
+//   f32 friction;             // 0.6
+//   f32 side_friction;        // 8.0
+//   f32 restitution;          // 0.2
+//   u8  is_cylinder;          // 0 or 1
+//   u8  padding[3];
 //------------------------------------------------
 struct ACTOR_DYN_OBJECT_DATA
 {
-    uint32 dynObjectUnknown0 <comment="17 in the checked record">;
-    float dynObjectF1 <comment="40.0">;
-    float dynObjectF2 <comment="0.6">;
-    float dynObjectF3 <comment="8.0">;
-    float dynObjectF4 <comment="0.2">;
-    uint32 dynObjectUnknown14 <comment="uninitialized 0xCDCDCD00">;
+    uint32 dynObjectVersion <comment="0x11 = DYN_OBJECT_DATA_VERSION">;
+    float dynObjectDensity <comment="40.0">;
+    float dynObjectFriction <comment="0.6">;
+    float dynObjectSideFriction <comment="8.0">;
+    float dynObjectRestitution <comment="0.2">;
+    uchar dynObjectIsCylinder <comment="0 or 1">;
+    uchar dynObjectPadding[3];
 };
 
 
@@ -1114,10 +1116,11 @@ struct NODE
 
         case 0xAFFF: // CT_MISSION_DATA: two dwords copied into C_mission
             {
-                // C_mission::OpenBin does chunk.Read(this, 8); the meaning of
-                // the two dwords is not documented in the reconstruction.
-                uint32 missionData0 <comment="copied into C_mission, purpose unknown">;
-                uint32 missionData1 <comment="copied into C_mission, purpose unknown">;
+                // C_mission::OpenBin does chunk.Read(this, 8).  marvis-re names
+                // them unknown_0 and unknown_4: nothing reads either (the second
+                // is 3 in freeride's file).
+                uint32 missionData0 <comment="unknown_0; nothing reads it">;
+                uint32 missionData1 <comment="unknown_4; nothing reads it (3 in freeride)">;
                 break;
             }
 

@@ -3,7 +3,7 @@
 //
 //      File: cache.bin.bt
 //   Purpose: Mafia: The City of Lost Heaven mission base-block
-//            cache (missions\<mission>\cache.bin), after mafia-re's
+//            cache (missions\<mission>\cache.bin), after marvis-re's
 //            game/mission/m_cache.cpp (C_cache_base_block::Open).
 //
 //   A chunk file (C_chunk: u16 type, u32 size, size includes the

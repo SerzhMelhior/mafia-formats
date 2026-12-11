@@ -4,7 +4,7 @@
 //      File: clusters.bt
 //   Purpose: Mafia: The City of Lost Heaven AI check segments
 //            (*.seg, e.g. Unpacked\MISSIONS\MISE04-SALIERY\
-//            clusters.seg).  After mafia-re's
+//            clusters.seg).  After marvis-re's
 //            game/ai/jp_ai_segments.h and jp_ai_segments.cpp.
 //
 //   Layout:

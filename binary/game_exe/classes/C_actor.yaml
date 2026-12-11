@@ -29,7 +29,7 @@ fields:
   - { name: rendered, offset: "0x5F", type: bool }
   - { name: cutscene_link, offset: "0x60", type: "S_cutscene_link*" }
   - { name: frame_actor_set, offset: "0x64", type: bool }
-  - { name: unknown_65, offset: "0x65", type: bool }
+  - { name: not_saved, offset: "0x65", type: bool }
   - { name: from_mission, offset: "0x66", type: bool }
   - { name: frame, offset: "0x68", type: "I3D_frame*" }
   - { name: own_frame, offset: "0x6C", type: bool }
@@ -41,3 +41,6 @@ evidence:
   - "REA procedure_info 0x405D20"
   - "game_exe.bt: C_actor ctor constants"
 confidence: high
+notes: |
+  0x65 is not_saved (renamed from unknown_65): every reader is a save
+  path.  C_actor::SetNotSaved (0x47AFF0) sets it.

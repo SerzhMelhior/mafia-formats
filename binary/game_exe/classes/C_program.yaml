@@ -94,3 +94,7 @@ evidence:
   - "REA procedure_info 0x460AD0"
   - "marvis-re:game/mission/C_program.h"
 confidence: high
+notes: |
+  LABEL_SIZE is 16 (15 characters and the terminator).
+  S_playanim_params' last byte is load_track (renamed from unknown_4c).
+  The vtable and offsets are unchanged.

@@ -14,14 +14,14 @@
 // texture-setup flags that the loader does not read from the file).
 enum <uint32> MtlFlag
 {
-    MTL_TEXTURE         = 0x00040000,   // MATF_TEXTURE: diffuse texture is used
-    MTL_ENVMAP          = 0x00080000,   // MATF_ENVMAP: reflection/environment texture is used
-    MTL_IMAGE_ALPHA     = 0x01000000,   // MATF_IMAGE_ALPHA: alpha comes from the image itself
-    MTL_ANIM_ALPHA      = 0x02000000,   // MATF_ANIM_ALPHA: animated alpha images are numbered too
-    MTL_ANIMATED        = 0x04000000,   // MATF_ANIMATED: animated material, has the extra block
-    MTL_CKEY_ALPHA      = 0x20000000,   // MATF_CKEY_ALPHA
-    MTL_TXT_ALPHA       = 0x40000000,   // MATF_TXT_ALPHA: separate opacity texture name follows
-    MTL_ADD_MODE        = 0x80000000    // MATF_ADD_MODE
+    MATF_TEXTURE         = 0x00040000,   // MATF_TEXTURE: diffuse texture is used
+    MATF_ENVMAP          = 0x00080000,   // MATF_ENVMAP: reflection/environment texture is used
+    MATF_IMAGE_ALPHA     = 0x01000000,   // MATF_IMAGE_ALPHA: alpha comes from the image itself
+    MATF_ANIM_ALPHA      = 0x02000000,   // MATF_ANIM_ALPHA: animated alpha images are numbered too
+    MATF_ANIMATED        = 0x04000000,   // MATF_ANIMATED: animated material, has the extra block
+    MATF_CKEY_ALPHA      = 0x20000000,   // MATF_CKEY_ALPHA
+    MATF_TXT_ALPHA       = 0x40000000,   // MATF_TXT_ALPHA: separate opacity texture name follows
+    MATF_ADD_MODE        = 0x80000000    // MATF_ADD_MODE
 };
 
 enum <uint16> FileVersion
@@ -50,7 +50,7 @@ struct MATERIAL
         float  alpha;
 
         // With an environment map the loader reads 0x2C bytes (alpha + env_alpha)
-        if (flags & MTL_ENVMAP) {
+        if (flags & MATF_ENVMAP) {
             float envAlpha;
             ubyte envTextureNameLength;
             if (envTextureNameLength > 0)
@@ -65,7 +65,7 @@ struct MATERIAL
 
         // A second (opacity) name is present only for MATF_TXT_ALPHA and only
         // when the alpha is not the image's own / additive / colour-keyed.
-        if ((flags & MTL_TXT_ALPHA) && !(flags & (MTL_IMAGE_ALPHA | MTL_ADD_MODE | MTL_CKEY_ALPHA)) &&
+        if ((flags & MATF_TXT_ALPHA) && !(flags & (MATF_IMAGE_ALPHA | MATF_ADD_MODE | MATF_CKEY_ALPHA)) &&
             diffuseTextureNameLength > 0) {
             ubyte opacityTextureNameLength;
             if (opacityTextureNameLength > 0)
@@ -73,7 +73,7 @@ struct MATERIAL
         }
 
         // Animated material: frame counts and timing (18 bytes)
-        if (flags & MTL_ANIMATED) {
+        if (flags & MATF_ANIMATED) {
             ubyte numFrames;
             ubyte numEnvFrames;
             int32 loopFrame;

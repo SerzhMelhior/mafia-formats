@@ -76,3 +76,9 @@ evidence:
   - "game_exe.bt: C_car constructor"
   - "REA procedure_info 0x41BB80"
 confidence: high
+notes: |
+  The marvis-re sync renamed the nested S_CARINIT structures:
+  gears now use gear_ratio / upshift_rotations_pct /
+  downshift_rotations_pct; wheels use spring_stiffness, spring_length,
+  damping_extend/compress and the grip/skid/friction fields.
+  Top-level C_car offsets are unchanged.

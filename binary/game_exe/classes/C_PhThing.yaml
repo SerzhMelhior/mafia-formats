@@ -15,3 +15,7 @@ behavior:
 evidence:
   - "game_exe.bt: class inventory"
 confidence: medium
+notes: |
+  The savegame matrix at 0x43 is now uninitialized_matrix (written but
+  never read); 0xCB is contact_reach_copy.  DYNCOLL_OBB is the collision
+  kind at 0xB8.

@@ -3,7 +3,7 @@
 //
 //      File: klz.bt
 //   Purpose: Mafia: The City of Lost Heaven collision tree
-//            (missions\<mission>\tree.klz), after mafia-re's
+//            (missions\<mission>\tree.klz), after marvis-re's
 //            game/collision/g_c_glob.h and g_c_glob.cpp
 //            (g_collision::LoadCollision).
 //
@@ -28,7 +28,7 @@
 
 #include "ls3d.bt"
 
-// KLZF_* (mafia-re): 1 = visual (its mesh vertices are used);
+// KLZF_* (marvis-re): 1 = visual (its mesh vertices are used);
 // 2 is seen on sectors/non-visual frames.
 #define KLZF_VISUAL 0x1
 // A face's high word of a vertex reference: use the level's vertices

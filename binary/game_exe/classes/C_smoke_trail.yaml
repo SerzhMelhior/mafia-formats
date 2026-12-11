@@ -1,0 +1,24 @@
+id: mafia.pc.steam1.2.game_exe.C_smoke_trail
+name: C_smoke_trail
+kind: class
+game: "Mafia: The City of Lost Heaven"
+build: steam-1.2
+size: "0x138"
+vtable: "0x624C00"
+constructor: "0x4AA2B0"
+destructor: "0x4AA300"
+actor_type: "0x0F"
+bases:
+  - C_bottle
+behavior:
+  source: "marvis-re:game/actors/C_smoke_trail.cpp"
+  symbol: "C_smoke_trail"
+evidence:
+  - "game_exe.bt: class inventory"
+  - "REA procedure_info 0x4AA2B0"
+confidence: high
+notes: |
+  PS2's class (ACTOR_SMOKE_TRAIL 0x0F): a bottle's physics, created by
+  C_game::Init from 2stone.i3d and thrown up by C_game::NewSmokeTrail.
+  Previously named C_stone in this knowledge base; marvis-re names it
+  C_smoke_trail.

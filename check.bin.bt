@@ -3,7 +3,7 @@
 //
 //      File: check.bin.bt
 //   Purpose: Mafia: The City of Lost Heaven walking-path nodes
-//            (missions\<mission>\check.bin), after mafia-re's
+//            (missions\<mission>\check.bin), after marvis-re's
 //            game/ai/pathweb.h and pathweb.cpp (C_web_path::LoadNodes).
 //
 //   File layout:
@@ -20,11 +20,12 @@
 struct CHECK_NODE
 {
     float  pos[3];          // world position
-    uint16 flags;           // WEBF_* flags
+    uint16 flags;           // WEBF_PEDESTRIAN 0x1, WEBF_WALK_AREA 0x2, WEBF_RAIL 0x4,
+                            // WEBF_PASSAGE 0x10 (a guess), WEBF_CROSSING 0x200
     uint16 id;              // FindNodeID's id
-    uint16 widthCm;         // width around the node in centimetres
-    uint16 unknownWidthHigh;
-    uint32 unknown_14;
+    uint16 widthCm;         // width, the dword's low 16 bits (GetWidth)
+    uint16 widthHigh;       // the width dword's high 16 bits
+    uint32 packedDesc;      // packed_desc: the check-segment description, one dword
     uint32 connsPtr;        // runtime C_web_connection*, overwritten on load
     uchar  maxConns;        // capacity; equals numConns in shipped files
     uchar  numConns;        // number of connections that follow

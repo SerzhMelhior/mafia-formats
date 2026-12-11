@@ -5,6 +5,8 @@
 //   Purpose: Mafia: The City of Lost Heaven cutscene/difficulty
 //            files (*.chg from Unpacked\DIFF), after CHG_structure.docx
 //            and CHG.hexpat.
+//   Synced with marvis-re a43eac0 (2026-12-11): the COMP block is
+//            S_compress_header in game/RamCompress.cpp.
 //
 //   File layout:
 //     u16 fileSign;          // 0x04D2 (1234)
@@ -54,19 +56,19 @@
 //       second u32 (the docx's anomaly, described there as type 27).
 //     - Block 200 type 4 (car) is not stored raw: after u32 version = 1 and
 //       u32 compressedSize comes a "COMP" block.  It is a run-length code
-//       (the same one C_car::SaveData in mafia-re uses):
+//       (the same one C_car::SaveData in marvis-re uses):
 //         u32 magic = 'COMP'; u32 uncompressedSize; u32 packedSize;
 //         u8 escape; u8 data[packedSize - 13]
 //       In data, a byte equal to escape is followed by the repeated byte and
 //       the run length; every other byte is itself.  The decompressed bytes
-//       are STCars (car parameters, see mafia-re's C_car.h), 0x111D bytes;
+//       are STCars (car parameters, see marvis-re's C_car.h), 0x111D bytes;
 //       most files store 0x1121 bytes, the last 4 being 0xCD filler.
 //       difrace.chg is the only one with 0x111D.  010 Editor cannot expand
 //       this custom code, so the template shows the COMP header and the
 //       packed bytes; decompress them to inspect the STCars fields.
 //       All 98 type 4 blocks in the 92 files are version 1, magic COMP and
 //       escape 3.
-//       STCars layout (mafia-re's C_car.h, packed):
+//       STCars layout (marvis-re's C_car.h, packed):
 //         0x000 general parameters; 0x050 gears[11] (3 floats each);
 //         0x0D4..0x11C scalars; 0x120 wheels[10] (0x77 bytes each);
 //         0x5C6..0x7C8 scalars and flags; 0x7C9 names_a[3][16];
@@ -178,7 +180,7 @@ struct CHG_ACTOR_27_ANOM
 
 // A car's saved data (block 200 type 4, and block 400 type 4)
 //   The payload is C_car::SaveData's format: version, compressed size, then a
-//   "COMP" block with an RLE-coded STCars structure (mafia-re, C_car.h).
+//   "COMP" block with an RLE-coded STCars structure (marvis-re, C_car.h).
 struct CHG_COMP(int64 endPos)
 {
     local int64 compStart = FTell();

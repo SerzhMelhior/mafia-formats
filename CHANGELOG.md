@@ -2,6 +2,23 @@
 
 All notable changes to this knowledge base are documented here.
 
+## Unreleased
+
+### marvis-re sync (a43eac0)
+
+- Class cards and templates re-checked against `marvis-re` a43eac0.
+- `C_stone` renamed to `C_smoke_trail` (`ACTOR_SMOKE_TRAIL`, vtable 0x624C00).
+- `C_actor`: 0x65 is `not_saved`; `SetUnknown65` is `SetNotSaved`.
+- `C_car`: 0x217C is `main_lights_manual` (`SetMainLightsManual`).
+- `scene2.bt`: `C_pumper`, `C_traffic_car`, `C_dog`, `C_airplane` and
+  `C_dyn_object` `LoadData` layouts now come from the reconstruction.
+  Human types use `HUMAN_TYPE_*`; 0x10 is mafia, 0x40 civilian armed and
+  0x80 civilian.
+- `rep.bt`: field names follow `S_cutscene_file_header`,
+  `S_cutscene_file_actor` and the `S_cutscene_*` record structures.
+- `chg.bt`: the COMP block is `S_compress_header`.
+- `road.bin.bt`, `check.bin.bt`: `ROAD_*`, `LANE_*` and `WEBF_*` names.
+
 ## v0.1.0 — 2026-12-06
 
 First public release of the machine-readable Mafia file-format and binary

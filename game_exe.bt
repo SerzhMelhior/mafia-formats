@@ -3,6 +3,7 @@
 //
 //      File: game_exe.bt
 //   Purpose: Mafia: The City of Lost Heaven, Game.exe (Steam 1.2).
+//   Synced with marvis-re a43eac0 (2026-12-11).
 //
 //   This is Steam's SafeDisc-unwrapped build, not the protected retail
 //   executable.  File size 2 355 200 bytes (0x23F000), PE32, i386,
@@ -426,7 +427,7 @@ for (dlgIdx = 0; dlgIdx < iddPassword.cdit; dlgIdx++)
     DLG_ITEM iddPasswordItem;
 
 //------------------------------------------------
-// C_pumper (0x47C540..0x48192C) -- marvis-re has only stubs.
+// C_pumper (0x47C540..0x48192C) -- marvis-re now implements every function.
 //
 // The class is C_actor-derived, size 0x2AC, type 0x19 (25).  The vtable
 // is at VA 0x624990 (file 0x224990):
@@ -515,8 +516,8 @@ struct C_PUMPER_CONSTANTS
 
 //------------------------------------------------
 // C_shvestky (0x499B40..0x4A031C) -- the police manager.
-// marvis-re writes only the constructor/destructor, GameInit/GameDone,
-// Tick/TickDoRiciActors and the accessors; the rest are stubs there.
+// marvis-re now implements every function (no stubs).  SHVSTATE_1 is
+// named SHVSTATE_FINE; S_shvestky has a separate unknown_30 dword at 0x30.
 //
 // Function map (Ghidra sizes where measured):
 //   0x499B40 constructor                 181
@@ -571,7 +572,8 @@ struct SHVESTKY_RECORD
     int32  signalTime;         // 0x24
     int32  offenses;           // 0x28
     uchar  blockWay;           // 0x2C
-    uchar  unknown_2d[7];      // 0x2D
+    uchar  unknown_2d[3];      // 0x2D
+    uint32 unknown_30;         // 0x30, nothing reads or sets it
     float  posX;               // 0x34
     float  posZ;               // 0x38
     uint16 state;              // 0x3C
@@ -611,7 +613,7 @@ struct SHVESTKY_MANAGER
     int32  unknown_2c;         // 0x2C
     int32  unknown_30;         // 0x30
     uint32 arrestText;         // 0x34 980000
-    uchar  unknown_38;         // 0x38
+    uchar  arrestingPlayer;    // 0x38, ARREST_PLACE's
     uchar  padding_39[3];
     uint32 recordsBegin;       // 0x3C
     uint32 recordsEnd;         // 0x40
@@ -661,7 +663,7 @@ FSeek(0x2349f8);
 char shvPoliceCarFor[] <comment="polimFor00.i3d">;
 
 //------------------------------------------------
-// Other classes that marvis-re has only as stubs
+// Other actor classes (marvis-re now implements them)
 //
 // C_dyn_object (PC only, ACTOR_DYN_OBJECT):
 //   vtable 0x6234F8, actor type 9, size 0xC9C.
@@ -674,7 +676,7 @@ char shvPoliceCarFor[] <comment="polimFor00.i3d">;
 //   size 0x227C; the actor type is ACTOR_CAR_EX (0x24), set by the base
 //   C_car constructor; the derived constructor sets field 0x14 to 3.
 //   Constructor 0x42E240 zeroes two 0x20-byte blocks at 0x221C and
-//   0x225C; 0x223C is CanUseTruck's bool, 0x2240/0x224C are the truck
+//   0x225C; 0x223C is has_truck_pos (CanUseTruck's), 0x2240/0x224C are the truck
 //   position/direction, 0x2258 is the dynamic-collision vector.
 //
 // C_crash_obj (pieces a crash breaks off, ACTOR_CRASH_OBJ):
@@ -702,7 +704,7 @@ char shvPoliceCarFor[] <comment="polimFor00.i3d">;
 //   C_door       type 0x06  size 0x1B8  vtable 0x623B20
 //   C_grenade    type 0x0E  size 0x160  vtable 0x623D70
 //   C_irenka     type 0x1F  size 0x10C  vtable 0x623E08
-//   C_stone      type 0x0F  size 0x138  vtable 0x624C00
+//   C_smoke_trail type 0x0F  size 0x138  vtable 0x624C00
 //   C_actor_shot type 0x21  size 0x08C  vtable 0x625458
 //   C_scatter    type 0x1D  size 0x0A0  vtable 0x6257D0
 //
@@ -963,9 +965,9 @@ struct S_CAR_SAVEGAME         // 0x7B, after the actor's and vehicle's data
     uchar     unknown2106;     // 0x5B
     int32     doorLockTime;    // 0x5C
     uchar     doorLocked;      // 0x60
-    uchar     unknown217c;     // 0x61
+    uchar     mainLightsManual; // 0x61, main_lights_manual
     uchar     invisible;       // 0x62
-    uchar     unknown20b4[0x18]; // 0x63
+    uchar     carEnergyBlock[0x18]; // 0x63, the 0x18 bytes from the car's 0x20b4
 };
 
 //------------------------------------------------
@@ -984,7 +986,7 @@ struct S_CAR_SAVEGAME         // 0x7B, after the actor's and vehicle's data
 //   C_door             0x439290   0x623B20   0x06  0x1B8  C_actor
 //   C_grenade          0x445260   0x623D70   0x0E  0x160  C_bottle
 //   C_irenka           0x445850   0x623E08   0x1F  0x10C  C_actor
-//   C_stone            0x4AA2B0   0x624C00   0x0F  0x138  C_bottle
+//   C_smoke_trail      0x4AA2B0   0x624C00   0x0F  0x138  C_bottle
 //   C_actor_shot       0x566F40   0x625458   0x21  0x08C  C_actor
 //   C_scatter          0x58E350   0x6257D0   0x1D  0x0A0  C_actor
 //   C_box_new          0x5674F0   0x6254F0   0x23  0x3A8  C_PhThing
@@ -1033,7 +1035,7 @@ struct S_CAR_SAVEGAME         // 0x7B, after the actor's and vehicle's data
 //
 // C_irenka (0x445850) -- zeroes 0x74..0xBB (0x12 dwords).
 //
-// C_stone (0x4AA2B0) and C_cartridge (0x4307D0) -- the bottle's
+// C_smoke_trail (0x4AA2B0) and C_cartridge (0x4307D0) -- the bottle's
 //   state with 0xFC = 0 and 0x1B4 = 0.
 //
 // C_bottle (0x412350) -- zeroes 0xB4..0xFB (0x12 dwords), then
@@ -1152,14 +1154,14 @@ char turnoutRail1[] <comment="rail1">;
 //     0x630 hearing       1.0
 //     0x634 driving       0.8
 //     0x638 mass         80.0
-//     0x63C property 15   0.5
+//     0x63C morale      0.5  (HUMAN_PROPERTY_MORALE, 15)
 //
 // C_player
 //   It calls C_human's constructor and then overrides:
 //     0x604 energy       200.0
 //     0x608..0x614 hands/legs 40.0
 //     0x628 shooting       1.0
-//     0x680 voice_type     3
+//     0x680 voice_type     3  (HUMAN_VOICE_PLAYER)
 //     0xAAC use_timer      time 0, period 200 ms
 //     0xAC0 alpha_objects  empty vector
 //
@@ -1336,7 +1338,7 @@ float trafficPoliceCoeff <comment="runtime global; file has 0, C_traffic_car cto
 //   C_roads                      0x559CD0   0x625370                 -     0x024
 //   C_scatter                    0x58E350   0x6257D0                 0x1D  0x0A0
 //   C_seagull                    0x59E7E0   0x625BB0                 0x17  0x244
-//   C_stone                      0x4AA2B0   0x624C00                 0x0F  0x138
+//   C_smoke_trail                0x4AA2B0   0x624C00                 0x0F  0x138
 //   C_traffic_car                0x4AA7A0   0x624C98                 0x0C  0x26C
 //   C_traffic_element            0x4513A0   none                     -     0x200
 //   C_traffic_generator          0x44D410   0x623FA0                 0x12  0x0B8
@@ -1510,6 +1512,9 @@ float trafficPoliceCoeff <comment="runtime global; file has 0, C_traffic_car cto
 //   S_instruction is 8 bytes: int command + void *params.
 //   MAX_PARAMS is 16; ExtrudeParams splits a command's text into that
 //   many strings.  DecodeParams (0x461C70) allocates params per command.
+//   LABEL_SIZE is 16: a label keeps 15 characters and the terminator.
+//   S_playanim_params' last byte is load_track (unknown_4c before the
+//   marvis-re sync).
 //
 // The biggest command families:
 //   HUMAN 41, CAR 27, FRM 22, VECT 15, QUAT 14, GARAGE 11,
@@ -1576,7 +1581,7 @@ struct S_PLAYANIM_PARAMS
     int32 resultReg;            // 0x40, -1 without it
     uchar simple;               // 0x44
     int32 reg;                  // 0x48
-    uchar unknown4c;            // 0x4C
+    uchar loadTrack;            // 0x4C, true without it
 };
 
 struct S_NAME_PARAMS
@@ -2315,7 +2320,7 @@ uint32 scriptCmd_396_DAN_INTERNAL_1 <comment="DAN_INTERNAL_1 (396), string 0x632
 // 093 CMD_GARAGE_RELEASECARS GARAGE_RELEASECARS: 0
 // 094 CMD_GARAGE_CARMANAGER GARAGE_CARMANAGER: 0
 // 095 CMD_PLAYER_LOCKCONTROLS PLAYER_LOCKCONTROLS: 1: int
-// 096 CMD_PERSON_PLAYANIM PERSON_PLAYANIM: 2-5: reg:int, anim:str, [result_reg:int], [SIMPLE], [unknown:int]
+// 096 CMD_PERSON_PLAYANIM PERSON_PLAYANIM: 2-5: reg:int, anim:str, [result_reg:int], [SIMPLE], [load_track:int]
 // 097 CMD_PERSON_STOPANIM PERSON_STOPANIM: 1: int
 // 098 CMD_GUNSHOP_MENU GUNSHOP_MENU: 0
 // 099 CMD_HUMAN_SET8SLOT HUMAN_SET8SLOT: 2: int, int
@@ -2805,7 +2810,7 @@ uint32 scriptCmd_396_DAN_INTERNAL_1 <comment="DAN_INTERNAL_1 (396), string 0x632
 // 0x00473A7F  IDs 188  CMD_STREAM_SETLOOP  [tail]: sub_0047AE50, vector<S_instruction>::operator[](0x0047BE10), C_game::IShowLoop(0x005B6580), sub_006109D0
 // 0x00473ACE  IDs 191  CMD_SETTANKHITCOUNT  [tail]: SetTankHitCount(0x0047B3A0), vector<S_instruction>::operator[](0x0047BE10), sub_005D92D0
 // 0x00473B25  IDs 192  CMD_SETNOANIMHIT  [tail]: SetNoAnimHit(0x0047B7F0), vector<S_instruction>::operator[](0x0047BE10), sub_005D92D0
-// 0x00473B93  IDs 193  CMD_CARLIGHT_MAIN  [tail]: SetMainLights(0x0047B300), SetProjectors(0x0047B340), GetProjectors(0x0047B380), SetUnknown217c(0x0047B470), vector<S_instruction>::operator[](0x0047BE10), sub_005D92D0
+// 0x00473B93  IDs 193  CMD_CARLIGHT_MAIN  [tail]: SetMainLights(0x0047B300), SetProjectors(0x0047B340), GetProjectors(0x0047B380), SetMainLightsManual(0x0047B470), vector<S_instruction>::operator[](0x0047BE10), sub_005D92D0
 // 0x00473C73  IDs 194  CMD_CARLIGHT_LIGHT  [tail]: SetLight(0x0047B250), SetProjectors(0x0047B340), GetProjectors(0x0047B380), vector<S_instruction>::operator[](0x0047BE10), sub_005D92D0
 // 0x00473D53  IDs 195  CMD_CARLIGHT_INDIC_L  [tail]: SetIndicatorAuto(0x0047B220), SetIndicatorL(0x0047B280), SetProjectors(0x0047B340), GetProjectors(0x0047B380), vector<S_instruction>::operator[](0x0047BE10), sub_005D92D0
 // 0x00473E27  IDs 196  CMD_CARLIGHT_INDIC_R  [tail]: SetIndicatorAuto(0x0047B220), SetIndicatorR(0x0047B2C0), SetProjectors(0x0047B340), GetProjectors(0x0047B380), vector<S_instruction>::operator[](0x0047BE10), sub_005D92D0
@@ -2963,7 +2968,7 @@ uint32 scriptCmd_396_DAN_INTERNAL_1 <comment="DAN_INTERNAL_1 (396), string 0x632
 // 0x004785AC  IDs 351  CMD_SUBTITLE  [tail]: G_LoadSaveClass::ExecuteCredits(0x0060E710)
 // 0x004785BB  IDs 353,354  CMD_VERSION_IS_GERMANY,CMD_VERSION_IS_EDITOR  [tail]: vector<S_instruction>::operator[](0x0047BE10)
 // 0x004785EB  IDs 355  CMD_GARAGE_NEZAHAZUJ  [tail]: vector<S_instruction>::operator[](0x0047BE10), sub_005D92D0, G_LoadSaveClass::CarCantGetOut(0x0060DED0)
-// 0x0047863E  IDs 396  CMD_DAN_INTERNAL_1  [tail]: sub_00402A30, sub_004087E0, C_car::C_car(0x0041BB80), I3D_frame::SetPos(0x0047A6D0), I3D_scene::SetFrameSector(0x0047ADF0), sub_0047AE50, SetUnknown65(0x0047AFF0), SetTemporary(0x0047B440), C_Vehicle::CalmVehicle(0x004CE960), C_game::InternTempActAdd(0x005A7B70), sub_005D92D0, sub_006106FC
+// 0x0047863E  IDs 396  CMD_DAN_INTERNAL_1  [tail]: sub_00402A30, sub_004087E0, C_car::C_car(0x0041BB80), I3D_frame::SetPos(0x0047A6D0), I3D_scene::SetFrameSector(0x0047ADF0), sub_0047AE50, SetNotSaved(0x0047AFF0), SetTemporary(0x0047B440), C_Vehicle::CalmVehicle(0x004CE960), C_game::InternTempActAdd(0x005A7B70), sub_005D92D0, sub_006106FC
 // 0x00478777  IDs 356  CMD_POLICE_SUPPORT  [tail]: sub_0047AE50, GetShvestky(0x0047B620), vector<S_instruction>::operator[](0x0047BE10), C_shvestky::DalsiChalpiDoPartie(0x0049EEE0), sub_005D92D0
 // 0x004787FD  IDs 357  CMD_PLAY_AVI_INTRO  [tail]: PlayLogo(0x0055D460)
 // 0x00478816  IDs 359  CMD_CAMERA_GETFOV  [tail]: I3D_camera::GetFOV(0x0047AD90), I3D_scene::GetActiveCamera(0x0047ADD0), vector<S_instruction>::operator[](0x0047BE10), sub_005D92D0
@@ -3060,7 +3065,7 @@ uint32 scriptCmd_396_DAN_INTERNAL_1 <comment="DAN_INTERNAL_1 (396), string 0x632
 //   0x610BEA  integer abs (likely)
 //
 // The remaining sub_XXXX are mostly local helpers without a marvis-re
-// FUNCTION/STUB marker; they need REA function seeds or manual naming.
+// FUNCTION marker; they need REA function seeds or manual naming.
 //------------------------------------------------
 //------------------------------------------------
 // Script command handlers: conditional branches
@@ -4565,7 +4570,7 @@ uint32 scriptCmd_396_DAN_INTERNAL_1 <comment="DAN_INTERNAL_1 (396), string 0x632
 // CMD_CARLIGHT_MAIN  IDs 193  handler 0x00473B93
 //   locals: int *p; uint projectors
 //   conditions: num_actor_regs > p[0] && p[0] >= 0 && actor_regs[p[0]] && actor_regs[p[0]]->GetType() == ACTOR_CAR | p[1]
-//   effects: ((C_car *)actor_regs[p[0]])->SetMainLights(true); ((C_car *)actor_regs[p[0]])->SetProjectors(projectors); ((C_car *)actor_regs[p[0]])->SetUnknown217c(false); ((C_car *)actor_regs[p[0]])->SetProjectors(projectors | VLIGHT_PROJECTOR_MAIN); ((C_car *)actor_regs[p[0]])->SetMainLights(false); ((C_car *)actor_regs[p[0]])->SetUnknown217c(true)
+//   effects: ((C_car *)actor_regs[p[0]])->SetMainLights(true); ((C_car *)actor_regs[p[0]])->SetProjectors(projectors); ((C_car *)actor_regs[p[0]])->SetMainLightsManual(false); ((C_car *)actor_regs[p[0]])->SetProjectors(projectors | VLIGHT_PROJECTOR_MAIN); ((C_car *)actor_regs[p[0]])->SetMainLights(false); ((C_car *)actor_regs[p[0]])->SetMainLightsManual(true)
 
 // CMD_CARLIGHT_LIGHT  IDs 194  handler 0x00473C73
 //   locals: int *p; uint projectors

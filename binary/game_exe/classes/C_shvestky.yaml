@@ -18,7 +18,7 @@ fields:
   - { name: unknown_2c, offset: "0x2C", type: int }
   - { name: unknown_30, offset: "0x30", type: int }
   - { name: arrestText, offset: "0x34", type: uint32, description: "980000" }
-  - { name: unknown_38, offset: "0x38", type: uchar }
+  - { name: arrestingPlayer, offset: "0x38", type: bool, description: "ARREST_PLACE's; cleared by the scene's end and SetActive" }
   - { name: records, offset: "0x3C", type: "std::vector<S_shvestky>", description: "0x80-byte records" }
   - { name: roadBlockCars, offset: "0x4C", type: "std::vector<C_actor*>" }
   - { name: roadBlockIris, offset: "0x5C", type: "std::vector<C_actor*>" }
@@ -43,7 +43,7 @@ evidence:
   - "REA procedure_info 0x499B40"
 confidence: medium
 notes: |
-  Police manager.  S_shvestky records are 0x80 bytes and the nasrany
-  vector starts at 0x74, not 0x70.  Tick (0x49A300), SetActive
-  (0x49B860) and CreateRoadBlock (0x49D980) are not fully
-  reconstructed in marvis-re.
+  Police manager.  marvis-re now implements every function (no stubs).
+  S_shvestky records are 0x80 bytes and the nasrany vector starts at
+  0x74, not 0x70.  State 1 is SHVSTATE_FINE (renamed from SHVSTATE_1);
+  the record has a separate unknown_30 dword at 0x30 before pos.
