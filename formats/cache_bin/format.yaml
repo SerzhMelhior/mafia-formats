@@ -6,8 +6,8 @@ builds:
   - retail-1.2
   - steam-1.2
 endianness: little
-status: partial
-confidence: medium
+status: verified
+confidence: high
 files:
   - "missions/*/cache.bin"
 spec: format.ksy
@@ -22,5 +22,6 @@ notes: |
   Block chunk 1000 (CHUNK_CACHE_BLOCK) has name, position, radius,
   four edges and model chunks.
   Model chunk 2000 (CHUNK_CACHE_MODEL) has name, position, rotation,
-  scale, unknown_30 and visual scale.
-  Names are not NUL-terminated.
+  scale, reserved_30 (0xFFFFFFFF) and visual scale.
+  Names are not NUL-terminated.  All 13 shipped files parse exactly:
+  3859 blocks / 156238 models, no extra chunk payload.

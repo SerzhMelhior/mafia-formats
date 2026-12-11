@@ -1,4 +1,4 @@
-# cache.bin — mission base-block cache
+﻿# cache.bin вЂ” mission base-block cache
 
 Chunk format:
 
@@ -14,7 +14,7 @@ Chunk types:
 |---:|---|---|
 | 500 | `CHUNK_CACHE` | `int32 version = 1`, then block chunks |
 | 1000 | `CHUNK_CACHE_BLOCK` | name, position, radius, 4 edges, model chunks |
-| 2000 | `CHUNK_CACHE_MODEL` | name, position, rotation, scale, unknown, visual scale |
+| 2000 | `CHUNK_CACHE_MODEL` | name, position, rotation, scale, reserved_30, visual scale |
 
 Block:
 
@@ -35,11 +35,11 @@ char   name[nameLen];     // no NUL
 float  pos[3];
 float  rot[4];            // w, x, y, z
 float  scale[3];
-uint32 unknown_30;        // 0xFFFFFFFF
+uint32 reserved_30;       // 0xFFFFFFFF, no reader
 float  visualScale[3];
 ```
 
-The Kaitai spec is a starter. Unknown chunk types are kept as raw bytes.
+All 13 shipped files parse exactly (3859 blocks, 156238 models). There is no extra model or block payload; unknown chunk types are kept as raw bytes.
 
 Sources:
 

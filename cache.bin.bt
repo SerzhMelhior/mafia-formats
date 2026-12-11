@@ -19,11 +19,12 @@
 //                 MODEL* }
 //   Model: 2000 { int nameLen; char name[nameLen];
 //                 S_vector pos; S_quat rot; S_vector scale;
-//                 uint unknown_30; S_vector visual_scale; }
+//                 uint reserved_30; S_vector visual_scale; }
 //
 //   Names are NOT NUL-terminated in the file; the game adds the terminator
-//   after reading. unknown_30 is 0xFFFFFFFF in every shipped file and no
-//   code reads it.
+//   after reading.  reserved_30 is 0xFFFFFFFF in all 156238 shipped models
+//   and no code reads it.  No model or block chunk has extra payload: the
+//   parser consumes every chunk exactly (13 cache.bin files).
 //------------------------------------------------
 
 #include "ls3d.bt"
@@ -44,7 +45,7 @@ struct CACHE_MODEL
         VECTOR3    pos          <comment="S_vector: world position">;
         QUAT_WXYZ  rot          <comment="S_quat: s, x, y, z">;
         VECTOR3    scale        <comment="S_vector: world scale">;
-        uint32     unknown_30   <comment="0xFFFFFFFF in all shipped files; no code reads it">;
+        uint32     reserved_30  <comment="0xFFFFFFFF in all shipped files; no code reads it">;
         VECTOR3    visualScale  <comment="scale applied to the model's visuals">;
 
         if (FTell() < end)

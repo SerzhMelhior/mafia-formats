@@ -85,13 +85,14 @@ types:
         type: quat_wxyz
       - id: scale
         type: vector3
-      - id: unknown_30
+      - id: reserved_30
         type: u4
-        doc: 0xFFFFFFFF in shipped files
+        doc: 0xFFFFFFFF in all 156238 shipped models; no code reads it
       - id: visual_scale
         type: vector3
       - id: extra
         size-eos: true
+        doc: empty in every shipped model (no extra payload)
 
   cache_block:
     seq:

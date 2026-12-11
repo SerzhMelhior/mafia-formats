@@ -44,6 +44,7 @@ types:
         type: u1
       - id: padding
         type: u1
+        doc: 0xCC fill
       - id: width
         type: f4
 
@@ -54,22 +55,26 @@ types:
         doc: 0xFFFF for none
       - id: padding
         type: u2
+        doc: 0xCCCC fill
       - id: distance
         type: f4
       - id: angle
         type: f4
-      - id: unknown_c
+      - id: priority
         type: u1
-      - id: unknown_d
+        doc: 1 on about half the roads; C_trf_c's T-junction yield test compares it
+      - id: padding_d
         type: u1
+        doc: 0xCC fill
       - id: capacity
         type: u2
       - id: count
         type: u2
-      - id: unknown_12
+      - id: padding_12
         type: u1
         repeat: expr
         repeat-expr: 2
+        doc: 0xCC fill
       - id: lanes
         type: lane
         repeat: expr
@@ -85,6 +90,7 @@ types:
         type: u1
         repeat: expr
         repeat-expr: 3
+        doc: 0xCC fill
       - id: speed
         type: f4
       - id: conns

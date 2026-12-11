@@ -21,7 +21,12 @@ struct CHECK_NODE
 {
     float  pos[3];          // world position
     uint16 flags;           // WEBF_PEDESTRIAN 0x1, WEBF_WALK_AREA 0x2, WEBF_RAIL 0x4,
-                            // WEBF_PASSAGE 0x10 (a guess), WEBF_CROSSING 0x200
+                            // WEBF_PASSAGE 0x10, WEBF_CROSSING 0x200, WEBF_STOP 0x8,
+                            // WEBF_SELECTED 0x40, WEBF_ONEWAY 0x80,
+                            // WEBF_SEMAPHORE 0x800, WEBF_SEMA_SEARCHED 0x1000,
+                            // WEBF_BLOCKED 0x4000; 0x8000 is an editor-only
+                            // bit no game code tests.  Node 0 in 14 missions
+                            // is a sentinel (id 8296, pos -10000, flags 0x7469).
     uint16 id;              // FindNodeID's id
     uint16 widthCm;         // width, the dword's low 16 bits (GetWidth)
     uint16 widthHigh;       // the width dword's high 16 bits
@@ -34,7 +39,7 @@ struct CHECK_NODE
 struct CHECK_CONN
 {
     uint16 node;            // target node index
-    uint16 flags;           // WEBF_* flags
+    uint16 flags;           // WEBF_* flags (LegalConnect's net flag, WEBF_ONEWAY, WEBF_SELECTED)
     float  distance;        // length to the target node
 };
 

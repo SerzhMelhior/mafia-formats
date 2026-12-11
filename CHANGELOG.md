@@ -4,6 +4,29 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+### Format closure
+
+- `rep`: Kaitai now decodes every actor record block (human/car/actor/actor_shot
+  payloads), lists and tracks.  All 93 shipped files validate: 1245 blocks,
+  33991 records, no trailing bytes.
+- `clusters`: `check_seg.radius` named; V1.1 corner fields (`edges`, `across`,
+  `angle`, `flags`, `use_time`, `user`) decoded.  All 34 shipped files are V1.1
+  and parse exactly (7134 segments, data types 0/1/2/4, specials 1/2).
+- `cache.bin`: `reserved_30` is 0xFFFFFFFF in all 156238 models; no extra
+  model/block payload.  All 13 files parse exactly.
+- `road.bin`: `0xD` and `0x12` are 0xCC fill; `priority` is the T-junction
+  flag.  Checked on 3376 crossings and 13504 lanes.
+- `check.bin`: `WEBF_PASSAGE` and `WEBF_CROSSING` confirmed from
+  `LegalConnect` and the pedestrian AI; the full flag table is documented,
+  including editor-only `0x8000` and the 14-mission sentinel node 0.
+- `5ds`: the Kaitai spec no longer uses a per-instance `pos` (which Kaitai
+  cannot repeat); it reads the contiguous records and their 4-byte alignment
+  sequentially.  All 1980 Mafia v20 files validate: 37739 animations, exact
+  EOF.  The 10 version-4/11 files are refused by the game.
+- `car_table.dat`: documented as an unused tool artifact (a leftover copy of
+  `tables\vehicles.dat`); neither Game.exe nor LS3DF opens it, so its fields
+  have no game meaning.
+
 ### marvis-re sync (a43eac0)
 
 - Class cards and templates re-checked against `marvis-re` a43eac0.

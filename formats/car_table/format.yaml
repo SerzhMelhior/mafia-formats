@@ -16,10 +16,14 @@ samples:
   - note: "checked against all 72 car_table.dat files in Unpacked/MISSIONS"
 sources:
   - "010: car_table.bt"
-  - "marvis-re: game/vehicles/C_car.cpp"
+  - "LH3DEditor.exe: Format / Read by strings"
 notes: |
   38-byte header, then recordCount - 1 12-byte records, then a u16
   end marker.  magic 0x14448408, marker 0xCCCC, version 10.
+  Tool artifact, not a game file: LH3DEditor says "neither the game nor
+  the engine opens car_table.dat" and "no binary of the game names the
+  file".  It is a leftover copy of tables\vehicles.dat (54 of the 72
+  copies are identical).  The game assigns the record fields no meaning.
 layout:
   - { name: sizeMinus4, type: uint32, description: "FileSize() - 4" }
   - { name: magic, type: uint32, description: "0x14448408" }
@@ -41,6 +45,6 @@ layout:
       - { name: type, type: uint16, description: "3, 4, 5, 7, 17 or 18" }
       - { name: carId, type: uint16, description: "unique; 100..32220" }
       - { name: index, type: uint32, description: "strictly increasing from 4" }
-      - { name: value1, type: uint16, description: "usually 1" }
-      - { name: value2, type: uint16, description: "usually 0" }
+      - { name: value1, type: uint16, description: "tool-specific; usually 1" }
+      - { name: value2, type: uint16, description: "tool-specific; usually 0" }
   - { name: endMarker, type: uint16, description: "0x0003 or 0x0007" }

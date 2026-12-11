@@ -15,4 +15,7 @@ bt: ../../5ds.bt
 sources:
   - "010: 5ds.bt"
 notes: |
-  Animation format. Mafia version 20, checked against 1987 files.
+  Animation format. Mafia version 20, checked against 1980 files: 37739
+  animations, each record 4-byte aligned relative to the data block; names
+  follow the records.  The 10 older version-4/11 files are refused by the
+  game.

@@ -14,7 +14,7 @@
 //       u32    flags;       // low 4 bits: data type
 //                           // bits 4..27: specials' types (4 bits each)
 //                           // top 4 bits: specials count
-//       i32    unknown_20;  // often a float (e.g. 1.752); 0xCDCDCDCD for type 0
+//       f32    radius;      // 2.7..9.2 m beside pos; 0xCDCDCDCD for a free slot
 //       VECTOR3 pos;
 //       u32    count;
 //       u32    indices[count];   // sorted, used by existIndex
@@ -49,27 +49,27 @@
 //------------------------------------------------
 // Segment data, by type (flags & 0xF)
 //------------------------------------------------
+// The three data layouts are known byte-for-byte.  check_seg_data_1's
+// fields are not read by any code (reserved_a..d); data_2's dirs are the
+// four cardinal ground directions; data_4's dir is a unit ground direction.
 struct SEG_DATA_1
 {
-    VECTOR3 unknown_0;
-    VECTOR3 unknown_c;
-    VECTOR3 unknown_18;
-    int32   unknown_24;
+    VECTOR3 reserved_a;
+    VECTOR3 reserved_b;
+    VECTOR3 reserved_c;
+    int32   reserved_d;
 };
 
 struct SEG_DATA_2
 {
-    VECTOR3 unknown_0;
-    VECTOR3 unknown_c;
-    VECTOR3 unknown_18;
-    VECTOR3 unknown_24;
-    int32   unknown_30;
+    VECTOR3 dirs[4] <comment="(1,0,0), (0,0,-1), (-1,0,0), (0,0,1) in mise08">;
+    int32   reserved;
 };
 
 struct SEG_DATA_4
 {
-    VECTOR3 unknown_0;
-    int32   unknown_c;
+    VECTOR3 dir <comment="unit ground direction">;
+    int32   reserved;
 };
 
 struct SEG_DATA(uint32 dtype)
@@ -90,43 +90,53 @@ struct SEG_DATA(uint32 dtype)
 struct SEG_SPECIAL_1
 {
     VECTOR3 pos;
-    char    actorName[0x20];
+    char    actorName[0x20] <comment="the actor's name, found when a path reaches it">;
     uint32  actorPtr <comment="runtime C_actor pointer; 0 in the file">;
     float   radius;
-    int32   unknown_34;
+    int32   reserved_34 <comment="0 in the file, nothing reads it">;
+};
+
+// ai_seg_corner: pos, two edge directions (S_vector2: x and z), the
+// normalized difference across them, radius, angle tolerance, flags, then
+// the runtime claim time and C_entity user (V1.1 only, cleared on load).
+struct SEG_VECTOR2
+{
+    float x;
+    float z;
 };
 
 struct SEG_SPECIAL_2
 {
     local int v10 = (ReadByte(9) == 0x30);
 
-    VECTOR3 pos;
-    float   unknown_c[6] <optimize=false>;
-    float   radius;
-    float   unknown_28;
-    int32   unknown_2c;
+    VECTOR3     pos;
+    SEG_VECTOR2 edges[2] <comment="hasCornerVisHide's sides 0 and 1">;
+    SEG_VECTOR2 across <comment="normalize(edges[0] - edges[1]) in all 86 shipped corners">;
+    float       radius;
+    float       angle <comment="hasCornerVisHide's tolerance">;
+    int32       flags;
 
     if (v10 == 0)
     {
-        uint32 unknown_30 <comment="runtime; cleared after loading">;
-        uint32 unknown_34 <comment="runtime C_entity pointer; cleared after loading">;
+        uint32 use_time <comment="CORNERTAKEPOS's claim time; cleared on load">;
+        uint32 user <comment="runtime C_entity pointer; cleared on load">;
     }
 };
 
 struct SEG_SPECIAL_4
 {
     VECTOR3 pos;
-    int32   unknown_c;
+    int32   reserved_c;
     float   radius;
-    int32   unknown_14;
+    int32   reserved_14;
 };
 
 struct SEG_SPECIAL_8
 {
     VECTOR3 pos;
-    uchar   unknown_c[0x18];
+    uchar   reserved_c[0x18];
     float   radius;
-    int32   unknown_28;
+    int32   reserved_28;
 };
 
 struct SEG_SPECIAL(uint32 stype)
@@ -163,7 +173,7 @@ struct SEG_SPECIAL_LIST(uint32 flags)
 struct SEG_SEGMENT
 {
     uint32  flags <format=hex, comment="low 4 = data type, bits 4..27 = special types, top 4 = specials count">;
-    int32   unknown_20 <comment="often a float value; 0xCDCDCDCD for type 0">;
+    float   radius <comment="2.7..9.2 m beside pos; 0xCDCDCDCD for a free slot">;
     VECTOR3 pos;
     uint32  count <comment="number of indices">;
 

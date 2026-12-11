@@ -6,8 +6,8 @@ builds:
   - retail-1.2
   - steam-1.2
 endianness: little
-status: partial
-confidence: medium
+status: verified
+confidence: high
 files:
   - "missions/*/clusters.seg"
 spec: format.ksy
@@ -15,4 +15,8 @@ bt: ../../clusters.bt
 sources:
   - "010: clusters.bt"
 notes: |
-  AI check segments with specials and segment data.
+  AI check segments with specials and segment data.  All 34 shipped
+  clusters.seg files are V1.1 and parse exactly: 7134 segments, data types
+  0/1/2/4, specials only type 1 (actor) and 2 (corner).  `radius` is the
+  segment's 0x20 field; the 0x30 special-2 fields are V1.1's runtime
+  use_time/user.

@@ -7,6 +7,12 @@
 //            car_table.dat).  Parses the 38-byte header, the table
 //            of 12-byte car records and the final 16-bit marker.
 //
+//   This is a tool artifact, not a game file: neither Game.exe nor
+//   LS3DF.dll opens car_table.dat (LH3DEditor's own "Read by" text says
+//   so).  It is a leftover copy of tables\vehicles.dat; 54 of the 72
+//   shipped copies are identical.  The record fields below are decoded
+//   structurally, but the game gives them no meaning.
+//
 //   Layout (checked against all 72 car_table.dat files in
 //   Unpacked\MISSIONS):
 //
@@ -41,8 +47,9 @@
 //       table's size: dataSize - max(index) is exactly 16 in 60 files and
 //       112 in 12 files (the last entry's size).
 //     - value1/value2 are usually 1/0.  Other observed pairs are 5/48,
-//       5/49, 5/56, 10/103, 10/119, 11/12, 2/16, 3/16 and 4/37; they look
-//       like two car color indices, but the exact meaning is not documented.
+//       5/49, 5/56, 10/103, 10/119, 11/12, 2/16, 3/16 and 4/37.  They are
+//       tool-specific: no game binary reads this file, so the game assigns
+//       them no meaning.
 //     - carCount is 83 for the full table, which matches the number of
 //       0xA4-byte records in Unpacked\tables\carindex.def (including its
 //       first/header record).  Smaller missions use fewer.

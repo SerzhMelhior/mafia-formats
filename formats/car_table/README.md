@@ -29,10 +29,18 @@ uint16 value2;    // usually 0
 
 Finally a `uint16 endMarker` (`0x0003` or `0x0007`).
 
-`value1/value2` look like colour indices; the exact meaning is not
-documented.
+`value1/value2` are usually 1/0; the other observed pairs are 5/48,
+5/49, 5/56, 10/103, 10/119, 11/12, 2/16, 3/16 and 4/37.
+
+**They have no game meaning.** `car_table.dat` is a tool artifact: the
+editor's own text says *“nothing: neither the game nor the engine opens
+car_table.dat, so its fields mean nothing to the game”* and *“No binary
+of the game names the file; it was left by the original tools (54 of the
+72 copies are identical).”* It is a leftover copy of `tables\vehicles.dat`.
+The format is fully decoded structurally; the fields are only meaningful
+to the original tools, which did not decode them either.
 
 Sources:
 
 - `car_table.bt`
-- `marvis-re: game/vehicles/C_car.cpp`
+- `LH3DEditor.exe`: `Format` and `Read by` strings

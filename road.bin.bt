@@ -29,11 +29,11 @@ struct ROAD_LANES
     uint16 padding;
     float  distance <comment="road length to that crossing">;
     float  angle <comment="angle round the crossing from the previous road">;
-    uchar  priority <comment="set on about half the roads; C_trf_c's T-junction yield test compares it">;
-    uchar  unknown_d <comment="padding">;
+    uchar  priority <comment="1 on about half the roads; C_trf_c's T-junction yield test compares it">;
+    uchar  padding_d <comment="0xCC fill in all 3376 shipped crossings">;
     uint16 capacity <comment="traffic cars before the road counts as full">;
     uint16 count <comment="traffic cars on the road">;
-    uchar  unknown_12[2];
+    uchar  padding_12[2] <comment="0xCCCC fill in all 13504 shipped lanes">;
     ROAD_LANE lane[4] <comment="lanes from the middle out (ROAD_LANES = 4)">;
 };
 

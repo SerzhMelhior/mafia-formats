@@ -14,6 +14,11 @@ evidence:
   - "game_exe.bt: class inventory"
 confidence: medium
 notes: |
-  marvis-re now names WEBF_PEDESTRIAN 0x1, WEBF_WALK_AREA 0x2,
-  WEBF_RAIL 0x4, WEBF_PASSAGE 0x10 (a guess) and WEBF_CROSSING 0x200.
-  C_web_node's 0x14 is the packed check-segment description.
+  Node flags: WEBF_PEDESTRIAN 0x1, WEBF_WALK_AREA 0x2, WEBF_RAIL 0x4,
+  WEBF_STOP 0x8, WEBF_PASSAGE 0x10, WEBF_CROSSING 0x200, WEBF_SELECTED 0x40,
+  WEBF_ONEWAY 0x80, WEBF_SEMAPHORE 0x800, WEBF_SEMA_SEARCHED 0x1000,
+  WEBF_BLOCKED 0x4000; 0x8000 is editor-only and unread by the game.
+  WEBF_PASSAGE is the net C_web_path::LegalConnect
+  joins the two walking nets with; WEBF_CROSSING is the node
+  C_person_traffic's AI turns back at.  C_web_node's 0x14 is the packed
+  check-segment description.

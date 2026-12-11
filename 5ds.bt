@@ -3,7 +3,7 @@
 //
 // File:        5ds.bt
 // Author:      hdmaster, Mafia layout verified by rea
-// Revision:    0.2  (Mafia version 20, checked against 1987 .5DS files)
+// Revision:    0.3  (Mafia version 20, checked against 1980 .5DS files)
 // Purpose:     Defines a template for parsing 5ds animation files
 //--------------------------------------
 

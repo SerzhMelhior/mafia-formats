@@ -43,8 +43,9 @@ types:
     seq:
       - id: flags
         type: u4
-      - id: unknown_20
-        type: s4
+      - id: radius
+        type: f4
+        doc: 2.7..9.2 m beside pos; 0xCDCDCDCD for a free slot
       - id: pos
         type: vector3
       - id: count
@@ -102,35 +103,41 @@ types:
       - id: data
         size-eos: true
 
-  data1:
+  vector2:
     seq:
-      - id: a
+      - id: x
+        type: f4
+      - id: z
+        type: f4
+
+  data1:
+    doc: known byte-for-byte, but no code reads it
+    seq:
+      - id: reserved_a
         type: vector3
-      - id: b
+      - id: reserved_b
         type: vector3
-      - id: c
+      - id: reserved_c
         type: vector3
-      - id: unknown_24
+      - id: reserved_d
         type: s4
 
   data2:
     seq:
-      - id: a
+      - id: dirs
         type: vector3
-      - id: b
-        type: vector3
-      - id: c
-        type: vector3
-      - id: d
-        type: vector3
-      - id: unknown_30
+        repeat: expr
+        repeat-expr: 4
+        doc: (1,0,0), (0,0,-1), (-1,0,0), (0,0,1)
+      - id: reserved
         type: s4
 
   data4:
     seq:
-      - id: a
+      - id: dir
         type: vector3
-      - id: unknown_c
+        doc: unit ground direction
+      - id: reserved
         type: s4
 
   special1:
@@ -145,50 +152,59 @@ types:
         type: u4
       - id: radius
         type: f4
-      - id: unknown_34
+      - id: reserved_34
         type: s4
+        doc: 0 in the file, nothing reads it
 
   special2:
+    doc: ai_seg_corner
     seq:
       - id: pos
         type: vector3
-      - id: unknown_c
-        type: f4
+      - id: edges
+        type: vector2
         repeat: expr
-        repeat-expr: 6
+        repeat-expr: 2
+        doc: hasCornerVisHide's sides 0 and 1
+      - id: across
+        type: vector2
+        doc: normalize(edges[0] - edges[1])
       - id: radius
         type: f4
-      - id: unknown_28
+      - id: angle
         type: f4
-      - id: unknown_2c
+        doc: hasCornerVisHide's tolerance
+      - id: flags
         type: s4
-      - id: unknown_30
+      - id: use_time
         type: u4
         if: _root.version_digit == "1"
-      - id: unknown_34
+        doc: CORNERTAKEPOS's claim time; cleared on load
+      - id: user
         type: u4
         if: _root.version_digit == "1"
+        doc: runtime C_entity pointer; cleared on load
 
   special4:
     seq:
       - id: pos
         type: vector3
-      - id: unknown_c
+      - id: reserved_c
         type: s4
       - id: radius
         type: f4
-      - id: unknown_14
+      - id: reserved_14
         type: s4
 
   special8:
     seq:
       - id: pos
         type: vector3
-      - id: unknown_c
+      - id: reserved_c
         type: u1
         repeat: expr
         repeat-expr: 24
       - id: radius
         type: f4
-      - id: unknown_28
+      - id: reserved_28
         type: s4

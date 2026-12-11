@@ -8,10 +8,11 @@ meta:
   ks-version: "0.10"
 doc: |
   Animation set.  Header (18 bytes), then a data block with an offset table.
-  This spec reads the header, the link table and the animation records
-  sequentially.  The original reaches each record through its dataOffset;
-  the records are usually sequential, but a parser should fall back to the
-  offsets when they are not.
+  The link table is at 22, the animation records start at 18 + 4 + 8*num_anims
+  and are contiguous, and the names follow them.  Every recordsOffset and
+  nameOffset in all 1980 shipping Mafia v20 files matches that layout; the parser reads
+  the records sequentially and verifies the first name offset before the
+  names.  Version 20 only; HD2/Chameleon use another layout.
 
 seq:
   - id: magic
@@ -37,25 +38,23 @@ seq:
     repeat: expr
     repeat-expr: num_anims
     if: version == 20
-  - id: raw_data
-    size-eos: true
-    if: version != 20
-
-
-instances:
-  animations:
+  - id: animations
     type: animation
-    if: version == 20
     repeat: expr
     repeat-expr: num_anims
-    pos: 18 + links[_index].data_offset
-  names:
-    type: strz
     if: version == 20
+  - id: names_padding
+    size: 18 + links[0].name_offset - _io.pos
+    if: version == 20 and 18 + links[0].name_offset > _io.pos
+  - id: names
+    type: strz
     encoding: ASCII
     repeat: expr
     repeat-expr: num_anims
-    pos: 18 + links[_index].name_offset
+    if: version == 20
+  - id: raw_data
+    size-eos: true
+    if: version != 20
 
 types:
   link:
@@ -111,6 +110,9 @@ types:
       - id: note_strings
         type: note_string_track
         if: (flags & 0x00000020) != 0
+      - id: padding_end
+        size: (4 - ((_io.pos - 18) % 4)) % 4
+        doc: record alignment relative to the data block
 
   rotation_track:
     seq:

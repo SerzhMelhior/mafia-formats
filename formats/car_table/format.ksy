@@ -9,6 +9,11 @@ meta:
 doc: |
   38-byte header, then record_count - 1 12-byte car records, then a
   uint16 end marker.  magic 0x14448408, marker 0xCCCC, version 10.
+  This is a tool artifact: neither Game.exe nor LS3DF.dll opens
+  car_table.dat (LH3DEditor's "Read by" text confirms it).  It is a
+  leftover copy of tables\vehicles.dat; 54 of the 72 shipped copies are
+  identical.  The fields are decoded structurally; the game does not read
+  them, so value_1/value_2 have no game meaning.
 
 seq:
   - id: size_minus4
@@ -69,7 +74,7 @@ types:
         doc: strictly increasing, starts at 4
       - id: value_1
         type: u2
-        doc: usually 1
+        doc: tool-specific; usually 1
       - id: value_2
         type: u2
-        doc: usually 0
+        doc: tool-specific; usually 0
