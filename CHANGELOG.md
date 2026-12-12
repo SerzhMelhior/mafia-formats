@@ -6,6 +6,14 @@ All notable changes to this knowledge base are documented here.
 
 ### Format closure
 
+- `carcyclopedia`: new format.  `tables\carcyclopedia.def` is a headerless
+  array of `S_car_details`; the Kaitai spec and `carcyclopedia.bt` decode both
+  shipped layouts, 0xC8 bytes in `aa.dta` (no `segment_id`) and 0xCC bytes in
+  `a8.dta` (with `segment_id`).  Because `InitSystem` opens `a8.dta` first,
+  the retail game reads the 0xCC file; the Unpacked `.def` is the older 0xC8
+  copy and `.ver` is the 0xCC one.  Both files hold 83 records (dummy, 81
+  cars, terminator); every record's `S_car_index` part matches
+  `carindex.def`/`carindex.ver`.  Verified: 2/2 files, 83 records each.
 - `chg`: the chunk tree is now fully decoded from `C_game::LoadDiffData`.
   Block 100 is `CT_DIFF_FRAME` with frame types 2/4/6/9 and their light,
   sound and model payloads; blocks 200/400 are `CT_DIFF_FRAME_ACTOR`/

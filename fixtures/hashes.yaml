@@ -23,6 +23,18 @@ samples:
     size: 3856
     sha256: "6beafdedb98c1a1938884f2219a3ca6adbde02f3420863e58e6d5415f5db4d59"
 
+  - format: mafia.pc.carcyclopedia
+    path: "Unpacked/tables/carcyclopedia.def"
+    size: 16600
+    sha256: "ac35f20d2f966947fff96adb0ee18f7273a942f3328d077c911331dabfd61fc8"
+    note: "0xC8 layout, the aa.dta copy (no segment_id)"
+
+  - format: mafia.pc.carcyclopedia
+    path: "Unpacked/tables/carcyclopedia.ver"
+    size: 16932
+    sha256: "8af9b013b3b3fe654d1395cab1fe28a3871412e466724c8df84da0429a5ac8e4"
+    note: "0xCC layout, the a8.dta copy (with segment_id)"
+
   - format: mafia.pc.scene2
     path: "MISSIONS/01.01-Pribytie/scene2.bin"
     size: 3005496

@@ -1,0 +1,91 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: carcyclopedia.bt
+//   Purpose: Mafia: The City of Lost Heaven car encyclopedia table
+//            (tables\carcyclopedia.def, tables\carcyclopedia.ver)
+//   Synced with marvis-re: G_CarDatabase::LoadDetails and
+//            S_car_details / S_car_index in game/ui/g_loadsave.h.
+//
+//   The file is a headerless array of S_car_details records; the game
+//   reads the whole file and computes
+//     num_details = size / sizeof(S_car_details)
+//   Two layouts are shipped:
+//     carcyclopedia.def  record 0xC8  S_car_index without segment_id
+//                        (aa.dta; the Unpacked\ tables copy)
+//     carcyclopedia.ver  record 0xCC  S_car_index with segment_id
+//                        (a8.dta; the layout the retail game reads)
+//   InitSystem opens a8.dta first, so dtaOpen("tables\\carcyclopedia.def")
+//   finds a8.dta's 0xCC file before aa.dta's old 0xC8 one.  A loose
+//   carcyclopedia.def with the 0xC8 layout would be read with the 0xCC
+//   stride, so use the a8.dta content for a loose override.
+//
+//   Record 0 is a dummy ("-"), records 1..81 are the 81 cars and record
+//   82 is an empty terminator.  A record starts with the car's
+//   S_car_index, which is byte-identical to the same index of
+//   tables\carindex.def (0xA4 layout) or carindex.ver (0xA8 layout).
+//
+//   Fields:
+//     car id / wreck model / shadow model / display name, 32 bytes each;
+//     manufacturer, race_cars, car_class, steal_mask, steal_time (ms),
+//     unknown_94 (0), civil_mask, doors (1 open car, 2 coupe/tudor,
+//     4 fordor), freeride_mask;
+//     segment_id (0xCC layout only; PS2's GetSegmentIdFromCarIdG);
+//     num_colors (1..5), unknown_ac (3), carcyclopedia_mask,
+//     color_names[5] (text database ids), text_id (description, text db).
+//
+//   carcyclopedia_mask: bit 25 (0x02000000) is CARC_ALWAYS, so the car is
+//   always listed; a letter bit (bit 0 = 'A' .. bit 19 = 'T') comes from
+//   the profile's free ride cars; 0 hides the car.  In the shipped table
+//   56 cars are always shown, 19 have one free-ride bit, and 8 records
+//   have 0 (the two dummies and six traffic-only models).
+//
+//   Checked on both shipped files: 83 records each; the first 0xA4/0xA8
+//   bytes of every record equal the matching carindex.def/ver record.
+//------------------------------------------------
+
+// The new layout adds segment_id to S_car_index.  For the shipped
+// 83-record files the size distinguishes them: 16932 % 204 == 0, while
+// 16600 % 204 == 76.  A hypothetical 51-record old file would also be
+// divisible by 204; none is shipped.
+local int gRecordSize = (FileSize() % 0xCC) == 0 ? 0xCC : 0xC8;
+local int gCount = (int)(FileSize() / gRecordSize);
+
+struct CAR_INDEX
+{
+    local int newLayout = (FileSize() % 0xCC) == 0;
+    char id[0x20]           <comment="\"fordttud\"">;
+    char wreckModel[0x20]   <comment="\"fordTrun.I3D\"">;
+    char shadowModel[0x20]  <comment="\"fordTrunS.i3d\"">;
+    char name[0x20]         <comment="\"Bolt Ace Tudor\"">;
+    uint manufacturer       <comment="bit per manufacturer">;
+    uint raceCars           <comment="race cars this model enables">;
+    uint carClass           <comment="class bits">;
+    uint stealMask          <comment="letters' bits for EnableSteal">;
+    uint stealTime          <comment="milliseconds">;
+    uint unknown94          <comment="0 in every row">;
+    uint civilMask;
+    uint doors              <comment="2 for tudors/coupes, 4 for fordors">;
+    uint freerideMask;
+    if (newLayout)
+        uint segmentId      <comment="PS2 GetSegmentIdFromCarIdG">;
+};
+
+struct CAR_DETAILS
+{
+    CAR_INDEX car;
+    uint numColors           <comment="variants, 1..5 for real cars">;
+    uint unknownAC           <comment="3 in every real row">;
+    uint carcyclopediaMask   <comment="0x02000000 = always shown">;
+    uint colorNames[5]       <optimize=false, comment="text database ids">;
+    uint textId              <comment="description, text database">;
+};
+
+if (FileSize() > 0 && FileSize() % gRecordSize == 0)
+{
+    CAR_DETAILS records[gCount] <optimize=false>;
+}
+else
+{
+    Warning("carcyclopedia: size %d is not a multiple of %d", FileSize(), gRecordSize);
+}

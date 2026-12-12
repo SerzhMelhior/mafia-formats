@@ -1,0 +1,31 @@
+id: mafia.pc.carcyclopedia
+name: "Car encyclopedia table"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/carcyclopedia.def"
+  - "Unpacked/tables/carcyclopedia.ver"
+spec: format.ksy
+bt: ../../carcyclopedia.bt
+samples:
+  - note: "carcyclopedia.def 16600 bytes (0xC8 records) and carcyclopedia.ver 16932 bytes (0xCC records), 83 records each"
+sources:
+  - "010: carcyclopedia.bt"
+  - "marvis-re:game/ui/g_loadsave.cpp (G_CarDatabase::LoadDetails)"
+  - "marvis-re:game/ui/g_loadsave.h (S_car_details, S_car_index)"
+  - "marvis-re:game/Main.cpp (archive order)"
+notes: |
+  Headerless array of S_car_details records; the game computes
+  num_details = size / sizeof(S_car_details).  Two layouts are shipped:
+  0xC8 bytes in aa.dta (and Unpacked\tables\carcyclopedia.def) without
+  segment_id, and 0xCC bytes in a8.dta (and carcyclopedia.ver) with
+  segment_id.  InitSystem opens a8.dta first, so the retail game reads the
+  0xCC file.  Both files hold 83 records: a dummy, 81 cars and an empty
+  terminator.  The record starts with the same S_car_index as
+  tables\carindex.def; the first 0xA4/0xA8 bytes of every record match it.
