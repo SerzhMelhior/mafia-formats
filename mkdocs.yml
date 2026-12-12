@@ -10,6 +10,7 @@ nav:
   - Home: index.md
   - Architecture: architecture.md
   - Formats: formats.md
+  - Coverage: coverage.md
   - Game.exe: game_exe.md
   - Sample report: sample-report.md
   - Contributing: contributing.md

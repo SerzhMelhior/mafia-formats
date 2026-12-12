@@ -7,7 +7,7 @@
 //            descriptions by MassaSnygga (kamalook.de) and
 //            the progamercity.net "Mafia DTA files format" tutorial.
 //
-//   Layout from rw_data.dll (marvis-re a43eac0):
+//   Layout from rw_data.dll (marvis-re c894500):
 //     char magic[4];        // "ISD0" = 0x30445349 (Mafia), "ISD1" (Chameleon)
 //     // encrypted S_DTAHEADER, 16 bytes:
 //     u32 fileCount;

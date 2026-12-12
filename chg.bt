@@ -5,7 +5,7 @@
 //   Purpose: Mafia: The City of Lost Heaven cutscene/difficulty
 //            files (*.chg from Unpacked\DIFF), after CHG_structure.docx
 //            and CHG.hexpat.
-//   Synced with marvis-re a43eac0 (2026-12-11): the COMP block is
+//   Synced with marvis-re c894500 (2026-12-11): the COMP block is
 //            S_compress_header in game/RamCompress.cpp.
 //
 //   File layout:

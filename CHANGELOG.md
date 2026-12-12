@@ -4,6 +4,17 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+### marvis-re sync (c894500)
+
+- Updated `marvis-re` from `a43eac0` to `c894500` (379 commits, mostly
+  LS3DF/Game.exe reconstruction, accessor/visibility refactors and progress
+  annotations).  No documented file-format structure changed: no `// 0x`
+  field offsets changed in the `game/` or `ls3df/` headers, and the
+  loaders of the format pages are unchanged.
+- Updated the sync anchors in `README.md`, `binary/game_exe/marvis-re.yaml`,
+  `formats/dta/format.ksy`, `chg.bt`, `dta.bt`, `game_exe.bt`, `rep.bt`
+  and `scene2.bt`.
+
 ### Format closure
 
 - `patch_bin`: new format.  `PATCH\a1.bin` .. `a4.bin` are

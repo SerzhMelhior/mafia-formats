@@ -8,7 +8,7 @@
 //   The format was checked against RepLoader.cs, rep.xlsx and all 93
 //   .rep files in the game's Unpacked\RECORDS folder (1245 record blocks,
 //   33991 records; every file consumes exactly to EOF).  The names follow
-//   marvis-re (game/mission/C_recorder.h, synced to a43eac0); its
+//   marvis-re (game/mission/C_recorder.h, synced to c894500); its
 //   S_cutscene_* names are given in the comments, and RepLoader.cs's
 //   where they differ.
 //

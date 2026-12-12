@@ -103,7 +103,7 @@ sources:
 - **[marvis-re](https://github.com/Marvisak/mafia-re)** — reconstructed C++
   source, class layouts, function addresses, `docs/game-files.md` and
   `tools/reconstruct_game_exe.py`. Used as the behavioural source of truth for
-  `Game.exe`; the cards and templates are synced to commit `a43eac0`.
+  `Game.exe`; the cards and templates are synced to commit `c894500`.
 - **Legacy 010 Editor templates** — `4ds.bt`, `5ds.bt`, `6ds.bt`, `cache.bin.bt`,
   `car_table.bt`, `carcyclopedia.bt`, `carindex.bt`, `championship.bt`, `check.bin.bt`, `chg.bt`, `circuits.bt`,
   `clusters.bt`, `credits.bt`, `dat.bt`, `dta.bt`, `effects.bin.bt`, `effects.tbl.bt`, `game_exe.bt`, `gmf.bt`,

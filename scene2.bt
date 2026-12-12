@@ -5,7 +5,7 @@
 //   Authors: format research by the community (hostar/YAMSE class names),
 //            structure verified on original Mafia missions and MafiaEditor scenes
 //   Version: 1.1
-//   Synced with marvis-re a43eac0 (2026-12-11).
+//   Synced with marvis-re c894500 (2026-12-11).
 //   Purpose: For parsing scene2.bin (mission scene) files from
 //            Mafia: The City of Lost Heaven.
 //            The file is a tree of DNC nodes:

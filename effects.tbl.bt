@@ -51,8 +51,8 @@ struct EFF_EFFECT_PARAMS
 
 struct EFF_EFFECT_FLAGS
 {
-    uchar localDir;
-    uchar localPos;
+    uchar localDir <comment="turn the direction by the parent's matrix">;
+    uchar localPos <comment="turn the position and offset by it">;
 };
 
 struct EFF_PART_DIR

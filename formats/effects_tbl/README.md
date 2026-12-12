@@ -68,6 +68,9 @@ The specialised chunks also depend on the item:
 | 0x6D | — | `burst` | — |
 | 0x6E | `local_dir`, `local_pos` bytes | — | — |
 
+`local_dir` turns the emitter's direction by the parent frame's matrix;
+`local_pos` turns its position and offset the same way.
+
 ## Shipped table
 
 `effects.tbl` is 72391 bytes:

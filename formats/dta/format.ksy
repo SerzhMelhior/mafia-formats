@@ -19,7 +19,7 @@ doc: |
   the table and metadata, decompresses the blocks and extracts all 36594
   files from the 12 shipped archives with no size mismatches.
 
-  Layout (rw_data.dll, marvis-re a43eac0):
+  Layout (rw_data.dll, marvis-re c894500):
     magic[4], encrypted S_DTAHEADER { file_count, file_table_offset,
     file_table_size, checksum }, the file table of file_count 28-byte
     S_FILES_IN entries, then per file an S_FILEHEADER (32 bytes), its

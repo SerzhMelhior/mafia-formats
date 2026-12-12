@@ -85,7 +85,9 @@ types:
         type: vector3
 
   effect_flags:
-    doc: 0x6E for an effect (2 bytes).
+    doc: |
+      0x6E for an effect (2 bytes): local_dir turns the emitter's direction
+      by the parent frame's matrix; local_pos turns its position and offset.
     seq:
       - id: local_dir
         type: u1
