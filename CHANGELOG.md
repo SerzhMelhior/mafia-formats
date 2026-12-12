@@ -6,6 +6,26 @@ All notable changes to this knowledge base are documented here.
 
 ### Format closure
 
+- `circuits`: new format.  `tables\circuits.def` is a headerless array of
+  0x88-byte `S_circuit_def`: title, mission folder, racer count, a zero
+  dword and fast/slow reference times for eight car classes.  11 records,
+  1496 bytes.
+- `championship`: new format.  `tables\championship.def` is a headerless
+  array of 0xB8-byte `S_champ_def`: name text id, opponent count,
+  difficulty, class mask, bonus car, circuit count and four ten-element
+  arrays (circuits, laps, opponent cars, opponent names).  7 records,
+  1288 bytes.
+- `credits`: new format.  `tables\credits.def` is a headerless array of
+  0x8C-byte `G_CreditsStruct`: type letter, y (0 in the file), text id,
+  and two 64-byte text columns.  The original Unpacked file has 234
+  records in Windows-1250 (Czech names); the loose Russian table has 36
+  ASCII records.
+- `effects_tbl`: new format.  `tables\effects.tbl` is a recursive chunk
+  tree: `CT_EFFECT` 0x64, part 0x65, subpart 0x66, name/model/frame
+  0x67..0x69, params 0x6A (three layouts) and 0x6B..0x6E.  The shipped
+  table holds 93 effects, 169 parts and 261 subparts, tiled exactly.
+  `EFFECTS.TXT` is a text index of effects 0..91 (the table's last,
+  `fire menu`, is missing) and is not read by the game.
 - `gmf`: new format.  `tables\font<n><suffix>.gmf` is one fixed 4124-byte
   `G_Font`: `"GFnt"`, five floats (height, width, tex_height, spacing, top)
   and 256 16-byte glyphs (u, v, u1, width) addressing the 256x256

@@ -1,0 +1,24 @@
+id: mafia.pc.circuits
+name: "Racing circuits"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/circuits.def"
+spec: format.ksy
+bt: ../../circuits.bt
+samples:
+  - note: "1496 bytes, 11 records of 0x88"
+sources:
+  - "010: circuits.bt"
+  - "marvis-re:game/ui/racing.cpp (S_circuit_def, C_racing::LoadCircuits)"
+notes: |
+  Headerless array of 0x88-byte S_circuit_def records; the game computes
+  count = size / 0x88.  Each record: name[32], mission_name[32],
+  racer_count (7), unknown_44 (0), fast_times[8] and slow_times[8] in
+  milliseconds.  All 11 shipped records are 0x88 bytes.

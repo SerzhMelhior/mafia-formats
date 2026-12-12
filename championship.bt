@@ -1,0 +1,50 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: championship.bt
+//   Purpose: Mafia: The City of Lost Heaven racing championships
+//            (tables\championship.def)
+//   Synced with marvis-re: S_champ_def and C_racing::LoadChamps in
+//            game/ui/racing.cpp.
+//
+//   A headerless array of fixed 0xB8-byte records; the game computes
+//     count = size / sizeof(S_champ_def)
+//   and refuses the file when the size is not a multiple.
+//
+//   Record:
+//     uint nameText;           // the championship's name in the text database
+//     uint count;              // the opponents' count (7 in all records)
+//     uint difficulty;
+//     uint carClasses;         // allowed classes, one bit each
+//     uint bonusCar;           // the car the winner gets (0 or an index)
+//     uint circuitCount;
+//     uint circuits[10];       // circuit indices into circuits.def
+//     uint laps[10];           // laps for each used circuit
+//     uint opponentCars[10];   // the opponents' car indices
+//     uint opponentNames[10];  // text database indices of their names
+//
+//   The 7 shipped records use nameText 430..435 and 446, difficulty 0
+//   (the last 1), one class bit each (0x1..0x40), three circuits (the
+//   sixth only one) and seven opponents in the first seven slots.
+//------------------------------------------------
+
+struct CHAMP_DEF
+{
+    uint nameText          <comment="text database id">;
+    uint count             <comment="7 in every record">;
+    uint difficulty        <comment="0 except the last record's 1">;
+    uint carClasses        <comment="one bit per class">;
+    uint bonusCar          <comment="car index, 0 for none">;
+    uint circuitCount;
+    uint circuits[10]      <optimize=false, comment="circuits.def indices">;
+    uint laps[10]          <optimize=false, comment="laps for the used circuits">;
+    uint opponentCars[10]  <optimize=false, comment="car indices">;
+    uint opponentNames[10] <optimize=false, comment="text database ids">;
+};
+
+local int gRecordSize = 0xB8;
+local int gCount = (int)(FileSize() / gRecordSize);
+if (FileSize() % gRecordSize != 0)
+    Warning("championship: size %d is not a multiple of %d", FileSize(), gRecordSize);
+
+CHAMP_DEF championships[gCount] <optimize=false>;

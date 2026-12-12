@@ -22,6 +22,14 @@ formats:
     include: ["**/check.bin"]
   effects_bin:
     include: ["**/effects.bin"]
+  effects_tbl:
+    include: ["**/effects.tbl"]
+  circuits:
+    include: ["**/circuits.def"]
+  championship:
+    include: ["**/championship.def"]
+  credits:
+    include: ["**/credits.def"]
   textdb_xx_def:
     include: ["**/textdb_*.def"]
   mnu:

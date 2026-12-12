@@ -11,12 +11,16 @@ The canonical format specs live in `formats/` in the repository.
 | `mafia.pc.car_table` | `formats/car_table` | verified Kaitai |
 | `mafia.pc.carcyclopedia` | `formats/carcyclopedia` | verified Kaitai |
 | `mafia.pc.carindex` | `formats/carindex` | verified Kaitai |
+| `mafia.pc.championship` | `formats/championship` | verified Kaitai |
 | `mafia.pc.check_bin` | `formats/check_bin` | verified Kaitai |
 | `mafia.pc.chg` | `formats/chg` | verified Kaitai |
+| `mafia.pc.circuits` | `formats/circuits` | verified Kaitai |
 | `mafia.pc.clusters` | `formats/clusters` | verified Kaitai |
+| `mafia.pc.credits` | `formats/credits` | verified Kaitai |
 | `mafia.pc.dat` | `formats/dat` | verified Kaitai |
 | `mafia.pc.dta` | `formats/dta` | verified envelope + `tools/dta.js` |
 | `mafia.pc.effects_bin` | `formats/effects_bin` | verified Kaitai |
+| `mafia.pc.effects_tbl` | `formats/effects_tbl` | verified Kaitai |
 | `mafia.pc.gmf` | `formats/gmf` | verified Kaitai |
 | `mafia.pc.ijoy_dll` | `formats/ijoy_dll` | verified Kaitai PE32 |
 | `mafia.pc.klz` | `formats/klz` | verified Kaitai |

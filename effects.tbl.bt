@@ -1,0 +1,201 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: effects.tbl.bt
+//   Purpose: Mafia: The City of Lost Heaven effects table
+//            (tables\effects.tbl, "Effects.bin" in the game's messages)
+//   Synced with marvis-re: C_effects::Load and the effect/part/subpart
+//            Load methods in game/mission/C_effects.h.
+//
+//   The file is a sequence of chunks; a chunk is
+//     u16 type; u32 size;      // size includes this 6-byte header
+//     payload
+//   and chunks nest.  The types:
+//     0x64 CT_EFFECT         effect: name, model, params, flags, parts
+//     0x65 CT_EFFECT_PART    part: name, frame, vectors, params, subparts
+//     0x66 CT_EFFECT_SUBPART subpart: name, vectors, params
+//     0x67 CT_EFFECT_NAME    NUL-terminated string (name)
+//     0x68 CT_EFFECT_MODEL   the effect's .I3D file
+//     0x69 CT_EFFECT_FRAME   the part's frame in that model
+//     0x6A CT_EFFECT_PARAMS  parameters; the layout depends on the item
+//     0x6B, 0x6C, 0x6D, 0x6E specialised parameter chunks
+//
+//   A string's payload is the text plus its NUL terminator.  The params
+//   chunk is read by the item's own Load:
+//     effect  0x6A: offset, offset spread (vectors)
+//     part    0x6A: offset, offset spread, speed, speed spread, scale,
+//                   scale spread, transparency, transparency spread,
+//                   rate, rate fall, fall delay, repeats, restart delay,
+//                   blend, variant, flags
+//     subpart 0x6A: dir, dir spread, rot speed, duration, duration range,
+//                   scale, scale range, transparency, transparency range,
+//                   speed change, speed change range, flags
+//   The 0x6B/0x6C/0x6D/0x6E payloads also depend on the item.
+//
+//   The shipped table has 93 effects, 169 parts and 261 subparts, tiled
+//   exactly with no padding and no unknown type.
+//------------------------------------------------
+
+struct EFF_VEC3
+{
+    float x;
+    float y;
+    float z;
+};
+
+struct EFF_EFFECT_PARAMS
+{
+    EFF_VEC3 offset;
+    EFF_VEC3 offsetSpread;
+};
+
+struct EFF_EFFECT_FLAGS
+{
+    uchar localDir;
+    uchar localPos;
+};
+
+struct EFF_PART_DIR
+{
+    EFF_VEC3 dir;
+    EFF_VEC3 dirSpread;
+};
+
+struct EFF_PART_SCALE
+{
+    EFF_VEC3 scale;
+    EFF_VEC3 scaleSpread;
+};
+
+struct EFF_PART_BURST
+{
+    int burst;
+};
+
+struct EFF_PART_PARAMS
+{
+    EFF_VEC3 offset;
+    EFF_VEC3 offsetSpread;
+    float speed;
+    float speedSpread;
+    float scale;
+    float scaleSpread;
+    float transparency;
+    float transparencySpread;
+    float rate;
+    float rateFall;
+    float fallDelay;
+    float repeats;
+    float restartDelay;
+    int   blend;
+    float variant;
+    int   flags;
+};
+
+struct EFF_SUBPART_GRAVITY
+{
+    float gravity;
+};
+
+struct EFF_SUBPART_SCALE
+{
+    EFF_VEC3 scale;
+    EFF_VEC3 scaleRange;
+};
+
+struct EFF_SUBPART_PARAMS
+{
+    EFF_VEC3 dir;
+    EFF_VEC3 dirSpread;
+    EFF_VEC3 rotSpeed;
+    int   duration;
+    int   durationRange;
+    float scale;
+    float scaleRange;
+    float transparency;
+    float transparencyRange;
+    float speedChange;
+    float speedChangeRange;
+    int   flags;
+};
+
+// context: 0 = effect, 1 = part, 2 = subpart
+struct EFFECTS_CHUNK(int64 end, int context)
+{
+    local int64 start = FTell();
+    ushort type <format=hex>;
+    uint32 size <comment="includes this 6-byte header">;
+    local int64 bodyEnd = start + size;
+
+    if (size < 6 || bodyEnd > end)
+    {
+        Warning("effects.tbl: bad chunk 0x%X at 0x%X (size %u)", type, (uint)start, size);
+        FSeek(end);
+    }
+    else
+    {
+        if (type == 0x67 || type == 0x68 || type == 0x69)
+        {
+            local int n = (int)(bodyEnd - FTell());
+            if (n > 0)
+                char text[n] <comment="NUL-terminated">;
+        }
+        else if (type == 0x64)
+        {
+            while (FTell() < bodyEnd)
+                EFFECTS_CHUNK child(bodyEnd, 0);
+        }
+        else if (type == 0x65)
+        {
+            while (FTell() < bodyEnd)
+                EFFECTS_CHUNK child(bodyEnd, 1);
+        }
+        else if (type == 0x66)
+        {
+            while (FTell() < bodyEnd)
+                EFFECTS_CHUNK child(bodyEnd, 2);
+        }
+        else if (type == 0x6A)
+        {
+            if (context == 0)
+                EFF_EFFECT_PARAMS effectParams;
+            else if (context == 1)
+                EFF_PART_PARAMS partParams;
+            else if (context == 2)
+                EFF_SUBPART_PARAMS subpartParams;
+        }
+        else if (type == 0x6B)
+        {
+            if (context == 1)
+                EFF_PART_DIR partDir;
+            else if (context == 2)
+                EFF_SUBPART_GRAVITY gravity;
+        }
+        else if (type == 0x6C)
+        {
+            if (context == 1)
+                EFF_PART_SCALE partScale;
+            else if (context == 2)
+                EFF_SUBPART_SCALE subpartScale;
+        }
+        else if (type == 0x6D)
+        {
+            EFF_PART_BURST partBurst;
+        }
+        else if (type == 0x6E)
+        {
+            EFF_EFFECT_FLAGS effectFlags;
+        }
+
+        if (FTell() < bodyEnd)
+            FSkip(bodyEnd - FTell());
+        else if (FTell() > bodyEnd)
+        {
+            Warning("effects.tbl: chunk 0x%X overran by %d bytes", type, (int)(FTell() - bodyEnd));
+            FSeek(bodyEnd);
+        }
+    }
+};
+
+while (FTell() < FileSize())
+    EFFECTS_CHUNK top(FileSize(), -1);

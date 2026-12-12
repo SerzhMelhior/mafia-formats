@@ -7,7 +7,7 @@ MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia" \
   node tools/test_samples.js --all
 ```
 
-Result: **4579 files parsed, 0 failures.**
+Result: **4584 files parsed, 0 failures.**
 
 | Format | Files | OK |
 |---|---:|---:|
@@ -15,8 +15,12 @@ Result: **4579 files parsed, 0 failures.**
 | car_table | 103 | 103 |
 | carcyclopedia | 2 | 2 |
 | carindex | 2 | 2 |
+| championship | 1 | 1 |
 | check_bin | 107 | 107 |
+| circuits | 1 | 1 |
+| credits | 2 | 2 |
 | effects_bin | 114 | 114 |
+| effects_tbl | 1 | 1 |
 | gmf | 24 | 24 |
 | textdb | 4 | 4 |
 | mnu | 108 | 108 |

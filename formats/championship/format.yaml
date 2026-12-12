@@ -1,0 +1,26 @@
+id: mafia.pc.championship
+name: "Racing championships"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/championship.def"
+spec: format.ksy
+bt: ../../championship.bt
+samples:
+  - note: "1288 bytes, 7 records of 0xB8"
+sources:
+  - "010: championship.bt"
+  - "marvis-re:game/ui/racing.cpp (S_champ_def, C_racing::LoadChamps)"
+notes: |
+  Headerless array of 0xB8-byte S_champ_def records; the game computes
+  count = size / 0xB8.  A record has name_text, count, difficulty,
+  car_classes, bonus_car, circuit_count and four 10-element arrays:
+  circuits, laps, opponent_cars and opponent_names.  All 7 shipped
+  records have count 7, difficulty 0 (the last 1) and one class bit
+  0x1..0x40.

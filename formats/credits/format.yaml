@@ -1,0 +1,28 @@
+id: mafia.pc.credits
+name: "Credits"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/credits.def"
+  - "tables/credits.def"
+spec: format.ksy
+bt: ../../credits.bt
+samples:
+  - note: "Unpacked 32760 bytes (234 records) and the loose 5040-byte Russian table (36 records)"
+sources:
+  - "010: credits.bt"
+  - "marvis-re:game/ui/g_loadsave.cpp (G_CreditsStruct, ParseCredits, RenderOneCredit, ExecuteCredits)"
+notes: |
+  Headerless array of 0x8C-byte G_CreditsStruct records; the game computes
+  numOfCredits = size / 0x8C.  A record is type ('A'..'H'), y (0 in the
+  file, overwritten by ParseCredits), title (text database id), text[64]
+  and text2[64].  The type selects the layout: A heading, B role/actor,
+  C title and name under, D title and name beside, E two names, F title,
+  G name, H heading line.  The original Unpacked file has 234 records and
+  Windows-1250 Czech names; the loose table has 36 ASCII records.

@@ -65,6 +65,36 @@ samples:
     sha256: "498efad2d2924c5942a4f2413c7a654fdfd3bad6ba3face6b2ffb90a081c2430"
     note: "_cyr layout, 183 glyphs"
 
+  - format: mafia.pc.circuits
+    path: "Unpacked/tables/circuits.def"
+    size: 1496
+    sha256: "9a1b5cfcbc9be33c5c5bb0139e18455571ed42644546c659830b04d2a8d4a859"
+    note: "11 circuits of 0x88"
+
+  - format: mafia.pc.championship
+    path: "Unpacked/tables/championship.def"
+    size: 1288
+    sha256: "edef2a247631e659c99d512f603c1bc41d8d70cbd1e78a59d58cb0c96106e701"
+    note: "7 championships of 0xB8"
+
+  - format: mafia.pc.credits
+    path: "Unpacked/tables/credits.def"
+    size: 32760
+    sha256: "1de9545edb158be896dadc2756ec5f9f4fc80f27ee761b08fbdb76c8f06c29f"
+    note: "234-record original credits, Windows-1250"
+
+  - format: mafia.pc.effects_tbl
+    path: "Unpacked/tables/effects.tbl"
+    size: 72391
+    sha256: "8174cca99c2e5aca3da5dd660e7f4a33bb1bc628387c948416c2c24880ceef6d"
+    note: "93 effects, 169 parts, 261 subparts"
+
+  - format: mafia.pc.effects_tbl
+    path: "Unpacked/tables/EFFECTS.TXT"
+    size: 1759
+    sha256: "afffbdad494d50ff227bd47e39fa5381243aef6cde5dd590d634a0c2f252d997"
+    note: "companion text index of effects 0..91"
+
   - format: mafia.pc.scene2
     path: "MISSIONS/01.01-Pribytie/scene2.bin"
     size: 3005496

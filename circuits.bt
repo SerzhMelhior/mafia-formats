@@ -1,0 +1,41 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: circuits.bt
+//   Purpose: Mafia: The City of Lost Heaven racing circuits
+//            (tables\circuits.def)
+//   Synced with marvis-re: S_circuit_def and C_racing::LoadCircuits in
+//            game/ui/racing.cpp.
+//
+//   A headerless array of fixed 0x88-byte records; the game computes
+//     count = size / sizeof(S_circuit_def)
+//   and refuses the file when the size is not a multiple.
+//
+//   Record:
+//     char name[0x20];         // the circuit's title ("Central Island")
+//     char missionName[0x20];  // the mission folder ("trat01")
+//     int  racerCount;         // 7 in every shipped record
+//     uint unknown44;          // 0; nothing reads it
+//     uint fastTimes[8];       // reference times in ms, one per car class
+//     uint slowTimes[8];       // the longer reference times
+//
+//   The 11 shipped records are all 0x88 bytes; the last slow time of
+//   "Down Town" is 27658000 (a data outlier).
+//------------------------------------------------
+
+struct CIRCUIT_DEF
+{
+    char name[0x20]         <comment="\"Central Island\"">;
+    char missionName[0x20]  <comment="\"trat01\"">;
+    int  racerCount         <comment="7 in every record">;
+    uint unknown44          <comment="0">;
+    uint fastTimes[8]       <optimize=false, comment="milliseconds per car class">;
+    uint slowTimes[8]       <optimize=false, comment="milliseconds per car class">;
+};
+
+local int gRecordSize = 0x88;
+local int gCount = (int)(FileSize() / gRecordSize);
+if (FileSize() % gRecordSize != 0)
+    Warning("circuits: size %d is not a multiple of %d", FileSize(), gRecordSize);
+
+CIRCUIT_DEF circuits[gCount] <optimize=false>;

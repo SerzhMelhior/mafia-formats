@@ -1,0 +1,28 @@
+id: mafia.pc.effects_tbl
+name: "Effects table"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/effects.tbl"
+spec: format.ksy
+bt: ../../effects.tbl.bt
+samples:
+  - note: "72391 bytes, 93 effects, 169 parts, 261 subparts, all chunks tiled"
+sources:
+  - "010: effects.tbl.bt"
+  - "marvis-re:game/mission/C_effects.h (C_effect, C_effect_part, C_effect_subpart)"
+  - "marvis-re:game/mission/C_effects.cpp (C_effects::Load)"
+notes: |
+  A tree of chunks (u16 type, u32 size including the header): CT_EFFECT
+  0x64, part 0x65, subpart 0x66, name 0x67, model 0x68, frame 0x69,
+  params 0x6A and specialised 0x6B..0x6E chunks.  Strings are
+  NUL-terminated payloads; 0x6A has a different layout for an effect, a
+  part and a subpart.  The shipped table has 93/169/261 items and no
+  unknown type or padding.  The companion EFFECTS.TXT is a text index of
+  the first 92 effect names; the game reads only effects.tbl.

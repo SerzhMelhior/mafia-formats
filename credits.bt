@@ -1,0 +1,41 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: credits.bt
+//   Purpose: Mafia: The City of Lost Heaven credits
+//            (tables\credits.def)
+//   Synced with marvis-re: G_CreditsStruct, ParseCredits and
+//            RenderOneCredit in game/ui/g_loadsave.cpp.
+//
+//   A headerless array of fixed 0x8C-byte G_CreditsStruct records; the
+//   game computes
+//     numOfCredits = size / sizeof(G_CreditsStruct)
+//   and reads them all.
+//
+//   Record:
+//     uint type;          // CREDIT_*: 'A'..'H' in the low byte
+//     float y;            // in the file 0; ParseCredits overwrites it
+//     uint title;         // text database id (a pointer in memory)
+//     char text[0x40];    // the line's own text
+//     char text2[0x40];   // the second column
+//
+//   The shipped Unpacked file has 234 records (32760 bytes); the loose
+//   Russian table has 36 records (5040 bytes).  text/text2 of the
+//   original are Windows-1250 (Czech names); all y values are 0.
+//------------------------------------------------
+
+struct CREDITS_STRUCT
+{
+    uint  type        <comment="'A'..'H' in the low byte">;
+    float y           <comment="0 in the file; ParseCredits sets it">;
+    uint  title       <comment="text database id">;
+    char  text[0x40]  <comment="first column">;
+    char  text2[0x40] <comment="second column">;
+};
+
+local int gRecordSize = 0x8C;
+local int gCount = (int)(FileSize() / gRecordSize);
+if (FileSize() % gRecordSize != 0)
+    Warning("credits: size %d is not a multiple of %d", FileSize(), gRecordSize);
+
+CREDITS_STRUCT credits[gCount] <optimize=false>;
