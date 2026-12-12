@@ -17,6 +17,7 @@ The canonical format specs live in `formats/` in the repository.
 | `mafia.pc.dat` | `formats/dat` | verified Kaitai |
 | `mafia.pc.dta` | `formats/dta` | verified envelope + `tools/dta.js` |
 | `mafia.pc.effects_bin` | `formats/effects_bin` | verified Kaitai |
+| `mafia.pc.gmf` | `formats/gmf` | verified Kaitai |
 | `mafia.pc.ijoy_dll` | `formats/ijoy_dll` | verified Kaitai PE32 |
 | `mafia.pc.klz` | `formats/klz` | verified Kaitai |
 | `mafia.pc.ls3d` | `formats/ls3d` | verified shared definitions |

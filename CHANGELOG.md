@@ -6,6 +6,14 @@ All notable changes to this knowledge base are documented here.
 
 ### Format closure
 
+- `gmf`: new format.  `tables\font<n><suffix>.gmf` is one fixed 4124-byte
+  `G_Font`: `"GFnt"`, five floats (height, width, tex_height, spacing, top)
+  and 256 16-byte glyphs (u, v, u1, width) addressing the 256x256
+  `font<n><suffix>.tga` atlas.  Language files choose the suffix (`_lat` for
+  en/cz/de, `_cyr` for ru); the base files are the older ASCII/CP1252 layout
+  and no shipped language selects them.  All 12 shipped files (99/100/114/183
+  used glyphs, `font0_lat` == `font3_lat`) and the loose Russian variants
+  parse.  Verified: 24/24 files in the sample tree.
 - `carindex`: new format.  `tables\carindex.def` is a headerless array of
   `S_car_index`; the Kaitai spec and `carindex.bt` decode both shipped
   layouts, 0xA4 bytes in `aa.dta` (no `segment_id`) and 0xA8 bytes in

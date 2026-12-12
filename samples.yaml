@@ -26,6 +26,8 @@ formats:
     include: ["**/textdb_*.def"]
   mnu:
     include: ["**/*.mnu"]
+  gmf:
+    include: ["**/*.gmf"]
   menu_def:
     include: ["**/menu.def"]
   road_bin:

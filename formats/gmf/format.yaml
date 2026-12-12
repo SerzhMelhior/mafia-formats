@@ -1,0 +1,31 @@
+id: mafia.pc.gmf
+name: "HUD font metrics"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "tables/font*.gmf"
+  - "Unpacked/tables/font*.gmf"
+spec: format.ksy
+bt: ../../gmf.bt
+samples:
+  - note: "all 12 shipped files are 4124 bytes: font0..3, each with base, _lat and _cyr"
+sources:
+  - "010: gmf.bt"
+  - "marvis-re:game/ui/g_indicators.h (G_Font, G_FontChar)"
+  - "marvis-re:game/ui/g_indicators.cpp (LoadFont, TextSize, OutText)"
+  - "marvis-re:game/ui/g_indicators.h (S_language)"
+notes: |
+  One fixed G_Font record, 0x101C = 4124 bytes: "GFnt", a zero dword,
+  height/width/tex_height/spacing/top floats, then 256 G_FontChar entries
+  (u, v, u1, width).  The glyphs address the 256x256 font<n><suffix>.tga
+  atlas.  Language files choose the suffix: en/cz/de -> _lat, ru -> _cyr;
+  an empty or missing language uses the base font<n>.gmf.  The base files
+  are the older ASCII/CP1252-indexed set (codes 33..237); _lat and _cyr
+  are compact 1..114 and 1..183 sets.  All 12 shipped files use magic
+  "GFnt", unknown 0, height 1 and top 0.

@@ -47,6 +47,24 @@ samples:
     sha256: "e9ad5f72a27c8a3641dc10765e8b53c2b4dbc140ff8083ec12ea919e2bfcce26"
     note: "0xA8 layout, the a8.dta copy (with segment_id)"
 
+  - format: mafia.pc.gmf
+    path: "Unpacked/tables/font0.gmf"
+    size: 4124
+    sha256: "80496cb4c3d2a3f316921230746b4207df8075745d9df7fbc836c0a7bcc48458"
+    note: "base layout, ASCII/CP1252 glyph codes 33..237"
+
+  - format: mafia.pc.gmf
+    path: "Unpacked/tables/font0_lat.gmf"
+    size: 4124
+    sha256: "bc84adb98b31400cafb9b2b7eb430dbbd83bc862e4f1f531c96b64711e028613"
+    note: "_lat layout, 114 glyphs"
+
+  - format: mafia.pc.gmf
+    path: "Unpacked/tables/font0_cyr.gmf"
+    size: 4124
+    sha256: "498efad2d2924c5942a4f2413c7a654fdfd3bad6ba3face6b2ffb90a081c2430"
+    note: "_cyr layout, 183 glyphs"
+
   - format: mafia.pc.scene2
     path: "MISSIONS/01.01-Pribytie/scene2.bin"
     size: 3005496

@@ -1,0 +1,64 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: gmf.bt
+//   Purpose: Mafia: The City of Lost Heaven HUD font metrics
+//            (tables\font<n><suffix>.gmf)
+//   Synced with marvis-re: G_Font and G_FontChar in game/ui/g_indicators.h,
+//            and G_IndicatorsClass::LoadFont / TextSize / OutText in
+//            game/ui/g_indicators.cpp.
+//
+//   The file is one fixed G_Font record, 0x101C = 4124 bytes:
+//     char  magic[4];       // "GFnt"
+//     uint  unknown_4;      // 0 in every shipped file
+//     float height;         // 0x8, character height relative to the text size
+//     float width;          // 0xc, width scale relative to height
+//     float tex_height;     // 0x10, the glyph's height in the atlas texture
+//     float spacing;        // 0x14, how much each glyph overlaps the next
+//     float top;            // 0x18, shift of the text's top
+//     G_FontChar chars[0x100]; // 0x1c, 256 * 16 bytes
+//
+//   G_FontChar (16 bytes): u, v (top-left), u1 (right), width.  The quad
+//   is (u, v) .. (u1, v + tex_height); the glyph's height is always
+//   tex_height.  width is relative to height * width; a width below .001
+//   means "no glyph" and the text engine advances .3 of the size.
+//   u/v/u1 are normalised to the 256x256 font<n><suffix>.tga atlas.
+//
+//   The language files (lang_xx.def) choose the suffix and map each text
+//   byte to one of the 256 slots through chars[0x100]:
+//     lang_en.def, lang_cz.def, lang_de.def -> "_lat"
+//     lang_ru.def                          -> "_cyr"
+//   A language with an empty font_suffix (or a missing lang_xx.def) uses
+//   the base font<n>.gmf.  In the shipped Steam data the base files are
+//   an older ASCII/CP1252-indexed set (glyph codes 33..237) and no
+//   shipped lang_*.def selects them; _lat and _cyr are compact 1-based
+//   sets (1..114 and 1..183).
+//
+//   The Czech credits table (tables\lang_cz.def) always uses "_lat", so
+//   the credits use font<n>_lat.gmf even in a Russian game.
+//------------------------------------------------
+
+struct G_FONT_CHAR
+{
+    float u       <comment="left, 0..1">;
+    float v       <comment="top, 0..1">;
+    float u1      <comment="right, 0..1">;
+    float width   <comment="relative; < .001 = no glyph">;
+};
+
+struct G_FONT
+{
+    char  magic[4]       <comment="\"GFnt\"">;
+    uint  unknown4       <comment="0">;
+    float height         <comment="1.0">;
+    float width          <comment="1.0 (0.9 in font1_cyr, font2_cyr)">;
+    float texHeight      <comment="glyph row height in the atlas">;
+    float spacing        <comment="overlap subtracted per character">;
+    float top            <comment="0 in every shipped file">;
+    G_FONT_CHAR chars[0x100] <optimize=false>;
+};
+
+if (FileSize() != 0x101C)
+    Warning("gmf: expected 4124 bytes, found %d", FileSize());
+
+G_FONT font;

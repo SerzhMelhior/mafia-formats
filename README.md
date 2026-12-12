@@ -89,7 +89,7 @@ behavior:
 - PE / resources / patches: documented in `game_exe.bt`;
 - class inventory and vtables: `game_exe.bt` plus 51 cards in `binary/game_exe/classes`;
 - script command table and handler profiles: documented in `game_exe.bt`;
-- file formats: all 26 formats have registry cards; 25 have Kaitai specs;
+- file formats: all 27 formats have registry cards; 26 have Kaitai specs;
 - CI: active; it validates schemas, compiles all Kaitai specs, generates a demo
   template, builds the SQLite index and builds the MkDocs site.
 
@@ -106,7 +106,7 @@ sources:
   `Game.exe`; the cards and templates are synced to commit `a43eac0`.
 - **Legacy 010 Editor templates** — `4ds.bt`, `5ds.bt`, `6ds.bt`, `cache.bin.bt`,
   `car_table.bt`, `carcyclopedia.bt`, `carindex.bt`, `check.bin.bt`, `chg.bt`, `clusters.bt`, `dat.bt`, `dta.bt`,
-  `effects.bin.bt`, `game_exe.bt`, `ijoy_dll.bt`, `klz.bt`, `ls3d.bt`,
+  `effects.bin.bt`, `game_exe.bt`, `gmf.bt`, `ijoy_dll.bt`, `klz.bt`, `ls3d.bt`,
   `ls3df_dll.bt`, `menu.def.bt`, `mnu.bt`, `pe32.bt`, `rep.bt`, `road.bin.bt`,
   `rw_data_dll.bt`, `scene2.bt`, `setup_exe.bt` and `textdb_xx.def.bt`;
   originally written by hdmaster, RoadTrain, pudingus, rea and other
