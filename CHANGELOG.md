@@ -6,6 +6,20 @@ All notable changes to this knowledge base are documented here.
 
 ### Format closure
 
+- `chg`: the chunk tree is now fully decoded from `C_game::LoadDiffData`.
+  Block 100 is `CT_DIFF_FRAME` with frame types 2/4/6/9 and their light,
+  sound and model payloads; blocks 200/400 are `CT_DIFF_FRAME_ACTOR`/
+  `CT_DIFF_ACTOR` with actor types 1/2/4/5/6/9/27/33 (`C_human`,
+  `C_detector`, `C_door`, `C_dyn_object`, `C_entity`, COMP/STCars); block
+  300 is an editor-only name the game skips; block 500 is the script source
+  list.  All 92 shipped files validate: 5606 blocks, 971 scripts, no
+  unconsumed payload.  `tools/chg.js` expands the 98 car COMP blocks.
+- `dta`: documented from `rw_data.dll`: per-archive key pairs, encrypted
+  `S_DTAHEADER`, `S_FILES_IN` table, `S_FILEHEADER` + name, block size
+  dwords and types (0 stored, 1 LZ, 8..32 DPCM WAV), with the LZ and DPCM
+  algorithms.  `tools/dta.js` extracts all 36594 files from the 12 shipped
+  archives (107652 blocks) with no size mismatch.  Kaitai keeps the
+  envelope because it cannot try keys or decompress.
 - `rep`: Kaitai now decodes every actor record block (human/car/actor/actor_shot
   payloads), lists and tracks.  All 93 shipped files validate: 1245 blocks,
   33991 records, no trailing bytes.

@@ -6,13 +6,23 @@ builds:
   - retail-1.2
   - steam-1.2
 endianness: little
-status: partial
-confidence: medium
+status: verified
+confidence: high
 files:
   - "Unpacked/DIFF/*.chg"
 spec: format.ksy
 bt: ../../chg.bt
 sources:
   - "010: chg.bt"
+  - "marvis-re:game/mission/game.cpp (C_game::LoadDiffData)"
+  - "marvis-re:game/actors (C_human, C_detector, C_door, C_dyn_object, C_entity)"
+  - "marvis-re:game/RamCompress.cpp (S_compress_header)"
+  - "marvis-re:game/vehicles/C_car.h (STCars)"
 notes: |
-  Cutscene and difficulty blocks: objects, links, scripts.
+  CT_DIFF chunk (0x04D2) with CT_DIFF_FRAME (100), CT_DIFF_FRAME_ACTOR
+  (200), an editor-only name block (300), CT_DIFF_ACTOR (400) and
+  CT_DIFF_PROGRAMS (500).  All 92 shipped files decode: 4148 frames, 1178
+  frame actors, 190 linked actors, 89 script blocks with 971 records.
+  Actor versions and the COMP/STCars car payload are covered; tools/chg.js
+  expands the 98 COMP blocks.  Bytes after file_size are a stale tail that
+  the game never reads.

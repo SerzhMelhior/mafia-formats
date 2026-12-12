@@ -6,13 +6,22 @@ builds:
   - retail-1.2
   - steam-1.2
 endianness: little
-status: partial
-confidence: medium
+status: verified
+confidence: high
 files:
   - "*.dta"
 spec: format.ksy
 bt: ../../dta.bt
 sources:
   - "010: dta.bt"
+  - "marvis-re:rw_data/rw_data.cpp (C_rw_data_inter, DeCrypt, Decompression, WavDecompression)"
+  - "kamalook.de DTA format description"
+  - "progamercity.net Mafia DTA files format tutorial"
 notes: |
-  Encrypted archive with a file table and metadata.
+  ISD0 archives: encrypted S_DTAHEADER, 28-byte S_FILES_IN table and a
+  32-byte S_FILEHEADER plus name per file, then blocks with a size dword.
+  Block types 0 stored, 1 LZ and 8/12/16/20/24/28/32 DPCM WAV.  Twelve
+  shipped archives, 36594 files, 107652 blocks; tools/dta.js finds the
+  per-archive key, decrypts and decompresses every file with no size
+  mismatch.  Kaitai exposes the magic, the encrypted header dwords and the
+  body because it cannot try keys or run the decoders.

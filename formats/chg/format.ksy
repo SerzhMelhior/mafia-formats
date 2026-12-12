@@ -1,15 +1,23 @@
 meta:
   id: mafia_chg
-  title: Mafia cutscene/difficulty
+  title: Mafia cutscene/difficulty diff chunks
   application: "Mafia: The City of Lost Heaven"
   endian: le
   file-extension: chg
   license: CC-BY-4.0
   ks-version: "0.10"
 doc: |
-  Cutscene/difficulty file: u16 fileSign, u32 fileSize, then blocks.
-  Block size includes the 6-byte header.  Known blocks are decoded;
-  unknown payloads are kept raw.
+  A cutscene/difficulty diff file (Unpacked/DIFF/*.chg), read by
+  C_game::LoadDiffData.  The whole file is one CT_DIFF chunk:
+  u16 file_sign = 0x04D2 (1234), u32 file_size, then sub-chunks whose
+  size includes their own 6-byte header:
+    100 CT_DIFF_FRAME        a scene frame
+    200 CT_DIFF_FRAME_ACTOR  an actor created on the preceding frame
+    300                      editor-only name chunk; the game skips it
+    400 CT_DIFF_ACTOR        an actor added to an existing frame by name
+    500 CT_DIFF_PROGRAMS     script source records
+  Bytes after file_size are not read by the game (a stale tail of an
+  earlier save in 14 of the 92 shipped files).
 
 seq:
   - id: file_sign
@@ -25,6 +33,9 @@ seq:
 
 types:
   chg_string:
+    doc: |
+      C_chunk's string: a signed/unsigned 32-bit length, then exactly
+      that many bytes (no terminator).
     seq:
       - id: length
         type: u4
@@ -53,11 +64,14 @@ types:
       - id: z
         type: f4
 
-  object_head:
+  frame_head:
+    doc: |
+      LoadDiffData reads the frame type first, then this head, in the
+      order position, scale, rotation, name, parent name.
     seq:
       - id: position
         type: vector3
-      - id: size
+      - id: scale
         type: vector3
       - id: rotation
         type: quat_wxyz
@@ -66,43 +80,38 @@ types:
       - id: parent_name
         type: chg_string
 
-  sound:
-    seq:
-      - id: block_sign
-        type: u1
-      - id: unknown
-        type: u4
-      - id: floats
-        type: f4
-        repeat: expr
-        repeat-expr: 8
-      - id: sign2
-        type: u1
-      - id: float9
-        type: f4
-
   light_sector:
+    doc: |
+      Each sector name is stored as length + length bytes followed by
+      one terminator byte (the loader reads length + 1 bytes).
     seq:
       - id: name
         type: chg_string
-      - id: zero
+      - id: terminator
         type: u1
 
   light:
+    doc: |
+      The FRAME_LIGHT payload: type, diffuse colour and power, switch,
+      range, cone, mode, then the sectors the light affects.
     seq:
-      - id: light_block_sign
+      - id: light_type
         type: u4
-      - id: floats1
+      - id: diffuse
+        type: vector3
+      - id: diffuse_power
         type: f4
-        repeat: expr
-        repeat-expr: 4
-      - id: unknown
+      - id: on
         type: u1
-      - id: floats2
+      - id: range_min
         type: f4
-        repeat: expr
-        repeat-expr: 4
-      - id: unknown1
+      - id: range_max
+        type: f4
+      - id: cone_in
+        type: f4
+      - id: cone_out
+        type: f4
+      - id: mode
         type: u4
       - id: sector_count
         type: u4
@@ -111,96 +120,210 @@ types:
         repeat: expr
         repeat-expr: sector_count
 
-  actor2:
+  sound:
+    doc: |
+      The FRAME_SOUND payload after its file name: sound type, switch,
+      four range floats, two cone floats, volume, out volume, loop and
+      frequency.
     seq:
-      - id: flag
+      - id: sound_type
+        type: u4
+      - id: on
         type: u1
-      - id: b
-        type: u4
-      - id: c
-        type: u4
-      - id: props
+      - id: range_in
         type: f4
-        repeat: expr
-        repeat-expr: 16
-
-
-  actor2_anom:
-    seq:
-      - id: flag
-        type: u1
-      - id: b
-        type: u4
-      - id: props
+      - id: range_out
         type: f4
-        repeat: expr
-        repeat-expr: 16
+      - id: range_min
+        type: f4
+      - id: range_max
+        type: f4
+      - id: cone_in
+        type: f4
+      - id: cone_out
+        type: f4
+      - id: volume
+        type: f4
+      - id: out_volume
+        type: f4
+      - id: loop
+        type: u1
+      - id: frequency
+        type: f4
 
-  actor5:
+  model_payload:
     seq:
-      - id: one_a
-        type: u1
-      - id: one_b
-        type: u4
-      - id: one_c
-        type: u4
-      - id: zero
-        type: u1
-      - id: text
+      - id: file_name
         type: chg_string
 
-  actor9:
+  sound_payload:
     seq:
-      - id: a
-        type: u4
-      - id: unknown
-        type: f4
-        repeat: expr
-        repeat-expr: 4
-      - id: end
-        type: u4
+      - id: file_name
+        type: chg_string
+      - id: sound
+        type: sound
 
-  actor27:
+  diff_frame:
+    doc: |
+      CT_DIFF_FRAME.  frame_type is I3D_FRAME_TYPE: 2 FRAME_LIGHT,
+      4 FRAME_SOUND, 6 FRAME_DUMMY (head only) and 9 FRAME_MODEL.
     seq:
-      - id: a
-        type: u1
-      - id: b
+      - id: frame_type
         type: u4
-      - id: c
+      - id: head
+        type: frame_head
+      - id: payload
+        type:
+          switch-on: frame_type
+          cases:
+            2: light
+            4: sound_payload
+            9: model_payload
+            _: empty
+
+  human_v6:
+    seq:
+      - id: human_type
         type: u4
-      - id: props
+      - id: voice_type
+        type: u4
+      - id: max_properties
         type: f4
         repeat: expr
         repeat-expr: 16
-      - id: flag_a
-        type: u1
-      - id: flag_b
-        type: u1
-      - id: z0
-        type: u4
-      - id: z1
-        type: u4
 
-  actor27_anom:
+  human_v5:
     seq:
-      - id: a
-        type: u1
-      - id: b
+      - id: human_type
         type: u4
-      - id: c
-        type: u4
-      - id: props
+      - id: max_properties
         type: f4
         repeat: expr
         repeat-expr: 16
-      - id: flag_a
+
+  actor_2:
+    doc: |
+      C_human::LoadData.  Version 6 is the current layout (human_type,
+      voice_type, 16 properties); version 5 has no voice_type.  Older
+      versions do not occur in shipped files and stay raw.
+    seq:
+      - id: version
         type: u1
-      - id: flag_b
-        type: u1
-      - id: z0
+      - id: body
+        type:
+          switch-on: version
+          cases:
+            6: human_v6
+            5: human_v5
+            _: raw
+
+  dyn_object:
+    doc: |
+      C_dyn_object::LoadData: version 17, then density, friction,
+      side friction, restitution, the is_cylinder byte and 3 padding
+      bytes (the bytes from density up to radius).
+    seq:
+      - id: version
         type: u4
+      - id: density
+        type: f4
+      - id: friction
+        type: f4
+      - id: side_friction
+        type: f4
+      - id: restitution
+        type: f4
+      - id: is_cylinder
+        type: u1
+      - id: padding
+        size: 3
+
+  source_code:
+    doc: |
+      C_program::LoadSourceCode: a version byte, then the name and the
+      source, each a length and its bytes.
+    seq:
+      - id: version
+        type: u1
+      - id: name
+        type: chg_string
+      - id: source
+        type: chg_string
+
+  detector:
+    doc: |
+      C_detector::LoadData: a version byte (unchecked), human_types,
+      then the script source.
+    seq:
+      - id: version
+        type: u1
+      - id: human_types
+        type: u4
+      - id: source
+        type: source_code
+
+  entity:
+    doc: |
+      C_entity::LoadData: the human data, then an entity version byte
+      and the script source.  In shipped files the name and source are
+      empty, but the layout keeps them.
+    seq:
+      - id: human
+        type: actor_2
+      - id: version
+        type: u1
+      - id: source
+        type: source_code
+
+  door:
+    doc: |
+      C_door::LoadData, DOOR_DATA_VERSION = 8.  Version 7 has passive,
+      open_away and reverse; 6 has open_away and reverse; 5 has reverse
+      only.  in_omni_sector exists from version 8.
+    seq:
+      - id: version
+        type: u4
+      - id: passive
+        type: u1
+        if: version >= 7
+      - id: open_away
+        type: u1
+        if: version >= 6
+      - id: reverse
+        type: u1
+        if: version >= 5
+      - id: max_angle
+        type: f4
+      - id: open
+        type: u1
+      - id: locked
+        type: u1
+      - id: open_speed
+        type: f4
+      - id: close_speed
+        type: f4
+      - id: open_sound
+        type: str
+        size: 16
+        encoding: ASCII
+      - id: close_sound
+        type: str
+        size: 16
+        encoding: ASCII
+      - id: lock_sound
+        type: str
+        size: 16
+        encoding: ASCII
+      - id: in_omni_sector
+        type: u1
+        if: version >= 8
 
   comp:
+    doc: |
+      S_compress_header from game/RamCompress.cpp (the format
+      C_car::SaveData uses).  Kaitai exposes the packed bytes; tools/chg.js
+      ramDecompress expands all 98 shipped car blocks to 0x111D/0x1121
+      bytes of STCars.
     seq:
       - id: magic
         type: u4
@@ -232,129 +355,77 @@ types:
       - id: data
         size-eos: true
 
-  block_100:
+  diff_frame_actor:
+    doc: |
+      CT_DIFF_FRAME_ACTOR: an actor type, then its data.  Type 1
+      (ACTOR_ACTOR) and 33 (ACTOR_ACTOR_SHOT) carry no data; 2 is the
+      player/human, 4 a car, 5 a detector, 6 a door, 9 a dynamic object,
+      27 an entity.
     seq:
-      - id: object_type
+      - id: actor_type
         type: u4
-      - id: payload
+      - id: actor
         type:
-          switch-on: object_type
+          switch-on: actor_type
           cases:
-            9: object_model
-            4: object_sound
-            6: object_particles
-            2: object_light
+            1: empty
+            2: actor_2
+            4: car
+            5: detector
+            6: door
+            9: dyn_object
+            27: entity
+            33: empty
             _: raw
 
-  object_model:
-    seq:
-      - id: head
-        type: object_head
-      - id: file_name
-        type: chg_string
-
-  object_sound:
-    seq:
-      - id: head
-        type: object_head
-      - id: file_name
-        type: chg_string
-      - id: sound
-        type: sound
-
-  object_particles:
-    seq:
-      - id: head
-        type: object_head
-
-  object_light:
-    seq:
-      - id: head
-        type: object_head
-      - id: light
-        type: light
-
-  block_200:
-    seq:
-      - id: object_type
-        type: u4
-    instances:
-      payload_1:
-        if: object_type == 1
-        type: empty
-      payload_2:
-        if: object_type == 2 and _parent.size == 83
-        type: actor2
-      payload_2_anom:
-        if: object_type == 2 and _parent.size == 79
-        type: actor2_anom
-      payload_5:
-        if: object_type == 5
-        type: actor5
-      payload_9:
-        if: object_type == 9
-        type: actor9
-      payload_27:
-        if: object_type == 27 and _parent.size == 93
-        type: actor27
-      payload_27_anom:
-        if: object_type == 27 and _parent.size == 89
-        type: actor27_anom
-      payload_4:
-        if: object_type == 4
-        type: car
-      payload_33:
-        if: object_type == 33
-        type: empty
-
-  block_400:
+  diff_actor:
+    doc: |
+      CT_DIFF_ACTOR: the name of an existing frame, then the actor type
+      and its data (the same payloads as CT_DIFF_FRAME_ACTOR).
     seq:
       - id: link_name
         type: chg_string
       - id: link_type
         type: u4
-    instances:
-      payload_1:
-        if: link_type == 1
-        type: empty
-      payload_2:
-        if: link_type == 2 and _parent.size == 83
-        type: actor2
-      payload_2_anom:
-        if: link_type == 2 and _parent.size == 79
-        type: actor2_anom
-      payload_5:
-        if: link_type == 5
-        type: actor5
-      payload_9:
-        if: link_type == 9
-        type: actor9
-      payload_27:
-        if: link_type == 27 and _parent.size == 93
-        type: actor27
-      payload_27_anom:
-        if: link_type == 27 and _parent.size == 89
-        type: actor27_anom
-      payload_4:
-        if: link_type == 4
-        type: car
-      payload_33:
-        if: link_type == 33
-        type: empty
+      - id: actor
+        type:
+          switch-on: link_type
+          cases:
+            1: empty
+            2: actor_2
+            4: car
+            5: detector
+            6: door
+            9: dyn_object
+            27: entity
+            33: empty
+            _: raw
+
   script:
     seq:
-      - id: sign
+      - id: version
         type: u1
       - id: header
         type: chg_string
       - id: body
         type: chg_string
 
-  block_500:
+  diff_programs:
+    doc: |
+      CT_DIFF_PROGRAMS: C_program::LoadSourceCode records until the end
+      of the chunk (971 scripts in the 89 shipped files).
     seq:
       - id: scripts
         type: script
         repeat: eos
+
+  name_block:
+    doc: |
+      Block 300 is not read by LoadDiffData; the only shipped file
+      (dif10e1.chg) stores the name "Box211".  Kept for completeness.
+    seq:
+      - id: name
+        type: chg_string
 
   block:
     seq:
@@ -366,15 +437,10 @@ types:
         type:
           switch-on: sign
           cases:
-            100: block_100
-            200: block_200
+            100: diff_frame
+            200: diff_frame_actor
             300: name_block
-            400: block_400
-            500: block_500
+            400: diff_actor
+            500: diff_programs
             _: raw
         size: size - 6
-
-  name_block:
-    seq:
-      - id: name
-        type: chg_string

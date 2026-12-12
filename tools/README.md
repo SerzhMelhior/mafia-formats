@@ -38,6 +38,29 @@ node tools/mafia.js validate <format> <file>
 
 `mafia-formats` is also declared as an npm bin.
 
+## chg.js
+
+Reads a cutscene/difficulty `.chg`, lists its chunks and expands the
+COMP/STCars payloads of car actors (Kaitai keeps those packed).
+
+```bash
+node tools/chg.js list  dif01a.chg
+node tools/chg.js check dif01a.chg
+node tools/chg.js cars  dif01a.chg out/
+```
+
+## dta.js
+
+Implements the DTA reader: finds the per-archive key, decrypts the header,
+file table and metadata, decompresses stored/LZ/DPCM WAV blocks and extracts
+files.  `dta_wav_table.json` is the 7 x 128 step table from `rw_data.cpp`.
+
+```bash
+node tools/dta.js list  A0.dta
+node tools/dta.js check A0.dta
+node tools/dta.js extract A0.dta out/
+```
+
 ## compile_kaitai.js
 
 Compiles every `formats/**/format.ksy` with the reference Kaitai compiler.

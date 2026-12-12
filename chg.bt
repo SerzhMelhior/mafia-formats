@@ -13,31 +13,35 @@
 //     u32 fileSize;          // end of the block section (an appendix may follow)
 //     blocks until fileSize:
 //       u16 blockSign; u32 blockSize;   // blockSize includes these 6 bytes
-//         100 / 0x64  object
-//         200 / 0xC8  child/appendix object
-//         300 / 0x12C unknown ("Higgs")
-//         400 / 0x190 link
-//         500 / 0x1F4 scripts
+//         100 / 0x64  CT_DIFF_FRAME        scene frame
+//         200 / 0xC8  CT_DIFF_FRAME_ACTOR  actor on the preceding frame
+//         300 / 0x12C editor-only name     (C_game::LoadDiffData skips it)
+//         400 / 0x190 CT_DIFF_ACTOR        actor linked to a frame by name
+//         500 / 0x1F4 CT_DIFF_PROGRAMS     script source records
 //
-//   Block 100 payload: u32 objectType, then
-//     9  model:   pos, size, rot, name, parent, fileName
-//     4  sound:   model + fileName + sound block
-//     6  particles: pos, size, rot, name, parent
-//     2  light:   particles + light block (sector names)
+//   Block 100 payload: u32 frameType (I3D_FRAME_TYPE), then
+//     9  FRAME_MODEL:  pos, scale, rot, name, parent, fileName
+//     4  FRAME_SOUND:  head + fileName + sound block
+//     6  FRAME_DUMMY:  head only
+//     2  FRAME_LIGHT:  head + light block (sector names)
 //
-//   Block 200 payload: u32 objectType, then (types seen in the files)
-//     1, 33  empty (10-byte block)
-//     2      player: u8 flag, u32, u32, 16 floats (anomaly: no u32, 79 bytes)
-//     5      script object: u8, u32, u32, u8, CHGString
-//     9      "vila": u32 17, 4 floats, u32
-//     27     human: u8 flag, u32, u32, 16 floats, u8, u8, u32, u32
-//            (a 79-byte variant without the last u32 is handled too)
-//     4      car: u32 version (1), u32 compressedSize, then a "COMP"
-//            block holding RLE-compressed STCars (the car's parameters)
+//   Block 200 payload: u32 actorType (ACTOR_* in C_actor.h), then
+//     1  ACTOR_ACTOR       empty (10-byte block)
+//     33 ACTOR_ACTOR_SHOT  empty (10-byte block)
+//     2  ACTOR_PLAYER      C_human::LoadData: version 6 (73 bytes) or
+//                          version 5 without voiceType (69 bytes)
+//     5  ACTOR_DETECTOR    C_detector::LoadData: version, humanTypes, script
+//     6  ACTOR_DOOR        C_door::LoadData (DOOR_DATA_VERSION = 8)
+//     9  ACTOR_DYN_OBJECT  C_dyn_object::LoadData: version 17, density,
+//                          friction, sideFriction, restitution, isCylinder
+//     27 ACTOR_ENTITY      C_entity::LoadData: the human data, an entity
+//                          version and the script (83 bytes with empty text)
+//     4  ACTOR_CAR         u32 version (1), u32 compressedSize, then a
+//                          "COMP" block holding RLE-compressed STCars
 //
 //   Block 400: CHGString name, u32 type, then the type's data (as block 200).
 //   Block 500: repeated { u8 1; CHGString header; CHGString body; }.
-//   Block 300: CHGString name ("Box211" in dif10e1.chg).
+//   Block 300: CHGString name ("Box211" in dif10e1.chg); not read by the game.
 //
 //   If fileSize is smaller than the file, the bytes after it are shown as
 //   an appendix (script text or extra data).
@@ -51,9 +55,13 @@
 //       and 6 carry a player/door payload, types 1 and 33 are empty.
 //     - Block 500 has no separate script size: each record is
 //       u8 1, CHGString header, CHGString body.
-//     - Block 300 ("Higgs") appears only in dif10e1.chg, name "Box211".
-//     - dif10e1.chg's type 2 blocks are 79 bytes, not 83: flag 5 and no
-//       second u32 (the docx's anomaly, described there as type 27).
+//     - Block 300 appears only in dif10e1.chg, name "Box211"; LoadDiffData
+//       has no case for it, so the game skips it (editor artifact).
+//     - A 79-byte type 2 block is C_human version 5, which has no voiceType;
+//       the 83-byte form is version 6.  The same rule gives the 79-byte
+//       entity variant.
+//     - Every block of all 92 files was walked with these structures: 5606
+//       blocks, no undecompressed bytes in 100/200/400/500.
 //     - Block 200 type 4 (car) is not stored raw: after u32 version = 1 and
 //       u32 compressedSize comes a "COMP" block.  It is a run-length code
 //       (the same one C_car::SaveData in marvis-re uses):
@@ -91,19 +99,23 @@ struct CHG_STRING
 struct CHG_OBJECT_HEAD
 {
     VECTOR3   position;
-    VECTOR3   size;
+    VECTOR3   scale;
     QUAT_WXYZ rotation;
     CHG_STRING name;
     CHG_STRING parentName;
 };
 
+// C_game::LoadDiffData's FRAME_SOUND payload, after its fileName
 struct CHG_SOUND
 {
-    uchar blockSign <comment="1">;
-    uint32 unk;
-    float flt[8] <optimize=false>;
-    uchar sign2;
-    float flt9;
+    uint32 soundType;
+    uchar  on;
+    float  range[4] <optimize=false>;
+    float  cone[2] <optimize=false>;
+    float  volume;
+    float  outVolume;
+    uchar  loop;
+    float  frequency;
 };
 
 struct CHG_LIGHT_SECTOR
@@ -114,68 +126,98 @@ struct CHG_LIGHT_SECTOR
 
 struct CHG_LIGHT
 {
-    uint32 lightBlockSign;
-    float flt[4] <optimize=false>;
-    uchar unk;
-    float flt2[4] <optimize=false>;
-    uint32 unk1;
+    uint32 lightType;
+    float  diffuse[3] <optimize=false>;
+    float  diffusePower;
+    uchar  on;
+    float  range[2] <optimize=false>;
+    float  cone[2] <optimize=false>;
+    uint32 mode;
     uint32 sectorCount;
     if (sectorCount > 0 && sectorCount < 1000)
         CHG_LIGHT_SECTOR sectors[sectorCount] <optimize=false>;
 };
 
+// C_human::LoadData, HUMAN_DATA_VERSION = 6
 struct CHG_ACTOR_2
 {
-    uchar flag <comment="6">;
-    uint32 b <comment="1">;
-    uint32 c <comment="3">;
-    float props[16] <optimize=false>;
+    uchar  version <comment="6">;
+    uint32 humanType;
+    uint32 voiceType;
+    float  maxProperties[16] <optimize=false>;
 };
 
+// C_human version 5: no voiceType (69 bytes in dif10e1.chg)
 struct CHG_ACTOR_2_ANOM
 {
-    uchar flag <comment="5 in dif10e1.chg">;
-    uint32 b;
-    float props[16] <optimize=false>;
+    uchar  version <comment="5">;
+    uint32 humanType;
+    float  maxProperties[16] <optimize=false>;
 };
 
+// C_program::LoadSourceCode
+struct CHG_SOURCE
+{
+    uchar      version <comment="1">;
+    CHG_STRING name;
+    CHG_STRING source <comment="script text">;
+};
+
+// C_detector::LoadData
 struct CHG_ACTOR_5
 {
-    uchar oneA;
-    uint32 oneB;
-    uint32 oneC;
-    uchar zero;
-    CHG_STRING text <comment="script text">;
+    uchar      version <comment="1, unchecked">;
+    uint32     humanTypes;
+    CHG_SOURCE script;
 };
 
+// C_dyn_object::LoadData, DYN_OBJECT_DATA_VERSION = 17
 struct CHG_ACTOR_9
 {
-    uint32 a <comment="17">;
-    float unk[4] <optimize=false>;
-    uint32 end;
+    uint32 version <comment="17">;
+    float  density <comment="50">;
+    float  friction <comment="0.4">;
+    float  sideFriction <comment="2.5">;
+    float  restitution <comment="0.6">;
+    uchar  isCylinder;
+    uchar  padding[3];
 };
 
+// C_entity::LoadData: C_human::LoadData, then version and source code
 struct CHG_ACTOR_27
 {
-    uchar a <comment="6">;
-    uint32 b <comment="0">;
-    uint32 c <comment="12">;
-    float props[16] <optimize=false>;
-    uchar flagA <comment="1">;
-    uchar flagB <comment="1">;
-    uint32 z0 <comment="0">;
-    uint32 z1 <comment="0">;
+    CHG_ACTOR_2 human;
+    uchar       version <comment="1">;
+    CHG_SOURCE  script;
 };
 
 struct CHG_ACTOR_27_ANOM
 {
-    uchar a <comment="5 in dif10e1.chg">;
-    uint32 b;
-    uint32 c;
-    float props[16] <optimize=false>;
-    uchar flagA;
-    uchar flagB;
-    uint32 z0;
+    CHG_ACTOR_2_ANOM human;
+    uchar            version;
+    CHG_SOURCE       script;
+};
+
+// C_door::LoadData (block 200/400 type 6), DOOR_DATA_VERSION = 8
+struct CHG_DOOR
+{
+    uint32 version <comment="8">;
+    if (version >= 7)
+        uchar passive;
+    if (version >= 6)
+        uchar openAway;
+    if (version >= 5)
+        uchar reverse;
+    float maxAngle;
+    uchar open;
+    uchar locked;
+    float openSpeed;
+    float closeSpeed;
+    char  openSound[16];
+    char  closeSound[16];
+    char  lockSound[16];
+    if (version >= 8)
+        uchar inOmniSector;
 };
 
 // A car's saved data (block 200 type 4, and block 400 type 4)
@@ -255,6 +297,10 @@ struct CHG_ACTOR_DATA(int64 endPos, uint32 type)
         else if (remain > 0)
             CHG_RAW carRaw(remain);
     }
+    else if (type == 6)
+    {
+        CHG_DOOR door;
+    }
     else
     {
         if (remain > 0)
@@ -282,18 +328,19 @@ struct CHG_BLOCK
     {
         if (sign == 100 || sign == 200)
         {
-            uint32 objectType;
+            uint32 typeCode;
 
             if (sign == 100)
             {
-                if (objectType == 9 || objectType == 4 || objectType == 6 || objectType == 2)
+                // I3D_FRAME_TYPE: 2 light, 4 sound, 6 dummy, 9 model
+                if (typeCode == 9 || typeCode == 4 || typeCode == 6 || typeCode == 2)
                 {
                     CHG_OBJECT_HEAD objectHead;
-                    if (objectType == 9 || objectType == 4)
+                    if (typeCode == 9 || typeCode == 4)
                         CHG_STRING fileName;
-                    if (objectType == 4)
+                    if (typeCode == 4)
                         CHG_SOUND sound;
-                    if (objectType == 2)
+                    if (typeCode == 2)
                         CHG_LIGHT light;
                 }
                 else
@@ -303,13 +350,14 @@ struct CHG_BLOCK
                         CHG_RAW objectBody(remain);
                 }
             }
-            else if (objectType != 1 && objectType != 33)
+            else if (typeCode != 1 && typeCode != 33)
             {
-                CHG_ACTOR_DATA actorData(blockEnd, objectType);
+                CHG_ACTOR_DATA actorData(blockEnd, typeCode);
             }
         }
         else if (sign == 300)
         {
+            // Editor-only chunk; C_game::LoadDiffData does not read it.
             CHG_STRING name;
         }
         else if (sign == 400)

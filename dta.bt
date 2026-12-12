@@ -7,54 +7,63 @@
 //            descriptions by MassaSnygga (kamalook.de) and
 //            the progamercity.net "Mafia DTA files format" tutorial.
 //
-//   Layout:
-//     char magic[4];        // "ISD0" (Mafia) or "ISD1" (Chameleon)
-//     // the next 16 bytes are encrypted:
-//     u32 numFiles;
-//     u32 tableOffset;
-//     u32 tableSize;        // numFiles * 28
-//     u32 unknown;
+//   Layout from rw_data.dll (marvis-re a43eac0):
+//     char magic[4];        // "ISD0" = 0x30445349 (Mafia), "ISD1" (Chameleon)
+//     // encrypted S_DTAHEADER, 16 bytes:
+//     u32 fileCount;
+//     u32 fileTableOffset;
+//     u32 fileTableSize;    // fileCount * 28
+//     u32 checksum;         // sum of the 12 bytes before it, minus
+//                           // fileTableOffset + 1; nothing checks it
 //
-//     file table at tableOffset (encrypted as one block):
-//       entry[28]:
-//         u8  unknown0;
-//         u8  flags;
-//         u16 nameLength;
-//         u32 structOffset;  // 32-byte metadata + full name
-//         u32 dataOffset;    // == structOffset + 32 + nameLength
-//         char nameHint[16]; // last 16 chars of the name, uppercase
+//     file table at fileTableOffset (encrypted as one region):
+//       S_FILES_IN[28]:
+//         union { u32 hash;
+//                 struct { u16 nameChecksum; u16 nameLength; }; };
+//         u32 headerOffset; // S_FILEHEADER followed by the full name
+//         u32 dataOffset;   // headerOffset + 32 + nameLength
+//         char nameHint[16];// the name's last 16 chars, uppercase
 //
-//     metadata at structOffset (encrypted, 32 bytes + name):
-//         u32 blockSize;     // metadata + name + all data, up to the next block
-//         u32 headerSize;    // 32
-//         u32 unknown2;
-//         u32 unknown3;
-//         u32 unpackedSize;
-//         u32 flags;         // 1 = common case; other values = other packing variants
-//         u8  nameLength;
-//         u8  unknown6[7];
-//         char name[nameLength];
-//       then, not encrypted:
-//         u32 dataSize;      // for flags 1 the whole data size; otherwise not the whole region
-//         u8  data[...];     // encrypted and/or LZ-coded file data
+//     S_FILEHEADER at headerOffset (encrypted, 32 bytes):
+//         u32 recordSize;     // header + name + blocks and their size dwords
+//         u32 attributes;     // FILE_ATTRIBUTE_ARCHIVE, sometimes READONLY
+//         FILETIME timestamp; // two u32, the packed file's last write time
+//         u32 size;           // unpacked size
+//         u32 blockCount;
+//         u32 nameLengthFlags;// low 15 bits: name length;
+//                             // 0x8000: the blocks are encrypted
+//         u32 unknown1c;
+//       then char name[nameLengthFlags & 0x7FFF], encrypted with the header.
 //
-//   Encryption: each region (header, file table, metadata+name) is
-//   decrypted independently with the same pair of 32-bit keys:
-//     for every 8 bytes: dword0 uses Key2, dword1 uses Key1,
-//     each byte is ~((~byte) ^ keyByte); the leftover bytes use the
-//     Key2/Key1 bytes in order.
-//   The keys are per archive (the table is in the comments below).  The
-//   template tries the known Mafia pairs and keeps the one for which
-//   tableSize == numFiles * 28 and tableOffset + tableSize == FileSize().
+//     blocks at dataOffset, blockCount of them:
+//       u32 blockSize;       // low 16: compressed size, including the type
+//                            // byte; high 16: previous block's compressed size
+//       u8  data[compressedSize];
+//     data[0] is the block type:
+//       0      stored: the remaining compressedSize-1 bytes are the data
+//       1      LZ (Decompression)
+//       8,12,16,20,24,28,32  DPCM WAV (WavDecompression; the step table
+//                            index is (type - 8) / 4)
 //
-//   Key table (from the kamalook.de document):
+//   Encryption: each region is xored with the archive's 64-bit key, one
+//   byte at a time; within every 8 bytes dword0 uses Key2 and dword1
+//   Key1, and each byte is ~((~byte) ^ keyByte).  The leftover 1-7 bytes
+//   use the key's first bytes.
+//   The keys are per archive.  The template tries the known pairs and
+//   keeps the one for which tableSize == fileCount * 28 and
+//   fileTableOffset + tableSize == FileSize().
+//
+//   Key table (effective keys from the kamalook.de document; all 12
+//   shipped archives use one of them):
 //     A0, AB  D8D0A975 / 467ACDE0    A1  3D98766C / DE7009CD
 //     A2      82A1C97B / 2D5085D4    A3  43876FEA / 900CDBA8 (also A4, AC)
 //     A5      DEAC5342 / 760CE652    A6  64CD8D0A / 4BC97B2D
 //     A7      D6FEA900 / CDB76CE6    A8  D8DD8FAC / 5324ACE5
 //     A9      6FEE6324 / ACDA4783    AA  5342760C / EDEAC652
 //
-//   AA.dta: 3287 files, table at 0x2477EA.
+//   Checked on the shipped archives: 12 archives, 36594 files, 107652
+//   blocks (types 0/1/8/12/16/20/24/28/32 only).  tools/dta.js extracts
+//   every file (0 size mismatches), including the DPCM WAVs.
 //------------------------------------------------
 
 //------------------------------------------------
@@ -175,30 +184,31 @@ string DtaShowEntry(DTA_ENTRY &e)
     local uint32 nameLen = DtaDecU16At(e.entryStart + 2, e.tblStart);
     local uint32 dataOff = DtaDecU32At(e.entryStart + 8, e.tblStart);
     local string name = "";
-    local uint32 blockSize = 0;
+    local uint32 recordSize = 0;
     local uint32 unpacked = 0;
-    local uint32 flags = 0;
+    local uint32 blockCount = 0;
+    local uint32 nameFlags = 0;
     local uint32 first = 0;
-    local int64 totalData = 0;
     local string s;
+    local string enc = "";
 
     if (metaOff >= 20 && (int64)metaOff + 32 + (int64)nameLen <= FileSize())
         name = DtaDecNameAt(metaOff + 32, (int)nameLen, metaOff);
-    if (metaOff >= 20 && (int64)metaOff + 24 <= FileSize())
+    if (metaOff >= 20 && (int64)metaOff + 28 <= FileSize())
     {
-        blockSize = DtaDecU32At(metaOff, metaOff);
+        recordSize = DtaDecU32At(metaOff, metaOff);
         unpacked = DtaDecU32At(metaOff + 16, metaOff);
-        flags = DtaDecU32At(metaOff + 20, metaOff);
+        blockCount = DtaDecU32At(metaOff + 20, metaOff);
+        nameFlags = DtaDecU32At(metaOff + 24, metaOff);
     }
     if (dataOff >= 20 && (int64)dataOff + 4 <= FileSize())
         first = ReadUInt(dataOff);
 
-    totalData = (int64)blockSize - 32 - (int64)nameLen - 4;
-    if (totalData < 0)
-        totalData = 0;
+    if (nameFlags & 0x8000)
+        enc = " encrypted";
 
-    SPrintf(s, "%s  [%u -> %u]  first=%u  flags=%u  meta=0x%X  data=0x%X",
-        name, (uint)totalData, unpacked, first, flags, metaOff, dataOff + 4);
+    SPrintf(s, "%s  [%u bytes, %u blocks%s]  record=%u  first=0x%X  meta=0x%X  data=0x%X",
+        name, unpacked, blockCount, enc, recordSize, first, metaOff, dataOff);
     return s;
 }
 
