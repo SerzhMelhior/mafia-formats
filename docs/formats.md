@@ -33,6 +33,7 @@ The canonical format specs live in `formats/` in the repository.
 | `mafia.pc.mnu` | `formats/mnu` | verified Kaitai |
 | `mafia.pc.parnik_def` | `formats/parnik_def` | verified Kaitai |
 | `mafia.pc.particles_def` | `formats/particles_def` | verified Kaitai |
+| `mafia.pc.patch_bin` | `formats/patch_bin` | verified Kaitai |
 | `mafia.pc.pe32` | `formats/pe32` | verified Kaitai generic |
 | `mafia.pc.playerindex_def` | `formats/playerindex_def` | verified Kaitai |
 | `mafia.pc.playerpedia_def` | `formats/playerpedia_def` | verified Kaitai (structure) |

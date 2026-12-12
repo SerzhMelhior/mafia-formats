@@ -58,6 +58,8 @@ formats:
     include: ["**/version.txt"]
   zidle_tbl:
     include: ["**/zidle01.tbl"]
+  patch_bin:
+    include: ["**/PATCH/a*.bin"]
   textdb_xx_def:
     include: ["**/textdb_*.def"]
   mnu:

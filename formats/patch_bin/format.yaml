@@ -1,0 +1,29 @@
+id: mafia.pc.patch_bin
+name: "Script patch files"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/PATCH/a1.bin"
+  - "Unpacked/PATCH/a2.bin"
+  - "Unpacked/PATCH/a3.bin"
+  - "Unpacked/PATCH/a4.bin"
+spec: format.ksy
+bt: ../../patch.bin.bt
+samples:
+  - note: "a1 7 changes, a2 3, a3 4, a4 4 (18 total)"
+sources:
+  - "010: patch.bin.bt"
+  - "marvis-re:game/mission/C_program.cpp (LoadPatchFile, ReadPatchString, TryChangeProgramData)"
+  - "marvis-re:game/Main.cpp (LoadPatchFile calls)"
+notes: |
+  A1..A4 are CT_PROG_CHANGES chunks (type 0x64, size includes the header).
+  Each change has four length-prefixed strings: mission, program (empty in
+  1.2), frame and source.  Every byte is XORed with 0x85 + change_index % 13.
+  A1 has 7 changes, A2 3, A3 4 and A4 4.  The Kaitai spec keeps the raw
+  encrypted bytes; tools/patch.js decodes and extracts the sources.

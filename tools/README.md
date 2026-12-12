@@ -61,6 +61,17 @@ node tools/dta.js check A0.dta
 node tools/dta.js extract A0.dta out/
 ```
 
+## patch.js
+
+Reads `PATCH\a1.bin` .. `a4.bin`, decodes the per-change XOR
+(`0x85 + index % 13`) and lists or extracts the script sources.
+
+```bash
+node tools/patch.js list    Unpacked/PATCH/a1.bin
+node tools/patch.js check   Unpacked/PATCH/a1.bin
+node tools/patch.js extract Unpacked/PATCH/a1.bin out/
+```
+
 ## compile_kaitai.js
 
 Compiles every `formats/**/format.ksy` with the reference Kaitai compiler.

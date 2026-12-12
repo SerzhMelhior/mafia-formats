@@ -6,6 +6,11 @@ All notable changes to this knowledge base are documented here.
 
 ### Format closure
 
+- `patch_bin`: new format.  `PATCH\a1.bin` .. `a4.bin` are
+  `CT_PROG_CHANGES` chunks with four length-prefixed strings per change
+  (mission, empty program, frame, source), each byte XORed with
+  `0x85 + index % 13`.  The four files hold 7 + 3 + 4 + 4 = 18 changes;
+  `tools/patch.js` lists and extracts them.
 - `predmety_def`: new format.  `tables\predmety.def` is a headerless array
   of 0xBC-byte `S_item_def`: name, flags, model, animation/sound/kind ids,
   ammo and range values and six 8-byte fire steps.  35 records.

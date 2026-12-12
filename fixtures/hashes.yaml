@@ -215,6 +215,30 @@ samples:
     sha256: "c688c07a01399afa157589d237cf104b932d19898640add20435f4ba3b0ea270"
     note: "editor object table, 4 records and a data block"
 
+  - format: mafia.pc.patch_bin
+    path: "Unpacked/PATCH/a1.bin"
+    size: 16841
+    sha256: "76141b76c5e0ead359261fafb63ce7bebb36580840a7090135b251b971464cbc"
+    note: "7 script changes"
+
+  - format: mafia.pc.patch_bin
+    path: "Unpacked/PATCH/a2.bin"
+    size: 4607
+    sha256: "284c172b17932959577311762df0bed4cccc671b14434b57b29a7585520f379e"
+    note: "3 script changes"
+
+  - format: mafia.pc.patch_bin
+    path: "Unpacked/PATCH/a3.bin"
+    size: 8040
+    sha256: "1a1ffb9d3454bba7c03e5b240bdce80adc0774539bf5758753fdc0272e38b438"
+    note: "4 script changes"
+
+  - format: mafia.pc.patch_bin
+    path: "Unpacked/PATCH/a4.bin"
+    size: 12625
+    sha256: "8f389324e38333bc3daf4be32945f362ffd3eee36b996881e235f60b79cce217"
+    note: "4 script changes"
+
   - format: mafia.pc.scene2
     path: "MISSIONS/01.01-Pribytie/scene2.bin"
     size: 3005496

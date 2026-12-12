@@ -89,7 +89,7 @@ behavior:
 - PE / resources / patches: documented in `game_exe.bt`;
 - class inventory and vtables: `game_exe.bt` plus 51 cards in `binary/game_exe/classes`;
 - script command table and handler profiles: documented in `game_exe.bt`;
-- file formats: all 45 formats have registry cards; 44 have Kaitai specs;
+- file formats: all 46 formats have registry cards; 45 have Kaitai specs;
 - CI: active; it validates schemas, compiles all Kaitai specs, generates a demo
   template, builds the SQLite index and builds the MkDocs site.
 
@@ -109,7 +109,7 @@ sources:
   `clusters.bt`, `credits.bt`, `dat.bt`, `dta.bt`, `effects.bin.bt`, `effects.tbl.bt`, `game_exe.bt`, `gmf.bt`,
   `ijoy_dll.bt`, `klz.bt`, `lang.def.bt`, `load.def.bt`, `ls3d.bt`,
   `ls3df_dll.bt`, `materials.bt`, `menu.def.bt`, `mnu.bt`, `parnik.bt`,
-  `particles.bt`, `pe32.bt`, `playerindex.bt`, `playerpedia.bt`,
+  `particles.bt`, `patch.bin.bt`, `pe32.bt`, `playerindex.bt`, `playerpedia.bt`,
   `predmety.bt`, `rep.bt`, `road.bin.bt`, `rw_data_dll.bt`, `scene2.bt`,
   `setup_exe.bt`, `sounds.dat.bt`, `textdb_xx.def.bt`, `tyres.bin.bt`,
   `vehicles.bin.bt`, `version.txt.bt`, `voices.bt` and `zidle01.tbl.bt`;
