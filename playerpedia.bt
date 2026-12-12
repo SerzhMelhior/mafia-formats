@@ -1,0 +1,39 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: playerpedia.bt
+//   Purpose: Mafia: The City of Lost Heaven player/character encyclopedia
+//            (tables\playerpedia.def)
+//
+//   Editor table; no Game.exe or LS3DF.dll string references it.  The file
+//   is 56 records of 0xA68 bytes:
+//     uint id;             // 0 in every record
+//     char name[0x20];     // "Alice1.I3D"
+//     uint unknown24;      // 0
+//     char name2[0x20];    // the same model name
+//     char nick[0x20];     // "bleble" or empty
+//     uchar unknown68[0x200]; // zero
+//     char model[0x20];    // the model name again
+//     uchar unknown288[0x7e0]; // zero
+//   Only the four strings are non-zero; record 0 is a dummy ("none",
+//   "Chyba !!!").
+//------------------------------------------------
+
+struct PLAYERPEDIA_ENTRY
+{
+    uint id;
+    char name[0x20];
+    uint unknown24;
+    char name2[0x20];
+    char nick[0x20];
+    uchar unknown68[0x200] <optimize=false>;
+    char model[0x20];
+    uchar unknown288[0x7e0] <optimize=false>;
+};
+
+local int gRecordSize = 0xA68;
+local int gCount = (int)(FileSize() / gRecordSize);
+if (FileSize() % gRecordSize != 0)
+    Warning("playerpedia: size %d is not a multiple of %d", FileSize(), gRecordSize);
+
+PLAYERPEDIA_ENTRY entries[gCount] <optimize=false>;

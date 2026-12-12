@@ -35,12 +35,20 @@ The canonical format specs live in `formats/` in the repository.
 | `mafia.pc.particles_def` | `formats/particles_def` | verified Kaitai |
 | `mafia.pc.pe32` | `formats/pe32` | verified Kaitai generic |
 | `mafia.pc.playerindex_def` | `formats/playerindex_def` | verified Kaitai |
+| `mafia.pc.playerpedia_def` | `formats/playerpedia_def` | verified Kaitai (structure) |
+| `mafia.pc.predmety_def` | `formats/predmety_def` | verified Kaitai |
 | `mafia.pc.rep` | `formats/rep` | verified Kaitai |
 | `mafia.pc.road_bin` | `formats/road_bin` | verified Kaitai |
 | `mafia.pc.rw_data_dll` | `formats/rw_data_dll` | verified Kaitai PE32 |
 | `mafia.pc.scene2` | `formats/scene2` | verified Kaitai |
 | `mafia.pc.setup_exe` | `formats/setup_exe` | verified Kaitai PE32 |
+| `mafia.pc.sounds_dat` | `formats/sounds_dat` | verified Kaitai |
 | `mafia.pc.textdb` | `formats/textdb_xx_def` | verified Kaitai |
+| `mafia.pc.tyres_bin` | `formats/tyres_bin` | verified Kaitai |
+| `mafia.pc.vehicles_bin` | `formats/vehicles_bin` | verified Kaitai |
+| `mafia.pc.version_txt` | `formats/version_txt` | verified Kaitai |
+| `mafia.pc.voices_def` | `formats/voices_def` | verified Kaitai |
+| `mafia.pc.zidle_tbl` | `formats/zidle_tbl` | verified Kaitai (structure) |
 
 Each directory contains:
 

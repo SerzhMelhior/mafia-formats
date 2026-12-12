@@ -40,6 +40,20 @@ of the game names the file; it was left by the original tools (54 of the
 The format is fully decoded structurally; the fields are only meaningful
 to the original tools, which did not decode them either.
 
+## Other files in the same container
+
+The same 38-byte-header / 12-byte-record / u16-end-marker container is used
+by two tables in `tables\`:
+
+- `vehicles.dat` — version 10, `carCount` 83, `recordCount` 319,
+  `dataSize` 4381 (0x111D).  Its 3856 bytes are identical to the canonical
+  `car_table.dat`, so the mission copies are leftovers of this file.
+- `tyres.dat` — version 11, `carCount` 2, `recordCount` 18, `dataSize` 72.
+  It is the editor's tyre table, not `tyres.bin`.
+
+`zidle01.tbl` is a related variant without the leading `sizeMinus4` and with
+a data block; it is documented as `mafia.pc.zidle_tbl`.
+
 Sources:
 
 - `car_table.bt`

@@ -13,7 +13,7 @@ formats:
   dat:
     include: ["**/DAT/*.dat", "**/dat/*.dat"]
   car_table:
-    include: ["**/car_table.dat"]
+    include: ["**/car_table.dat", "**/vehicles.dat", "**/tyres.dat"]
   carcyclopedia:
     include: ["**/carcyclopedia.def", "**/carcyclopedia.ver"]
   carindex:
@@ -42,6 +42,22 @@ formats:
     include: ["**/playerindex.def"]
   parnik_def:
     include: ["**/parnik.def"]
+  playerpedia_def:
+    include: ["**/playerpedia.def"]
+  predmety_def:
+    include: ["**/predmety.def"]
+  sounds_dat:
+    include: ["**/sounds.dat"]
+  tyres_bin:
+    include: ["**/tyres.bin"]
+  vehicles_bin:
+    include: ["**/vehicles.bin"]
+  voices_def:
+    include: ["**/voices.def"]
+  version_txt:
+    include: ["**/version.txt"]
+  zidle_tbl:
+    include: ["**/zidle01.tbl"]
   textdb_xx_def:
     include: ["**/textdb_*.def"]
   mnu:

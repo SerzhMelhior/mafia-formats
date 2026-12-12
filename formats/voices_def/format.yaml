@@ -1,0 +1,25 @@
+id: mafia.pc.voices_def
+name: "Voices"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/voices.def"
+spec: format.ksy
+bt: ../../voices.bt
+samples:
+  - note: "35096 bytes, 214 records of 0xA4"
+sources:
+  - "010: voices.bt"
+  - "marvis-re:game/g_material.h (S_voice_def)"
+  - "marvis-re:game/g_material.cpp (LoadMaterialsFromBin)"
+notes: |
+  Headerless array of 0xA4-byte S_voice_def records; the game computes
+  numOfGameVoices = size / 0xA4.  A record is a priority and 40 wave
+  numbers, one per human voice_type (0 for none).  214 records; priorities
+  range 0..96.

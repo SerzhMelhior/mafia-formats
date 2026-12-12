@@ -1,5 +1,5 @@
 id: mafia.pc.car_table
-name: Mission car table
+name: "Editor car/tyre tables"
 game: "Mafia: The City of Lost Heaven"
 platform: pc
 builds:
@@ -10,10 +10,12 @@ status: verified
 confidence: high
 files:
   - "missions/*/car_table.dat"
+  - "Unpacked/tables/vehicles.dat"
+  - "Unpacked/tables/tyres.dat"
 spec: format.ksy
 bt: ../../car_table.bt
 samples:
-  - note: "checked against all 72 car_table.dat files in Unpacked/MISSIONS"
+  - note: "103 car_table.dat files plus tables\\vehicles.dat (version 10) and tables\\tyres.dat (version 11)"
 sources:
   - "010: car_table.bt"
   - "LH3DEditor.exe: Format / Read by strings"
@@ -24,6 +26,11 @@ notes: |
   the engine opens car_table.dat" and "no binary of the game names the
   file".  It is a leftover copy of tables\vehicles.dat (54 of the 72
   copies are identical).  The game assigns the record fields no meaning.
+  The same container is used by tables\vehicles.dat (version 10, 83 cars,
+  319 records, identical bytes to the canonical car_table.dat) and
+  tables\tyres.dat (version 11, 2 cars, 18 records, dataSize 72).  The
+  header variant without the leading sizeMinus4 is documented as
+  mafia.pc.zidle_tbl.
 layout:
   - { name: sizeMinus4, type: uint32, description: "FileSize() - 4" }
   - { name: magic, type: uint32, description: "0x14448408" }

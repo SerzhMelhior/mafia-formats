@@ -1,0 +1,27 @@
+id: mafia.pc.predmety_def
+name: "Items and weapons"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/predmety.def"
+  - "tables/predmety.def"
+spec: format.ksy
+bt: ../../predmety.bt
+samples:
+  - note: "6580 bytes, 35 records of 0xBC; the loose root copy differs"
+sources:
+  - "010: predmety.bt"
+  - "marvis-re:game/g_material.h (S_item_def, S_fire_action)"
+  - "marvis-re:game/g_material.cpp (LoadMaterialsFromBin)"
+notes: |
+  Headerless array of 0xBC-byte S_item_def records; the game computes
+  numOfGameItems = size / 0xBC.  A record has the name, ITEMF_* flags,
+  model, gun/fire animation numbers, sound/reload ids, kind, ammo and
+  spare maxima, range/damage values and six 8-byte fire steps.  35 records;
+  item 0 is "Prazdne ruce" (empty hands).

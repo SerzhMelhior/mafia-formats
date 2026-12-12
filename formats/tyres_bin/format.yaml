@@ -1,0 +1,25 @@
+id: mafia.pc.tyres_bin
+name: "Tyre table"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/tyres.bin"
+spec: format.ksy
+bt: ../../tyres.bin.bt
+samples:
+  - note: "14968 bytes, 4 tyres, 44 surfaces each"
+sources:
+  - "010: tyres.bin.bt"
+  - "marvis-re:game/vehicles/C_car.cpp (C_car::LoadTyres, ConvertTyres)"
+  - "marvis-re:game/vehicles/C_car.h (S_TSRFC, S_TSRFC_CURVE)"
+notes: |
+  Version 1: each tyre has a skipped dword, name, id and surface count; each
+  surface has a material, a 0x4C-byte data block (two 0x24 grip curves and
+  four extra bytes).  4 tyres (michellin, Normal, Racing, Semi racing),
+  44 surfaces each.  tyres.dat is the editor table (format car_table).

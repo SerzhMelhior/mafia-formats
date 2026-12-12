@@ -1,0 +1,56 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: zidle01.tbl.bt
+//   Purpose: Mafia: The City of Lost Heaven editor object table
+//            (tables\zidle01.tbl)
+//
+//   The same editor-table family as tables\car_table.dat, but the header
+//   has no leading sizeMinus4, and the file ends with an end marker and a
+//   data block:
+//     uint magic;          // 0x14448408
+//     uint count;          // 1
+//     ushort version;      // 17
+//     ushort marker;       // 0xCCCC
+//     uint recordCount;    // 5
+//     uint dataSize;       // 17
+//     uint reserved;       // 0
+//     uint unknown1c;      // 1
+//     ushort unknown20;    // 0
+//     ushort unknown22;    // 1
+//     ushort unknown24;    // 0
+//     RECORD records[recordCount - 1];  // 12 bytes each
+//     ushort endMarker;    // 3
+//     uchar data[dataSize]; // 17 bytes (four floats and a zero)
+//
+//   No game binary references zidle01.tbl; it is an editor artifact.
+//------------------------------------------------
+
+struct ZIDLE_RECORD
+{
+    ushort type;
+    ushort id;
+    uint index;
+    ushort value1;
+    ushort value2;
+};
+
+struct ZIDLE_TABLE
+{
+    uint magic           <comment="0x14448408">;
+    uint count           <comment="1">;
+    ushort version       <comment="17">;
+    ushort marker        <comment="0xCCCC">;
+    uint recordCount;
+    uint dataSize;
+    uint reserved;
+    uint unknown1c;
+    ushort unknown20;
+    ushort unknown22;
+    ushort unknown24;
+    ZIDLE_RECORD records[recordCount - 1] <optimize=false>;
+    ushort endMarker     <comment="3">;
+    uchar data[dataSize] <comment="four floats and a zero">;
+};
+
+ZIDLE_TABLE table;

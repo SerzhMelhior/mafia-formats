@@ -1,0 +1,54 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: predmety.bt
+//   Purpose: Mafia: The City of Lost Heaven items and weapons
+//            (tables\predmety.def)
+//   Synced with marvis-re: S_item_def and S_fire_action in
+//            game/g_material.h.
+//
+//   A headerless array of fixed 0xBC-byte S_item_def records; the game
+//   computes
+//     numOfGameItems = size / sizeof(S_item_def)
+//   Only flags and the later fields are read; the rest is the editor's.
+//
+//   The shipped file has 35 records (6580 bytes).
+//------------------------------------------------
+
+struct FIRE_ACTION
+{
+    int  action       <comment="FIRE_ACTION_*">;
+    ushort time       <comment="milliseconds">;
+    ushort padding    <comment="0">;
+};
+
+struct ITEM_DEF
+{
+    char  name[0x20]       <comment="Czech/English item name">;
+    uint  flags            <comment="ITEMF_*">;
+    char  model[0x28]      <comment="weapon model, ChangeWeaponModel">;
+    int   gunAnim          <comment="reload animation number">;
+    int   fireAnim         <comment="fire animation number">;
+    uint  sound            <comment="sound table id">;
+    uint  reloadSound      <comment="reload sound id">;
+    int   kind             <comment="WEAPON_KIND_*">;
+    uint  ammoMax;
+    uint  spareMax;
+    float unknown68        <comment="0 or 253.0">;
+    float minRange;
+    float bestRange;
+    float range;
+    float power;
+    float unknown7c        <comment="0 or 200.0">;
+    float unknown80        <comment="0 or 200.0">;
+    float recoil;
+    float accuracy;
+    FIRE_ACTION fire[6]    <optimize=false>;
+};
+
+local int gRecordSize = 0xBC;
+local int gCount = (int)(FileSize() / gRecordSize);
+if (FileSize() % gRecordSize != 0)
+    Warning("predmety: size %d is not a multiple of %d", FileSize(), gRecordSize);
+
+ITEM_DEF items[gCount] <optimize=false>;

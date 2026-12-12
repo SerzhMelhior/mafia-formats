@@ -1,0 +1,55 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: tyres.bin.bt
+//   Purpose: Mafia: The City of Lost Heaven tyre table
+//            (tables\tyres.bin)
+//   Synced with marvis-re: C_car::LoadTyres and S_TSRFC / S_TSRFC_CURVE
+//            in game/vehicles/C_car.h.
+//
+//   Version 1.  Each tyre has a skipped dword, its name, id and surfaces.
+//   Each surface has a material, a data size and two grip curves of nine
+//   floats each; the data is 0x4C bytes (0x48 of curves and 4 extra).
+//   C_car::ConvertTyres scales the curves.
+//
+//   The shipped file has 4 tyres (14968 bytes): michellin, Normal,
+//   Racing and Semi racing, 44 surfaces each (materials 0..43).
+//------------------------------------------------
+
+struct TYRE_CURVE
+{
+    float gripMax;
+    float angle;
+    float skidFactor;
+    float spinSpeed;
+    float min1;
+    float max1;
+    float min2;
+    float max2;
+    float rollingFriction;
+};
+
+struct TYRE_SURFACE
+{
+    uint material;
+    uint size;
+    local int64 end = FTell() + size;
+    TYRE_CURVE curve[2] <optimize=false>;
+    if (FTell() < end)
+        FSkip(end - FTell());
+    else if (FTell() > end)
+        Warning("tyres: surface overran by %d bytes", (int)(FTell() - end));
+};
+
+struct TYRE
+{
+    uint sizeField       <comment="unused, 3736">;
+    char name[0x20]      <comment="\"michellin\"">;
+    uint id;
+    uint numSurfaces;
+    TYRE_SURFACE surfaces[numSurfaces] <optimize=false>;
+};
+
+uint version             <comment="1">;
+uint numTyres            <comment="4">;
+TYRE tyres[numTyres]     <optimize=false>;

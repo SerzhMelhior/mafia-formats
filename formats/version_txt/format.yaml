@@ -1,0 +1,24 @@
+id: mafia.pc.version_txt
+name: "Data language"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "tables/version.txt"
+  - "patch/version.txt"
+spec: format.ksy
+bt: ../../version.txt.bt
+samples:
+  - note: "2 bytes, \"ru\" in the shipped Unpacked tables and PATCH"
+sources:
+  - "010: version.txt.bt"
+  - "marvis-re:game/Main.cpp (version.txt reads)"
+notes: |
+  Two ASCII letters: the data's language ("ru").  Main.cpp reads
+  tables\version.txt and patch\version.txt and uses the letters for the
+  text database.

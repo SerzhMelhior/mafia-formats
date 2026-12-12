@@ -1,0 +1,33 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: voices.bt
+//   Purpose: Mafia: The City of Lost Heaven voices
+//            (tables\voices.def)
+//   Synced with marvis-re: S_voice_def in game/g_material.h and
+//            LoadMaterialsFromBin in game/g_material.cpp.
+//
+//   A headerless array of fixed 0xA4-byte S_voice_def records; the game
+//   computes
+//     numOfGameVoices = size / sizeof(S_voice_def)
+//
+//   Record:
+//     uint priority;        // 0, a higher-priority voice interrupts it
+//     uint sounds[40];      // wave numbers ("%08lu.wav") per voice_type,
+//                           // 0 for none
+//
+//   The shipped file has 214 records (35096 bytes).
+//------------------------------------------------
+
+struct VOICE_DEF
+{
+    uint priority        <comment="a higher one interrupts the voice">;
+    uint sounds[40]      <optimize=false, comment="wave numbers, 0 for none">;
+};
+
+local int gRecordSize = 0xA4;
+local int gCount = (int)(FileSize() / gRecordSize);
+if (FileSize() % gRecordSize != 0)
+    Warning("voices: size %d is not a multiple of %d", FileSize(), gRecordSize);
+
+VOICE_DEF voices[gCount] <optimize=false>;

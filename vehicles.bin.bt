@@ -1,0 +1,39 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: vehicles.bin.bt
+//   Purpose: Mafia: The City of Lost Heaven car level table
+//            (tables\vehicles.bin)
+//   Synced with marvis-re: C_car::LoadLevelTables in
+//            game/vehicles/C_car.cpp.
+//
+//   Version 1.  Each car has its size, 32-byte name and levels; each level
+//   has its size and an STCars structure.  The game reads only the car
+//   whose name matches its model and skips the others.
+//
+//   car_size = 32 + 4 + sum(4 + level.size)
+//
+//   An STCars level is the same structure as the car parameters in
+//   tables\chg's COMP blocks (see formats/chg/README.md); the shipped
+//   levels are 0x1121 bytes.
+//
+//   The shipped file has 89 cars (455635 bytes), one or two levels each.
+//------------------------------------------------
+
+struct VEHICLE_LEVEL
+{
+    uint size;
+    uchar data[size] <comment="STCars">;
+};
+
+struct VEHICLE
+{
+    uint carSize;
+    char name[0x20];
+    uint numLevels;
+    VEHICLE_LEVEL levels[numLevels] <optimize=false>;
+};
+
+uint version             <comment="1">;
+uint numCars             <comment="89">;
+VEHICLE cars[numCars]    <optimize=false>;

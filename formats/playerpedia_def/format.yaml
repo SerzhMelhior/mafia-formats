@@ -1,0 +1,23 @@
+id: mafia.pc.playerpedia_def
+name: "Player encyclopedia"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: medium
+files:
+  - "Unpacked/tables/playerpedia.def"
+spec: format.ksy
+bt: ../../playerpedia.bt
+samples:
+  - note: "149184 bytes, 56 records of 0xA68"
+sources:
+  - "010: playerpedia.bt"
+notes: |
+  Editor table, not referenced by Game.exe or LS3DF.dll.  56 records of
+  0xA68 bytes: a zero id, four 32-byte strings (name, name2, nickname and
+  a model name at 0x268) and zero fill.  Record 0 is a dummy ("none" /
+  "Chyba !!!").  The structure is verified; the field meanings are not.

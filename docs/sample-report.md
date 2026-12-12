@@ -7,12 +7,12 @@ MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia" \
   node tools/test_samples.js --all
 ```
 
-Result: **4596 files parsed, 0 failures.**
+Result: **4608 files parsed, 0 failures.**
 
 | Format | Files | OK |
 |---|---:|---:|
 | dat | 3244 | 3244 |
-| car_table | 103 | 103 |
+| car_table | 105 | 105 |
 | carcyclopedia | 2 | 2 |
 | carindex | 2 | 2 |
 | championship | 1 | 1 |
@@ -31,6 +31,14 @@ Result: **4596 files parsed, 0 failures.**
 | parnik_def | 1 | 1 |
 | particles_def | 1 | 1 |
 | playerindex_def | 1 | 1 |
+| playerpedia_def | 1 | 1 |
+| predmety_def | 2 | 2 |
+| sounds_dat | 1 | 1 |
+| tyres_bin | 1 | 1 |
+| vehicles_bin | 1 | 1 |
+| version_txt | 2 | 2 |
+| voices_def | 1 | 1 |
+| zidle_tbl | 1 | 1 |
 | road_bin | 99 | 99 |
 | clusters | 87 | 87 |
 | klz | 112 | 112 |

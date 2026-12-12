@@ -1,0 +1,81 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: sounds.dat.bt
+//   Purpose: Mafia: The City of Lost Heaven sound table
+//            (tables\sounds.dat)
+//   Synced with marvis-re: C_sound_table::LoadTables in game/tools.cpp and
+//            S_sound_group / S_sound_table / S_sound_param in game/tools.h.
+//
+//   Version 2 only.  The file has two counters, the groups (which the
+//   game skips) and the sounds, each with its editor name, files and
+//   parameter sets.
+//
+//   Header:
+//     uint version;        // 2
+//     uint nextGroupId;
+//     uint nextSoundId;
+//     uint numGroups;
+//     SOUND_GROUP groups[numGroups];   // 0x24 each
+//     uint numSounds;
+//     SOUND sounds[numSounds];
+//
+//   A sound's strings are a u32 length and the bytes (no terminator).
+//   Each file has its probability; each parameter set is 0x24 bytes
+//   (type byte, 3 padding, eight floats).
+//------------------------------------------------
+
+struct SOUND_GROUP
+{
+    char name[0x20];
+    int  id;
+};
+
+struct SOUND_PARAM
+{
+    uchar type        <comment="SOUNDPARAM_*">;
+    uchar padding[3];
+    float nearRange;
+    float farRange;
+    float mid;
+    float midVol;
+    float inAngle;
+    float outAngle;
+    float volume;
+    float outVol;
+};
+
+struct SOUND_FILE
+{
+    uint nameLen;
+    if (nameLen > 0)
+        char name[nameLen];
+    int  probability;
+};
+
+struct SOUND
+{
+    uint nameLen;
+    if (nameLen > 0)
+        char name[nameLen];
+    int   id;
+    int   group;
+    uchar numFiles;
+    uchar numParams;
+    SOUND_FILE files[numFiles] <optimize=false>;
+    if (numParams > 0)
+        SOUND_PARAM params[numParams] <optimize=false>;
+};
+
+struct SOUND_TABLE
+{
+    uint version;
+    uint nextGroupId;
+    uint nextSoundId;
+    uint numGroups;
+    SOUND_GROUP groups[numGroups] <optimize=false>;
+    uint numSounds;
+    SOUND sounds[numSounds] <optimize=false>;
+};
+
+SOUND_TABLE table;

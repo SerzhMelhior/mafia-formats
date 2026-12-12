@@ -6,6 +6,30 @@ All notable changes to this knowledge base are documented here.
 
 ### Format closure
 
+- `predmety_def`: new format.  `tables\predmety.def` is a headerless array
+  of 0xBC-byte `S_item_def`: name, flags, model, animation/sound/kind ids,
+  ammo and range values and six 8-byte fire steps.  35 records.
+- `voices_def`: new format.  `tables\voices.def` is a headerless array of
+  0xA4-byte `S_voice_def` (priority + 40 wave numbers); 214 records.
+- `sounds_dat`: new format.  `tables\sounds.dat` (version 2) holds 26 groups
+  and 311 variable-length sounds with files, chances and 0x24-byte parameter
+  sets.
+- `tyres_bin`: new format.  `tables\tyres.bin` (version 1) holds 4 tyres of
+  44 surfaces, each two 0x24-byte grip curves and four extra bytes.
+- `vehicles_bin`: new format.  `tables\vehicles.bin` (version 1) holds 89
+  cars with 1-2 levels; each level is a raw 0x1121-byte STCars structure.
+- `playerpedia_def`: new format.  `tables\playerpedia.def` is an editor
+  table of 56 records of 0xA68, four strings and zero fill; no game binary
+  references it.
+- `zidle_tbl`: new format.  `tables\zidle01.tbl` is the editor-table variant
+  without `sizeMinus4`, with 4 records, an end marker and a 17-byte data
+  block; no game binary references it.
+- `version_txt`: new format.  `tables\version.txt` is the two-letter data
+  language ("ru").
+- `car_table`: the container is also documented for `tables\vehicles.dat`
+  (version 10, 83 cars, 319 records, identical to car_table.dat) and
+  `tables\tyres.dat` (version 11, 2 cars, 18 records).  The sample run now
+  covers 105 files.
 - `load_def`: new format.  `tables\load.def` / `load.ver` is a headerless
   array of 0x44-byte `S_load_def` (mission, loading screen, text id).  The
   game reads at most 8000 bytes and finds the current mission.  load.def

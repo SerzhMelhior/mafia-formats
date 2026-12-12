@@ -1,0 +1,27 @@
+id: mafia.pc.vehicles_bin
+name: "Car level table"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/vehicles.bin"
+spec: format.ksy
+bt: ../../vehicles.bin.bt
+samples:
+  - note: "455635 bytes, 89 cars with 1 or 2 levels"
+sources:
+  - "010: vehicles.bin.bt"
+  - "marvis-re:game/vehicles/C_car.cpp (C_car::LoadLevelTables)"
+  - "marvis-re:game/vehicles/C_car.h (STCars)"
+notes: |
+  Version 1: each car has a size, 32-byte name and levels; each level a
+  size and an STCars structure.  car_size = 32 + 4 + sum(4 + level.size).
+  The game reads only the car whose name matches its model and skips the
+  rest.  89 cars, one or two levels each; level data is 0x1121 bytes of
+  STCars (see formats/chg/README.md).  vehicles.dat is the editor table
+  (format car_table).

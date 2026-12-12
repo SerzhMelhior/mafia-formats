@@ -1,0 +1,15 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: version.txt.bt
+//   Purpose: Mafia: The City of Lost Heaven data language
+//            (tables\version.txt)
+//   Synced with marvis-re: Main.cpp's version.txt reads (the data's
+//            language, two letters).
+//
+//   The file is two ASCII letters: "ru" in the shipped Russian data.
+//   Main.cpp reads tables\version.txt, then patch\version.txt, and uses the
+//   letters as the language for the text database.
+//------------------------------------------------
+
+char language[2] <comment="\"ru\", \"en\", ...">;

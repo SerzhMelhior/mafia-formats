@@ -1,6 +1,6 @@
 meta:
   id: mafia_car_table
-  title: Mafia mission car table
+  title: Mafia editor car/tyre tables
   application: "Mafia: The City of Lost Heaven"
   endian: le
   file-extension: dat

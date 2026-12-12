@@ -1,0 +1,23 @@
+id: mafia.pc.zidle_tbl
+name: "Editor object table"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: medium
+files:
+  - "Unpacked/tables/zidle01.tbl"
+spec: format.ksy
+bt: ../../zidle01.tbl.bt
+samples:
+  - note: "101 bytes: 34-byte header, 4 records, end marker and 17-byte data"
+sources:
+  - "010: zidle01.tbl.bt"
+notes: |
+  Editor artifact (no game binary references it).  The car_table container
+  without the leading sizeMinus4: magic 0x14448408, count 1, version 17,
+  marker 0xCCCC, recordCount 5, dataSize 17, four 12-byte records, a u16 end
+  marker 3 and 17 bytes of data (four floats 40, 0.2, 0.6, 8 and a zero).

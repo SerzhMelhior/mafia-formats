@@ -155,6 +155,66 @@ samples:
     sha256: "3e3ea50bfc3980c3d4a39287184bf2de21fff8e4879140bd784993c61def2bfb"
     note: "66 player civilian models"
 
+  - format: mafia.pc.playerpedia_def
+    path: "Unpacked/tables/playerpedia.def"
+    size: 149184
+    sha256: "792ed17ca68501051c02af8f6f871425264a76defc775753e839a53081b7f147"
+    note: "56 editor records of 0xA68"
+
+  - format: mafia.pc.predmety_def
+    path: "Unpacked/tables/predmety.def"
+    size: 6580
+    sha256: "29cba6ee58f1a5ddeef7e33a685fab69eed109fdae7be2b7906cb2e9f8092ca5"
+    note: "35 items of 0xBC"
+
+  - format: mafia.pc.sounds_dat
+    path: "Unpacked/tables/sounds.dat"
+    size: 39760
+    sha256: "564fb326d86b0007eb976dde9cdcae1dc6ab8422a61cc911776d86e6d53cfd07"
+    note: "26 groups, 311 sounds"
+
+  - format: mafia.pc.tyres_bin
+    path: "Unpacked/tables/tyres.bin"
+    size: 14968
+    sha256: "2b3af5fe90d9f5d6d0bbf3e6157c676f4356e865fae914aade3bf830ae01b1f6"
+    note: "4 tyres, 44 surfaces each"
+
+  - format: mafia.pc.car_table
+    path: "Unpacked/tables/tyres.dat"
+    size: 244
+    sha256: "5fb40bf44831e57e9c5179c1c565f12bbb347db808ba352a4827f163ef0ddfd3"
+    note: "editor tyre table, version 11"
+
+  - format: mafia.pc.vehicles_bin
+    path: "Unpacked/tables/vehicles.bin"
+    size: 455635
+    sha256: "33ef49e22031f53f606bcbdd33d10362122e8db263a5749fa02f0e4e1b21139d"
+    note: "89 cars with 1-2 STCars levels"
+
+  - format: mafia.pc.car_table
+    path: "Unpacked/tables/vehicles.dat"
+    size: 3856
+    sha256: "6beafdedb98c1a1938884f2219a3ca6adbde02f3420863e58e6d5415f5db4d59"
+    note: "editor car table, version 10; identical to car_table.dat"
+
+  - format: mafia.pc.version_txt
+    path: "Unpacked/tables/version.txt"
+    size: 2
+    sha256: "ed5ad332c106043712705210b4f3d1179e49c5cf426520c74cb8ec48b22b1961"
+    note: "\"ru\""
+
+  - format: mafia.pc.voices_def
+    path: "Unpacked/tables/voices.def"
+    size: 35096
+    sha256: "04d237e75a82d64ec34962715bcef0e891504b162223c8b21e9363ce055eeea9"
+    note: "214 voices of 0xA4"
+
+  - format: mafia.pc.zidle_tbl
+    path: "Unpacked/tables/zidle01.tbl"
+    size: 101
+    sha256: "c688c07a01399afa157589d237cf104b932d19898640add20435f4ba3b0ea270"
+    note: "editor object table, 4 records and a data block"
+
   - format: mafia.pc.scene2
     path: "MISSIONS/01.01-Pribytie/scene2.bin"
     size: 3005496
