@@ -6,6 +6,16 @@ All notable changes to this knowledge base are documented here.
 
 ### Format closure
 
+- `carindex`: new format.  `tables\carindex.def` is a headerless array of
+  `S_car_index`; the Kaitai spec and `carindex.bt` decode both shipped
+  layouts, 0xA4 bytes in `aa.dta` (no `segment_id`) and 0xA8 bytes in
+  `a8.dta` (with `segment_id`).  Because `InitSystem` opens `a8.dta` first,
+  the retail game reads the 0xA8 file; the Unpacked `.def` is the older 0xA4
+  copy and `.ver` is the 0xA8 one.  Both files hold 83 records (dummy, 81
+  cars, terminator); the only data value that differs is `lowgas`'s
+  manufacturer (`0x1000` -> `0`).  The records match the embedded
+  `S_car_index` of `carcyclopedia.def`/`.ver` at every index.  Verified: 2/2
+  files, 83 records each.
 - `carcyclopedia`: new format.  `tables\carcyclopedia.def` is a headerless
   array of `S_car_details`; the Kaitai spec and `carcyclopedia.bt` decode both
   shipped layouts, 0xC8 bytes in `aa.dta` (no `segment_id`) and 0xCC bytes in

@@ -35,6 +35,18 @@ samples:
     sha256: "8af9b013b3b3fe654d1395cab1fe28a3871412e466724c8df84da0429a5ac8e4"
     note: "0xCC layout, the a8.dta copy (with segment_id)"
 
+  - format: mafia.pc.carindex
+    path: "Unpacked/tables/carindex.def"
+    size: 13612
+    sha256: "b5782120765a14a18d1ef90a331e84d04a78e0efd759d48e8b45aa84bc246388"
+    note: "0xA4 layout, the aa.dta copy (no segment_id)"
+
+  - format: mafia.pc.carindex
+    path: "Unpacked/tables/carindex.ver"
+    size: 13944
+    sha256: "e9ad5f72a27c8a3641dc10765e8b53c2b4dbc140ff8083ec12ea919e2bfcce26"
+    note: "0xA8 layout, the a8.dta copy (with segment_id)"
+
   - format: mafia.pc.scene2
     path: "MISSIONS/01.01-Pribytie/scene2.bin"
     size: 3005496

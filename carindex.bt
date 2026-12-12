@@ -1,0 +1,81 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: carindex.bt
+//   Purpose: Mafia: The City of Lost Heaven car table
+//            (tables\carindex.def, tables\carindex.ver)
+//   Synced with marvis-re: G_CarDatabase::Init and S_car_index in
+//            game/ui/g_loadsave.h.
+//
+//   The file is a headerless array of S_car_index records; the game reads
+//   the whole file and computes
+//     num_cars = size / sizeof(S_car_index)
+//   Two layouts are shipped:
+//     carindex.def  record 0xA4  without segment_id
+//                   (aa.dta; the Unpacked\ tables copy)
+//     carindex.ver  record 0xA8  with segment_id
+//                   (a8.dta; the layout the retail game reads)
+//   InitSystem opens a8.dta first, so dtaOpen("tables\\carindex.def") finds
+//   a8.dta's 0xA8 file before aa.dta's old 0xA4 one.  A loose
+//   carindex.def with the 0xA4 layout would be read with the 0xA8 stride,
+//   so use the a8.dta content for a loose override.
+//
+//   Record 0 is a dummy ("-"), records 1..81 are the 81 cars and record 82
+//   is an empty terminator.  The same records (the first 0xA4 or 0xA8
+//   bytes) are embedded in tables\carcyclopedia.def / carcyclopedia.ver.
+//
+//   Only one data value differs between the two shipped files: record 65
+//   ("lowgas") has manufacturer 0x1000 in the old file and 0 in the new.
+//
+//   Fields:
+//     id ("fordttud"), wreck model ("fordTrun.I3D"), shadow model
+//     ("fordTrunS.i3d") and display name ("Bolt Ace Tudor"), 32 bytes each;
+//     manufacturer   bit per manufacturer (GetCarsByManufacturer);
+//     race_cars      bits the car enables after a race win (RaceCarsAddWin);
+//     car_class      class mask (GetCarsByClass, IsEnabledForChampionship);
+//     steal_mask     letters' bits for EnableSteal (CanSteal);
+//     steal_time     the theft's duration in milliseconds (GetStealTime);
+//     unknown_94     0 in every record;
+//     civil_mask     player civilian models allowed to drive it;
+//     doors          1 open car, 2 coupe/tudor, 4 fordor;
+//     freeride_mask  free-ride letter bits (IsEnabledForFreeride);
+//     segment_id     0xA8 layout only (PS2's GetSegmentIdFromCarIdG).
+//
+//   The high bits of the car descriptor are not stored here: the game packs
+//   index in the low 16 bits, level in 16..23 and variant in 24..31
+//   (CAR_INDEX_MASK, CAR_LEVEL_SHIFT, CAR_VARIANT_SHIFT).
+//------------------------------------------------
+
+// The new layout adds segment_id.  For the shipped 83-record files the
+// size distinguishes them: 13944 % 168 == 0, while 13612 % 168 == 4.
+local int gRecordSize = (FileSize() % 0xA8) == 0 ? 0xA8 : 0xA4;
+local int gCount = (int)(FileSize() / gRecordSize);
+
+struct CAR_INDEX
+{
+    local int newLayout = (FileSize() % 0xA8) == 0;
+    char id[0x20]           <comment="\"fordttud\"">;
+    char wreckModel[0x20]   <comment="\"fordTrun.I3D\"">;
+    char shadowModel[0x20]  <comment="\"fordTrunS.i3d\"">;
+    char name[0x20]         <comment="\"Bolt Ace Tudor\"">;
+    uint manufacturer       <comment="bit per manufacturer">;
+    uint raceCars           <comment="race win bits">;
+    uint carClass           <comment="class bits">;
+    uint stealMask          <comment="letters' bits for EnableSteal">;
+    uint stealTime          <comment="milliseconds">;
+    uint unknown94          <comment="0 in every row">;
+    uint civilMask          <comment="allowed player civilian models">;
+    uint doors              <comment="1 open car, 2 coupe/tudor, 4 fordor">;
+    uint freerideMask       <comment="free-ride letter bits, bit 25 = Z">;
+    if (newLayout)
+        uint segmentId      <comment="PS2 GetSegmentIdFromCarIdG">;
+};
+
+if (FileSize() > 0 && FileSize() % gRecordSize == 0)
+{
+    CAR_INDEX records[gCount] <optimize=false>;
+}
+else
+{
+    Warning("carindex: size %d is not a multiple of %d", FileSize(), gRecordSize);
+}

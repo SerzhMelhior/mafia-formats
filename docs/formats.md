@@ -10,6 +10,7 @@ The canonical format specs live in `formats/` in the repository.
 | `mafia.pc.cache_bin` | `formats/cache_bin` | verified Kaitai |
 | `mafia.pc.car_table` | `formats/car_table` | verified Kaitai |
 | `mafia.pc.carcyclopedia` | `formats/carcyclopedia` | verified Kaitai |
+| `mafia.pc.carindex` | `formats/carindex` | verified Kaitai |
 | `mafia.pc.check_bin` | `formats/check_bin` | verified Kaitai |
 | `mafia.pc.chg` | `formats/chg` | verified Kaitai |
 | `mafia.pc.clusters` | `formats/clusters` | verified Kaitai |

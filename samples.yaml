@@ -16,6 +16,8 @@ formats:
     include: ["**/car_table.dat"]
   carcyclopedia:
     include: ["**/carcyclopedia.def", "**/carcyclopedia.ver"]
+  carindex:
+    include: ["**/carindex.def", "**/carindex.ver"]
   check_bin:
     include: ["**/check.bin"]
   effects_bin:
