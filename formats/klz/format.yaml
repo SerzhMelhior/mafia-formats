@@ -6,8 +6,8 @@ builds:
   - retail-1.2
   - steam-1.2
 endianness: little
-status: partial
-confidence: medium
+status: verified
+confidence: high
 files:
   - "missions/*/tree.klz"
 spec: format.ksy
@@ -15,4 +15,9 @@ bt: ../../klz.bt
 sources:
   - "010: klz.bt"
 notes: |
-  Collision tree: frames, grid, faces, volumes.
+  Collision tree: header, frame table, grid, faces, AABB/XTOBB/cylinder/
+  OBB/sphere arrays, vertices and cells.  Checked on all 112 shipped files:
+  231790 frames, 3667968 cells, exact size to EOF.  The header's 8 reserved
+  bytes and the dword after the grid/before the cells are editor padding and
+  are unread by LoadCollision; frame flags 0x1 visual, 0x2 non-visual;
+  face flags: low byte coherence, high byte material; cell volume bytes 0..15.

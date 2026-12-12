@@ -22,10 +22,12 @@ seq:
     type: u4
   - id: num_frames
     type: u4
-  - id: unknown_10
+  - id: reserved_10
     type: u4
-  - id: unknown_14
+    doc: editor value 326..384; LoadCollision reads none of the 8 header bytes
+  - id: reserved_14
     type: u4
+    doc: 0 in all 112 shipped files
   - id: frame_offsets
     type: u4
     repeat: expr
@@ -61,6 +63,7 @@ types:
     seq:
       - id: flags
         type: u4
+        doc: KLZF_VISUAL 0x1; 0x2 is seen on non-visual frames; 0x3 on both
       - id: name
         type: strz
         encoding: ASCII
@@ -73,6 +76,7 @@ types:
     seq:
       - id: flags
         type: u4
+        doc: low byte = coherence code 0..7, high byte = material; 0x20 disabled, 0x80 nonface, 0x100 reversed after load
       - id: vertices
         type: u4
         repeat: expr
@@ -175,10 +179,11 @@ types:
         type: volref
         repeat: expr
         repeat-expr: num_volumes
-      - id: flags
+      - id: volume_bytes
         type: u1
         repeat: expr
         repeat-expr: num_volumes
+        doc: one byte per volume (0..15 in shipped files); no test reads it
       - id: padding
         type: u1
         repeat: expr
@@ -246,8 +251,9 @@ types:
         type: f4
         repeat: expr
         repeat-expr: height + 1
-      - id: unknown_after_grid
+      - id: reserved_after_grid
         type: u4
+        doc: 0x3E2D6123 in all 112 files; the loader skips one dword here
       - id: faces
         type: face
         repeat: expr
@@ -276,8 +282,9 @@ types:
         type: vector3
         repeat: expr
         repeat-expr: num_vertices
-      - id: unknown_after_vertices
+      - id: reserved_after_vertices
         type: u4
+        doc: 0x3E2D6223 in all 112 files; the loader skips one dword here
       - id: cells
         type: cell
         repeat: expr

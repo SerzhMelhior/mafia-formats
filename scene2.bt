@@ -1079,8 +1079,30 @@ struct NODE
     }
     else
     {
+        // 0x4063 is tag + 8 bytes in every shipped file: the first dword is
+        // 6/10 in normal chunks and a float in some; the second is the out
+        // volume.  The size field cannot be trusted here.
+        if (tag == 0x4063)
+        {
+            FSeek(nodeStart + 2);
+            uint32 soundOutVolA;
+            float  soundOutVolB;
+            nodeEnd = nodeStart + 10;
+        }
+        // Init scripts: scan for 0xAE51.  One mission stores a first node
+        // whose size/script length are smaller than the written source.
+        else if (tag == 0xAE50)
+        {
+            while (FTell() + 6 <= nodeEnd)
+            {
+                if (ReadUShort(FTell()) == 0xAE51)
+                    NODE child;
+                else
+                    FSkip(1);
+            }
+        }
         //----- containers -----------------------------------------
-        if (tag == 0x4000 ||    // Objects section
+        else if (tag == 0x4000 ||    // Objects section
             tag == 0x4010 ||    // Object
             tag == 0x4020 ||    // Sector reference
             tag == 0x4040 ||    // Light properties
@@ -1088,7 +1110,6 @@ struct NODE
             tag == 0xAE20 ||    // Object definitions section
             tag == 0xAE21 ||    // Object definition
             tag == 0xAE02 ||    // Unknown section (contains 0xAE03 entries)
-            tag == 0xAE50 ||    // Init scripts section
             tag == 0xB110)      // Lens flare parameters
         {
             if (tag == 0xAE21)

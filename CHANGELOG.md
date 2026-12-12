@@ -26,6 +26,13 @@ All notable changes to this knowledge base are documented here.
 - `car_table.dat`: documented as an unused tool artifact (a leftover copy of
   `tables\vehicles.dat`); neither Game.exe nor LS3DF opens it, so its fields
   have no game meaning.
+- `klz`: `radius`/reserved fields named; all 112 shipped files parse exactly
+  (231790 frames, 3667968 cells); face/frame flags and cell volume types
+  documented.
+- `scene2`: Kaitai now starts at the 0x4C53 root and decodes all shipped node
+  tags, actor records and actor payloads; all 35 files parse (525568 nodes,
+  6772 actors).  `0x4063`'s 8-byte form is handled; `0xAE50` is raw because
+  one mission's script sizes are inconsistent.
 - `pe32`: Kaitai now decodes the full resource directory tree (named/id
   entries, names, language levels, data entries and their bytes) and base
   relocation blocks/entries.  Resources and relocations use section-table

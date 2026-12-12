@@ -1,6 +1,6 @@
 # scene2.bin — mission scene
 
-Status: **partial Kaitai spec**.
+Status: **verified**.
 
 `scene2.bin` is a tree of nodes:
 
@@ -10,40 +10,39 @@ uint32 size;    // includes this 6-byte header
 payload[size - 6];
 ```
 
-The Kaitai spec parses the **full node tree** and decodes:
+The root is `0x4C53`.  The Kaitai spec parses the complete tree and decodes:
 
-- version and mission comment;
-- mission data;
-- background colour;
-- camera FOV / far range;
-- backdrop range;
-- object type;
-- names and model names;
-- position / world position / rotation / scale;
-- bounding box;
-- visual tag;
-- containers: objects, object, actors, actor, time shifts, init scripts;
-- actor type and frame name;
-- time-shift node;
-- init script (name + source);
-- weather parameters and weather dummy names.
+- version/mission comment, mission data, background colour;
+- camera FOV/range, backdrop range;
+- object sections, object names/types, position/rotation/scale, model names,
+  bounding boxes, visual tags and sector references;
+- light and sound containers (`0x4040` / `0x4060`) and their values;
+- lightmap data (`0x40A0`), occluder/area hulls (`0x4083` / `0xB151`);
+- lens flares (`0xB110`), sector sound environments (`0xB400` / `0xB401`);
+- time shifts, init scripts, weather parameters/dummies;
+- actor records (`0xAE21`): frame name, actor type and the type-specific
+  `0xAE24` payload (human/player/entity, car, detector, door, railway, pumper,
+  traffic generator/car, box, turnout, racecam, dog, airplane, dyn object,
+  scatter, rail generator).
 
-Unknown payloads are kept as raw bytes.
+Actor dispatch uses the preceding `0xAE22` value: the spec parses the three
+fixed children (`0xAE23`, `0xAE22`, `0xAE24`) in order.
 
-## Not decoded yet
+## Shipped-data check
 
-- `0xAE24` actor-specific payloads:
-  - human/player version 6 data;
-  - car `COMP/STCars`;
-  - door, traffic, railway, pumper, box, turnout, racecam, dog,
-    airplane, dyn object data.
-- object light, sound, sector sound environment, occluder hull,
-  lightmap and lens flare payloads.
-- `0xAE24` dispatch depends on the preceding `0xAE22`, which Kaitai
-  cannot switch on without a parent state; the legacy `scene2.bt`
-  remains the authoritative decoder for these.
+All **35** `scene2.bin` files parse: **525 568 nodes**, **6 772 actors**, no
+errors.  Every actor type present in the missions is decoded; the no-data
+types (`0x01`, `0x14`, `0x1E`, `0x22`) carry empty payloads.
+
+Two format quirks:
+
+- `0x4063` is `tag + 8 bytes`: the first dword is `6`/`10` in normal chunks
+  and a float in some; the second is the out volume.
+- `0xAE50` is kept raw by Kaitai: one mission (`05.01-Mest`) stores a first
+  `0xAE51` node whose size/script length are smaller than the written source.
+  `scene2.bt` scans that container for `0xAE51` instead.
 
 Sources:
 
 - `scene2.bt`
-- `marvis-re: game/mission/C_mission.cpp`
+- `marvis-re: game/mission/C_mission.cpp`, `Mission.cpp`

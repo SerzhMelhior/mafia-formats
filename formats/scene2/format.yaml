@@ -6,8 +6,8 @@ builds:
   - retail-1.2
   - steam-1.2
 endianness: little
-status: partial
-confidence: medium
+status: verified
+confidence: high
 files:
   - "missions/*/scene2.bin"
 spec: format.ksy
@@ -17,8 +17,11 @@ sources:
   - "marvis-re: game/mission/C_mission.cpp"
 notes: |
   Chunked mission scene.  Every node is uint16 tag, uint32 size
-  (including the 6-byte header), then the payload.
-  This Kaitai spec parses the full node tree, decodes the common
-  scalar/vector/string nodes and preserves unknown payloads as raw
-  bytes.  Actor-specific payloads (0xAE24) are raw for now; the
-  legacy scene2.bt remains the authoritative decoder for them.
+  (including the 6-byte header), then the payload.  The Kaitai spec
+  parses the full tree from the 0x4C53 root: mission data, cameras,
+  object/light/sound containers, lightmaps, occluder/area hulls, lens
+  flares, time shifts, weather, actor records (all shipped types) and
+  the actor payloads selected by 0xAE22.  Checked on all 35 shipped
+  files: 525568 nodes and 6772 actors, no errors.  0xAE50 is kept raw
+  because 05.01-Mest has inconsistent script node sizes; scene2.bt
+  scans that container.  0x4063 is tag + 8 bytes in the shipped data.

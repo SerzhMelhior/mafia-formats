@@ -12,8 +12,8 @@
 //     u32  version;        // 5 = Mafia
 //     u32  dataOffset;     // start of the level data
 //     u32  numFrames;
-//     u32  unknown_10;
-//     u32  unknown_14;
+//     u32  reserved_10;    // 326..384; LoadCollision reads none of it
+//     u32  reserved_14;    // 0 in all shipped files
 //
 //   Then:
 //     u32 frameOffsets[numFrames];  // from header start
@@ -116,7 +116,7 @@ struct KLZ_CELL
     if (numVolumes > 0 && numVolumes < 1000000)
     {
         KLZ_VOLREF refs[numVolumes] <optimize=false>;
-        uchar flags[numVolumes] <comment="one byte per volume">;
+        uchar volumeBytes[numVolumes] <comment="one byte per volume (0..15); no test reads it">;
         local int pad = numVolumes % 4;
         if (pad != 0)
             FSkip(4 - pad);
@@ -159,7 +159,7 @@ struct KLZ_LEVEL
     if (height > 0 && height < 100000)
         float gridZ[height + 1] <comment="grid row edges">;
 
-    uint32 unknownAfterGrid <comment="one dword after grid_z">;
+    uint32 reservedAfterGrid <comment="0x3E2D6123 in all files; loader skips one dword">;
 
     if (numFaces > 0 && numFaces < 10000000)
         KLZ_FACE faces[numFaces] <optimize=true>;
@@ -176,7 +176,7 @@ struct KLZ_LEVEL
     if (numVertices > 0 && numVertices < 10000000)
         VECTOR3 vertices[numVertices] <optimize=true>;
 
-    uint32 unknownAfterVertices <comment="one dword after the vertices">;
+    uint32 reservedAfterVertices <comment="0x3E2D6223 in all files; loader skips one dword">;
 
     local int cellCount = width * height;
     if (cellCount > 0 && cellCount < 1000000)
@@ -189,8 +189,8 @@ struct KLZ_FILE
     uint32 version <comment="5 = Mafia">;
     uint32 dataOffset;
     uint32 numFrames;
-    uint32 unknown_10;
-    uint32 unknown_14;
+    uint32 reserved_10 <comment="326..384; LoadCollision reads none of it">;
+    uint32 reserved_14 <comment="0 in all shipped files">;
 
     if (magic != "GifC")
         Warning("klz: unexpected magic %s", magic);
