@@ -83,6 +83,30 @@ samples:
     sha256: "1de9545edb158be896dadc2756ec5f9f4fc80f27ee761b08fbdb76c8f06c29f"
     note: "234-record original credits, Windows-1250"
 
+  - format: mafia.pc.lang_def
+    path: "Unpacked/tables/lang_en.def"
+    size: 568
+    sha256: "4fed92e65c896273836956e8e3eaad45eb503752e762f12d30bf1af186d88311"
+    note: "English, _lat, Windows-1252"
+
+  - format: mafia.pc.lang_def
+    path: "Unpacked/tables/lang_cz.def"
+    size: 568
+    sha256: "ace9e0b76587d8034afb5386833dfa24a65d62444090644ccc4b3b25d12e9b7c"
+    note: "Czech, _lat, Windows-1250"
+
+  - format: mafia.pc.lang_def
+    path: "Unpacked/tables/lang_de.def"
+    size: 568
+    sha256: "fc5082ea58f5cdae84d4305bc0db63a723c953bb87c62f387c6803d4c3c6aa1c"
+    note: "German, _lat, identical to English"
+
+  - format: mafia.pc.lang_def
+    path: "Unpacked/tables/lang_ru.def"
+    size: 568
+    sha256: "ea73b1fa76e3b12b32a30128bb477d7153c7aee6b5302a1a42cdd3490128793b"
+    note: "Russian, _cyr, Windows-1251"
+
   - format: mafia.pc.effects_tbl
     path: "Unpacked/tables/effects.tbl"
     size: 72391

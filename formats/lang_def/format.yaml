@@ -1,0 +1,29 @@
+id: mafia.pc.lang_def
+name: "Language table"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/lang_*.def"
+  - "tables/lang_*.def"
+spec: format.ksy
+bt: ../../lang.def.bt
+samples:
+  - note: "568 bytes each: lang_en, lang_cz, lang_de, lang_ru; the loose lang_ru.def is identical"
+sources:
+  - "010: lang.def.bt"
+  - "marvis-re:game/ui/g_indicators.h (S_language)"
+  - "marvis-re:game/ui/g_indicators.cpp (LanguageSelect, LoadFont, OutText)"
+notes: |
+  One fixed 0x238 = 568-byte S_language: "Lang", language (two letters),
+  name[32], font_suffix[8], num_chars (0x100), unknown_34 (0), and
+  chars[256] mapping each text byte to a GMF glyph slot.  0 = no glyph,
+  1..0xff = a glyph, above 0xff = an accent composite (high byte accent
+  & 0x7f, bit 15 lowers it, low byte base glyph).  en/de use the same
+  Windows-1252 table, cz is Windows-1250 (34 differing bytes) and ru is
+  Windows-1251 without composites.  The suffix selects font<n><suffix>.

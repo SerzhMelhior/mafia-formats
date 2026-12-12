@@ -1,0 +1,50 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: lang.def.bt
+//   Purpose: Mafia: The City of Lost Heaven language tables
+//            (tables\lang_<xx>.def, also tables\lang_cz.def for the credits)
+//   Synced with marvis-re: S_language in game/ui/g_indicators.h,
+//            G_IndicatorsClass::LanguageSelect and LoadFont in
+//            game/ui/g_indicators.cpp.
+//
+//   One fixed S_language record, 0x238 = 568 bytes:
+//     char   magic[4];        // "Lang"
+//     uint   language;        // two letters, the first in the low byte
+//     char   name[0x20];      // "English", "Russian", ...
+//     char   fontSuffix[8];   // "_lat" or "_cyr", appended to font<n>
+//     uint   numChars;        // 0x100
+//     uint   unknown34;       // 0
+//     ushort chars[0x100];    // text byte -> GMF glyph slot
+//
+//   chars maps each byte of the game text to one of the 256 GMF glyphs:
+//     0            no glyph
+//     1..0xff      a glyph slot
+//     > 0xff       an accent composite: high byte = accent glyph & 0x7f,
+//                  bit 15 lowers the accent by .12 of the size, low byte
+//                  = the base glyph (0 for an accent alone)
+//
+//   Encoding of the mapped text:
+//     lang_en / lang_de  Windows-1252, identical tables
+//     lang_cz            Windows-1250 (34 bytes differ from en for Czech)
+//     lang_ru            Windows-1251, no composites
+//
+//   The Czech table is also loaded for the credits whatever the game
+//   language, so the credits always use the "_lat" font.
+//------------------------------------------------
+
+struct LANG_DEF
+{
+    char   magic[4]        <comment="\"Lang\"">;
+    uint   language        <comment="'en', 'cz', 'de', 'ru' (first letter low)">;
+    char   name[0x20]      <comment="\"English\"">;
+    char   fontSuffix[8]   <comment="\"_lat\" or \"_cyr\"">;
+    uint   numChars        <comment="0x100">;
+    uint   unknown34       <comment="0">;
+    ushort chars[0x100]    <optimize=false, comment="text byte -> glyph slot">;
+};
+
+if (FileSize() != 0x238)
+    Warning("lang: expected 568 bytes, found %d", FileSize());
+
+LANG_DEF language;

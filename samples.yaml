@@ -30,6 +30,8 @@ formats:
     include: ["**/championship.def"]
   credits:
     include: ["**/credits.def"]
+  lang_def:
+    include: ["**/lang_*.def"]
   textdb_xx_def:
     include: ["**/textdb_*.def"]
   mnu:

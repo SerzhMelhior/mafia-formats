@@ -6,6 +6,15 @@ All notable changes to this knowledge base are documented here.
 
 ### Format closure
 
+- `lang_def`: new format.  `tables\lang_<xx>.def` is one 568-byte
+  `S_language`: `"Lang"`, language (two letters), name, font suffix,
+  `num_chars` (0x100), a zero dword and `chars[256]` mapping each text byte
+  to a GMF glyph slot.  0 means no glyph; above 0xFF is an accent composite
+  (high byte accent & 0x7f, bit 15 lowers it, low byte base glyph).  English
+  and German share an identical Windows-1252 table, Czech has 34 different
+  Windows-1250 bytes and Russian is Windows-1251 without composites.  The
+  Czech table also drives the credits.  All 4 files and the loose Russian
+  copy parse (5/5).
 - `circuits`: new format.  `tables\circuits.def` is a headerless array of
   0x88-byte `S_circuit_def`: title, mission folder, racer count, a zero
   dword and fast/slow reference times for eight car classes.  11 records,

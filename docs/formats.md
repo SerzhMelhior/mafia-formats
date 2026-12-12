@@ -24,6 +24,7 @@ The canonical format specs live in `formats/` in the repository.
 | `mafia.pc.gmf` | `formats/gmf` | verified Kaitai |
 | `mafia.pc.ijoy_dll` | `formats/ijoy_dll` | verified Kaitai PE32 |
 | `mafia.pc.klz` | `formats/klz` | verified Kaitai |
+| `mafia.pc.lang_def` | `formats/lang_def` | verified Kaitai |
 | `mafia.pc.ls3d` | `formats/ls3d` | verified shared definitions |
 | `mafia.pc.ls3df_dll` | `formats/ls3df_dll` | verified Kaitai PE32 |
 | `mafia.pc.menu_def` | `formats/menu_def` | verified Kaitai |
