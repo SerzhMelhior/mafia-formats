@@ -119,6 +119,42 @@ samples:
     sha256: "afffbdad494d50ff227bd47e39fa5381243aef6cde5dd590d634a0c2f252d997"
     note: "companion text index of effects 0..91"
 
+  - format: mafia.pc.load_def
+    path: "Unpacked/tables/load.def"
+    size: 6732
+    sha256: "57afc90b4e608db2583d6a80d0c3861864d6c5a1f8d760c6c250df1101dbbe33"
+    note: "99 records, the aa.dta copy"
+
+  - format: mafia.pc.load_def
+    path: "Unpacked/tables/load.ver"
+    size: 6800
+    sha256: "ebca5adad3245ebcc4876f4ae2ed095ec16769db3602900a812ed0049b14bc30"
+    note: "100 records, the a8.dta copy"
+
+  - format: mafia.pc.materials_def
+    path: "Unpacked/tables/materials.def"
+    size: 17296
+    sha256: "b0daf0411ff01015d9be22ecf7f4ea3da1a4175d4cdd61214cf8e92587736183"
+    note: "47 surface materials"
+
+  - format: mafia.pc.parnik_def
+    path: "Unpacked/tables/parnik.def"
+    size: 680
+    sha256: "8197e9c28c4383f1e77b1f6a372cd7b8b1ac416e96733d969959014b57f46bf2"
+    note: "4 routes x 7 nodes"
+
+  - format: mafia.pc.particles_def
+    path: "Unpacked/tables/particles.def"
+    size: 3772
+    sha256: "8fec3d98ae5ab801b98bfd4b73212511a90f89575b024c344326770aa9ca1a64"
+    note: "23 car particle emitters"
+
+  - format: mafia.pc.playerindex_def
+    path: "Unpacked/tables/playerindex.def"
+    size: 2376
+    sha256: "3e3ea50bfc3980c3d4a39287184bf2de21fff8e4879140bd784993c61def2bfb"
+    note: "66 player civilian models"
+
   - format: mafia.pc.scene2
     path: "MISSIONS/01.01-Pribytie/scene2.bin"
     size: 3005496

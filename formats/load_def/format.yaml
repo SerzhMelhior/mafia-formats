@@ -1,0 +1,29 @@
+id: mafia.pc.load_def
+name: "Loading screens"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/load.def"
+  - "Unpacked/tables/load.ver"
+  - "tables/load.def"
+spec: format.ksy
+bt: ../../load.def.bt
+samples:
+  - note: "load.def 99 records, load.ver 100 records, the loose load.def 112 records"
+sources:
+  - "010: load.def.bt"
+  - "marvis-re:game/ui/g_m_func.cpp (S_load_def, GM_LoadProgress::OnCreate)"
+  - "marvis-re:game/Main.cpp (archive order)"
+notes: |
+  Headerless array of 0x44-byte S_load_def records (mission[32],
+  picture[32], name_id).  The game reads at most 8000 bytes and computes
+  count = read / 0x44.  load.def (aa.dta) has 99 records, load.ver
+  (a8.dta, opened first) has 100; they differ in record 21's name id,
+  record 25's picture/name and one extra last record.  The loose
+  tables\load.def is a 112-record localisation.

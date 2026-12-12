@@ -1,0 +1,40 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: load.def.bt
+//   Purpose: Mafia: The City of Lost Heaven loading screens
+//            (tables\load.def, tables\load.ver)
+//   Synced with marvis-re: S_load_def and GM_LoadProgress::OnCreate in
+//            game/ui/g_m_func.cpp.
+//
+//   A headerless array of fixed 0x44-byte S_load_def records; the game
+//   reads at most LOAD_DEF_SIZE = 8000 bytes and computes
+//     count = read / sizeof(S_load_def)
+//   then finds the entry whose mission matches the current mission.
+//
+//   Record:
+//     char mission[0x20];   // the mission folder, "mise01"
+//     char picture[0x20];   // the loading screen, "M01.tga"
+//     uint nameId;          // 0x40, the mission's text database id, 0 for none
+//
+//   Shipped variants:
+//     load.def  6732 bytes = 99 records  (aa.dta, Unpacked copy)
+//     load.ver  6800 bytes = 100 records (a8.dta; a8 opens first)
+//     tables\load.def at the game root is a loose 112-record localisation
+//   The .ver differs from the .def in record 21's name id, record 25's
+//   picture/name, and one extra last record (mise06-autodrom_mirror).
+//------------------------------------------------
+
+struct LOAD_DEF
+{
+    char mission[0x20] <comment="\"mise01\"">;
+    char picture[0x20] <comment="\"M01.tga\"">;
+    uint nameId        <comment="text database id, 0 for none">;
+};
+
+local int gRecordSize = 0x44;
+local int gCount = (int)(FileSize() / gRecordSize);
+if (FileSize() % gRecordSize != 0)
+    Warning("load: size %d is not a multiple of %d", FileSize(), gRecordSize);
+
+LOAD_DEF entries[gCount] <optimize=false>;

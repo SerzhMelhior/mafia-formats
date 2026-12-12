@@ -1,0 +1,25 @@
+id: mafia.pc.parnik_def
+name: "Steamship routes"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/parnik.def"
+spec: format.ksy
+bt: ../../parnik.bt
+samples:
+  - note: "680 bytes: routes=4, nodes=7, 28 nodes of 0x18"
+sources:
+  - "010: parnik.bt"
+  - "marvis-re:game/actors/C_bridge.h (G_ParnikUzel, PARNIK_ROUTES, PARNIK_NODES)"
+  - "marvis-re:game/actors/C_bridge.cpp (C_bridge::LoadData)"
+notes: |
+  Two ints (routes = 4, nodes = 7), then 4 x 7 fixed route nodes of 0x18
+  bytes (position and direction, three floats each).  The counts are read
+  but the game always reads sizeof(uzly), so the array does not depend on
+  them.  The four routes are the two steamships' paths.

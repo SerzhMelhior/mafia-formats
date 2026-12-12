@@ -25,11 +25,16 @@ The canonical format specs live in `formats/` in the repository.
 | `mafia.pc.ijoy_dll` | `formats/ijoy_dll` | verified Kaitai PE32 |
 | `mafia.pc.klz` | `formats/klz` | verified Kaitai |
 | `mafia.pc.lang_def` | `formats/lang_def` | verified Kaitai |
+| `mafia.pc.load_def` | `formats/load_def` | verified Kaitai |
 | `mafia.pc.ls3d` | `formats/ls3d` | verified shared definitions |
 | `mafia.pc.ls3df_dll` | `formats/ls3df_dll` | verified Kaitai PE32 |
+| `mafia.pc.materials_def` | `formats/materials_def` | verified Kaitai |
 | `mafia.pc.menu_def` | `formats/menu_def` | verified Kaitai |
 | `mafia.pc.mnu` | `formats/mnu` | verified Kaitai |
+| `mafia.pc.parnik_def` | `formats/parnik_def` | verified Kaitai |
+| `mafia.pc.particles_def` | `formats/particles_def` | verified Kaitai |
 | `mafia.pc.pe32` | `formats/pe32` | verified Kaitai generic |
+| `mafia.pc.playerindex_def` | `formats/playerindex_def` | verified Kaitai |
 | `mafia.pc.rep` | `formats/rep` | verified Kaitai |
 | `mafia.pc.road_bin` | `formats/road_bin` | verified Kaitai |
 | `mafia.pc.rw_data_dll` | `formats/rw_data_dll` | verified Kaitai PE32 |

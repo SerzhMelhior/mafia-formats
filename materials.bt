@@ -1,0 +1,71 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: materials.bt
+//   Purpose: Mafia: The City of Lost Heaven surface materials
+//            (tables\materials.def)
+//   Synced with marvis-re: S_material_def and LoadMaterialsFromBin in
+//            game/g_material.h / game/g_material.cpp.
+//
+//   A headerless array of fixed 0x170-byte S_material_def records; the
+//   game computes
+//     numOfMaterials = size / sizeof(S_material_def)
+//
+//   Record:
+//     char name[0x20];          // the editor's Czech name ("Asfalt")
+//     int  stepSound;           // 0x20, step sound id, 0 for none
+//     int  shotSound;           // 0x24, shot-hit sound id, -1 for none
+//     int  cartridgeSound;      // 0x28
+//     int  shellSound;          // 0x2c
+//     int  strikeSounds[3];     // 0x30, by the weapon in the right hand
+//     int  hole;                // 0x3c, track texture / hole model, -1 none
+//     int  particle;            // 0x40, shot-hit effect, -1 none
+//     uchar unknown44[0xc4];    // 0x44, zero in every record
+//     float friction;           // 0x108
+//     float bounce;             // 0x10c
+//     float bumpFlatMax;        // 0x110
+//     float bumpFlatMin;        // 0x114
+//     float bumpLenMax;         // 0x118
+//     float bumpLenMin;         // 0x11c
+//     float bumpHeightMax;      // 0x120
+//     int  wheelFastParticle;   // 0x124
+//     int  wheelParticle;       // 0x128
+//     int  bodyParticle;        // 0x12c
+//     int  grenadeSound;        // 0x130, bottle/grenade hit
+//     int  unknown134[15];      // 0x134, unread ids: -1/0 or 233..344
+//
+//   The shipped file has 47 records (17296 bytes); the first is the
+//   "Neplatny" (invalid) row with -1 sounds, the rest are surfaces.
+//------------------------------------------------
+
+struct MATERIAL_DEF
+{
+    char  name[0x20]        <comment="Czech editor name">;
+    int   stepSound         <comment="0 for none">;
+    int   shotSound         <comment="-1 for none">;
+    int   cartridgeSound;
+    int   shellSound;
+    int   strikeSounds[3]   <optimize=false>;
+    int   hole              <comment="-1 for none">;
+    int   particle          <comment="-1 for none">;
+    uchar unknown44[0xc4]   <optimize=false, comment="zero">;
+    float friction;
+    float bounce;
+    float bumpFlatMax;
+    float bumpFlatMin;
+    float bumpLenMax;
+    float bumpLenMin;
+    float bumpHeightMax;
+    int   wheelFastParticle;
+    int   wheelParticle;
+    int   bodyParticle;
+    int   grenadeSound;
+    int   unknown134[15]    <optimize=false, comment="unread ids">;
+};
+
+local int gRecordSize = 0x170;
+local int gCount = (int)(FileSize() / gRecordSize);
+if (FileSize() % gRecordSize != 0)
+    Warning("materials: size %d is not a multiple of %d", FileSize(), gRecordSize);
+
+MATERIAL_DEF materials[gCount] <optimize=false>;

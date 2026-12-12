@@ -1,0 +1,25 @@
+id: mafia.pc.playerindex_def
+name: "Player civilian models"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/playerindex.def"
+spec: format.ksy
+bt: ../../playerindex.bt
+samples:
+  - note: "2376 bytes, 66 records of 0x24"
+sources:
+  - "010: playerindex.bt"
+  - "marvis-re:game/ui/g_loadsave.h (S_player_index)"
+  - "marvis-re:game/ui/g_loadsave.cpp (G_CarDatabase::Init, GetPlayerCivilMaskByModel)"
+notes: |
+  Headerless array of 0x24-byte S_player_index records; the game computes
+  num_players = size / 0x24.  A record is model[32] ("civil02.i3d") and a
+  flags bit mask.  The shipped file has 66 records; flags values are 0x1,
+  0x2, 0x4, 0x6, 0x8, 0xC, 0x10, 0x12, 0x20, 0x40 and 0x20000.

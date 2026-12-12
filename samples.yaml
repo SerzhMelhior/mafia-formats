@@ -32,6 +32,16 @@ formats:
     include: ["**/credits.def"]
   lang_def:
     include: ["**/lang_*.def"]
+  load_def:
+    include: ["**/load.def", "**/load.ver"]
+  materials_def:
+    include: ["**/materials.def"]
+  particles_def:
+    include: ["**/particles.def"]
+  playerindex_def:
+    include: ["**/playerindex.def"]
+  parnik_def:
+    include: ["**/parnik.def"]
   textdb_xx_def:
     include: ["**/textdb_*.def"]
   mnu:

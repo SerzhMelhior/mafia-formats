@@ -1,0 +1,40 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: parnik.bt
+//   Purpose: Mafia: The City of Lost Heaven steamship routes
+//            (tables\parnik.def)
+//   Synced with marvis-re: G_ParnikUzel, PARNIK_ROUTES, PARNIK_NODES and
+//            C_bridge::LoadData in game/actors/C_bridge.h / C_bridge.cpp.
+//
+//   The file starts with two ints (routes = 4, nodes = 7), then the fixed
+//   PARNIK_ROUTES * PARNIK_NODES = 28 route nodes.  The game reads the
+//   two counts but always reads sizeof(uzly) = 28 nodes; the counts are
+//   not used to size the array.
+//
+//   Node (0x18 bytes):
+//     VECTOR3 pos;   // the point on the route
+//     VECTOR3 dir;   // its direction
+//
+//   The four routes are the two steamships' outbound/return paths.
+//------------------------------------------------
+
+#include "ls3d.bt"
+
+struct PARNIK_NODE
+{
+    VECTOR3 pos;
+    VECTOR3 dir;
+};
+
+struct PARNIK_DEF
+{
+    int routes       <comment="4">;
+    int nodes        <comment="7">;
+    PARNIK_NODE uzly[28] <optimize=false, comment="4 routes x 7 nodes">;
+};
+
+if (FileSize() != 8 + 28 * 0x18)
+    Warning("parnik: expected 680 bytes, found %d", FileSize());
+
+PARNIK_DEF parnik;

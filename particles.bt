@@ -1,0 +1,67 @@
+//------------------------------------------------
+//--- 010 Editor Binary Template
+//
+//      File: particles.bt
+//   Purpose: Mafia: The City of Lost Heaven car particle emitters
+//            (tables\particles.def)
+//   Synced with marvis-re: S_particle_def in game/g_material.h.
+//
+//   A headerless array of fixed 0xA4-byte S_particle_def records; the
+//   game computes
+//     numOfGameParticles = size / sizeof(S_particle_def)
+//   and C_car::LoadParticles turns each into an I3D_emitor.
+//
+//   Record fields:
+//     name[0x20]            // the model, "smoke_particle2.I3D"
+//     emit_time, emit_time_rnd, life_time, life_time_rnd
+//     grow_1, grow_2, pos_rnd, dir_rnd
+//     dir_time, dir_time_rnd, dir_time_stray
+//     fade_in, fade_out
+//     velocity[3], velocity_end[3]
+//     flags, max_particles
+//     velocity_world, velocity_end_world (bytes), 2 padding bytes
+//     unknown_78, rot_speed_1, rot_speed_2, scale, unknown_88
+//     color[3], color_end[3]
+//
+//   The shipped file has 23 records (3772 bytes); record 0 is blank.
+//   The padding is 0, unknown_78/88 are 0 or 1, flags 0x0/0x102/0x104.
+//------------------------------------------------
+
+struct PARTICLE_DEF
+{
+    char  name[0x20]          <comment="\"smoke_particle2.I3D\"">;
+    uint  emitTime;
+    uint  emitTimeRnd;
+    uint  lifeTime;
+    uint  lifeTimeRnd;
+    float grow1;
+    float grow2;
+    float posRnd;
+    float dirRnd;
+    uint  dirTime;
+    uint  dirTimeRnd;
+    float dirTimeStray;
+    float fadeIn;
+    float fadeOut;
+    float velocity[3]         <optimize=false>;
+    float velocityEnd[3]      <optimize=false>;
+    uint  flags;
+    int   maxParticles;
+    uchar velocityWorld;
+    uchar velocityEndWorld;
+    uchar padding[2]          <comment="0">;
+    uint  unknown78           <comment="0 or 1">;
+    float rotSpeed1;
+    float rotSpeed2;
+    float scale;
+    uint  unknown88           <comment="0 or 1">;
+    float color[3]            <optimize=false>;
+    float colorEnd[3]         <optimize=false>;
+};
+
+local int gRecordSize = 0xA4;
+local int gCount = (int)(FileSize() / gRecordSize);
+if (FileSize() % gRecordSize != 0)
+    Warning("particles: size %d is not a multiple of %d", FileSize(), gRecordSize);
+
+PARTICLE_DEF particles[gCount] <optimize=false>;

@@ -1,0 +1,26 @@
+id: mafia.pc.materials_def
+name: "Surface materials"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/materials.def"
+spec: format.ksy
+bt: ../../materials.bt
+samples:
+  - note: "17296 bytes, 47 records of 0x170"
+sources:
+  - "010: materials.bt"
+  - "marvis-re:game/g_material.h (S_material_def)"
+  - "marvis-re:game/g_material.cpp (LoadMaterialsFromBin)"
+notes: |
+  Headerless array of 0x170-byte S_material_def records; the game computes
+  numOfMaterials = size / 0x170.  A record has a Czech name, four sound ids,
+  three strike sounds, hole/particle ids, a zero 0xC4 block, friction/bounce
+  and four bump values, three wheel/body particles, the grenade sound and 15
+  unread ids.  47 records; record 0 is "Neplatny" with -1 sounds.

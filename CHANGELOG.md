@@ -6,6 +6,27 @@ All notable changes to this knowledge base are documented here.
 
 ### Format closure
 
+- `load_def`: new format.  `tables\load.def` / `load.ver` is a headerless
+  array of 0x44-byte `S_load_def` (mission, loading screen, text id).  The
+  game reads at most 8000 bytes and finds the current mission.  load.def
+  (aa.dta) has 99 records, load.ver (a8.dta) 100; they differ in two values
+  and one extra `mise06-autodrom_mirror` entry.  The loose root file is a
+  112-record localisation.  3/3 files parse.
+- `materials_def`: new format.  `tables\materials.def` is a headerless
+  array of 0x170-byte `S_material_def`: Czech name, sounds, strike sounds,
+  hole/particle ids, a zero 0xC4 block, friction/bounce/bump values, wheel
+  and body particles, the grenade sound and 15 unread ids.  47 records.
+- `particles_def`: new format.  `tables\particles.def` is a headerless
+  array of 0xA4-byte `S_particle_def` with the I3D_emitor parameters of 23
+  car particle effects; the 0x76 padding is zero, unknown_78/88 are 0/1.
+- `playerindex_def`: new format.  `tables\playerindex.def` is a headerless
+  array of 0x24-byte `S_player_index` (model + civil bit mask); 66 records,
+  flags 0x1..0x20000.
+- `parnik_def`: new format.  `tables\parnik.def` is two counts (4, 7) and
+  4 x 7 fixed 0x18-byte route nodes (position + direction); the counts are
+  read but the array is fixed.
+- `menu_def`: documentation expanded.  `tables\menu.def` is the editor's
+  36-byte header + 808 36-byte control table, not the runtime `.mnu`.
 - `lang_def`: new format.  `tables\lang_<xx>.def` is one 568-byte
   `S_language`: `"Lang"`, language (two letters), name, font suffix,
   `num_chars` (0x100), a zero dword and `chars[256]` mapping each text byte

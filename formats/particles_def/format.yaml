@@ -1,0 +1,28 @@
+id: mafia.pc.particles_def
+name: "Car particle emitters"
+game: "Mafia: The City of Lost Heaven"
+platform: pc
+builds:
+  - retail-1.2
+  - steam-1.2
+endianness: little
+status: verified
+confidence: high
+files:
+  - "Unpacked/tables/particles.def"
+spec: format.ksy
+bt: ../../particles.bt
+samples:
+  - note: "3772 bytes, 23 records of 0xA4"
+sources:
+  - "010: particles.bt"
+  - "marvis-re:game/g_material.h (S_particle_def)"
+  - "marvis-re:game/g_material.cpp (LoadMaterialsFromBin)"
+notes: |
+  Headerless array of 0xA4-byte S_particle_def records; the game computes
+  numOfGameParticles = size / 0xA4.  A record names the particle model and
+  gives its I3D_emitor parameters: emit/life times and ranges, growth,
+  position/direction randomness, direction timing, fade in/out, velocity and
+  end velocity, flags, max particles, world-space bytes, rotation speeds,
+  scale and start/end colours.  23 records; record 0 is blank.  The two
+  padding bytes are 0; unknown_78/88 are 0 or 1; flags 0x0/0x102/0x104.

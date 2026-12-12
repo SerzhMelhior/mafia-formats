@@ -12,7 +12,14 @@ files:
   - "tables/menu.def"
 spec: format.ksy
 bt: ../../menu.def.bt
+samples:
+  - note: "29124 bytes: 36-byte header + 808 controls of 36 bytes"
 sources:
   - "010: menu.def.bt"
+  - "marvis-re:game/ui/g_menu.h (GM_DesignStruct, for comparison with the runtime .mnu)"
 notes: |
-  Menu control table; 36-byte controls.
+  The editor's menu layout, not the runtime .mnu format: a 36-byte header
+  (version 4, magic bytes "srev" = "vers" backwards, 28 zero bytes) and
+  36-byte controls (id, reversed four-character type, x/y/sx/sy, text id,
+  text color, background color).  The shipped file has 808 controls.
+  The game reads tables\menu\<name>.mnu instead (format mafia.pc.mnu).
