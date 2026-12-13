@@ -2,6 +2,9 @@
 
 **Current release: v0.1.0.** See [CHANGELOG.md](CHANGELOG.md).
 
+**Browser inspector:** <https://serzhmelhior.github.io/mafia-formats/inspector/> —
+drop a game file and inspect every field, offset and enum value.
+
 This repository is the machine-readable and human-readable knowledge base for
 Mafia: The City of Lost Heaven file formats and `Game.exe`.
 

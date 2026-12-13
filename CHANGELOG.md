@@ -14,6 +14,8 @@ All notable changes to this knowledge base are documented here.
   generated `web/parsers.js` and `web/formats.js` match the specs.
 - `tools/test_samples.js` accepts `--web` so the sample suite can run through
   the exact bundle the page uses.
+- The GitHub Pages workflow publishes the docs and the inspector at
+  <https://serzhmelhior.github.io/mafia-formats/inspector/>.
 
 ### marvis-re sync (c894500)
 
