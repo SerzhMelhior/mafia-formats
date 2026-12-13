@@ -4,6 +4,17 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+### Browser inspector
+
+- Added `web/`: a static page that identifies and parses a dropped file with
+  the Kaitai specs compiled to JavaScript.  Shows every field with its offset,
+  size, type, enum name and documentation, a linked hex view, a field search
+  and JSON export; nothing is uploaded.
+- Added `tools/build_web.js` (`npm run build-web`) and a CI check that the
+  generated `web/parsers.js` and `web/formats.js` match the specs.
+- `tools/test_samples.js` accepts `--web` so the sample suite can run through
+  the exact bundle the page uses.
+
 ### marvis-re sync (c894500)
 
 - Updated `marvis-re` from `a43eac0` to `c894500` (379 commits, mostly

@@ -17,14 +17,17 @@ const KaitaiStream = require("kaitai-struct/KaitaiStream");
 const ROOT = path.resolve(__dirname, "..");
 const REPORT = path.join(ROOT, "index", "sample_report.json");
 
+let USE_WEB = false;
+
 function args() {
-  const out = { limit: null, format: null, all: false, dir: null };
+  const out = { limit: null, format: null, all: false, dir: null, web: false };
   const a = process.argv.slice(2);
   for (let i = 0; i < a.length; i++) {
     if (a[i] === "--dir") out.dir = a[++i];
     else if (a[i] === "--format") out.format = a[++i];
     else if (a[i] === "--limit") out.limit = Number(a[++i]);
     else if (a[i] === "--all") out.all = true;
+    else if (a[i] === "--web") out.web = true;
   }
   return out;
 }
@@ -70,6 +73,12 @@ function formatId(id) {
 async function compileOne(id, byId, byDir, tempRoot) {
   const specPath = byDir.get(id);
   if (!specPath) throw new Error("unknown format " + id);
+  if (USE_WEB) {
+    const entry = global.MAFIA_FORMATS.find((f) => f.dir === id);
+    if (!entry || !entry.parser) throw new Error("no web parser for " + id);
+    const mod = global.MafiaParsers.get(entry.parser);
+    return mod[entry.parser];
+  }
   const ksy = YAML.parse(fs.readFileSync(specPath, "utf8"));
   const importer = {
     importYaml(name) {
@@ -98,6 +107,16 @@ async function compileOne(id, byId, byDir, tempRoot) {
   }
 
   const config = YAML.parse(fs.readFileSync(path.join(ROOT, "samples.yaml"), "utf8"));
+  USE_WEB = opt.web;
+  let TestStream = KaitaiStream;
+  if (USE_WEB) {
+    global.window = global;
+    global.self = global;
+    require(path.join(ROOT, "web", "parsers.js"));
+    require(path.join(ROOT, "web", "formats.js"));
+    TestStream = global.KaitaiStream;
+    console.log("using the browser bundle: web/parsers.js");
+  }
   const specs = [];
   (function walkSpecs(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -152,7 +171,8 @@ async function compileOne(id, byId, byDir, tempRoot) {
     for (const file of selected) {
       try {
         const buf = fs.readFileSync(file.full);
-        new Type(new KaitaiStream(buf));
+        const instance = new Type(new TestStream(buf));
+        if (USE_WEB) instance._read();
         ok++;
       } catch (err) {
         errors.push({ file: file.rel, size: fs.statSync(file.full).size, error: String(err.message || err) });

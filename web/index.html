@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mafia file inspector</title>
+  <meta name="description" content="Parse Mafia: The City of Lost Heaven files in your browser: models, archives, missions, tables.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h7l1 2h8v12H4z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 10h16" stroke="currentColor" stroke-width="1.6"/></svg>
+      <div>
+        <h1>Mafia file inspector</h1>
+        <p>Mafia: The City of Lost Heaven &middot; formats and structures</p>
+      </div>
+    </div>
+    <div class="stats">
+      <span><b id="statFormats">0</b> formats</span>
+      <span><b id="statParsers">0</b> parsers</span>
+      <span class="ok">100% in your browser</span>
+      <a href="https://github.com/SerzhMelhior/mafia-formats" target="_blank" rel="noreferrer">repository</a>
+    </div>
+  </header>
+
+  <div class="app">
+    <aside class="sidebar">
+      <div id="drop" class="drop" tabindex="0">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 15v4h16v-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <strong>Drop a game file</strong>
+        <span>or click to choose</span>
+        <input id="fileInput" type="file" hidden>
+      </div>
+
+      <div id="fileCard" class="card hidden">
+        <div class="card-head">
+          <span id="fileName" class="ellipsis"></span>
+          <button id="clearBtn" class="icon" title="Close file">&times;</button>
+        </div>
+        <div class="kv"><span>Size</span><span id="fileSize"></span></div>
+        <div class="kv"><span>Detected</span><span id="fileGuess"></span></div>
+      </div>
+
+      <label class="label" for="formatSelect">Format</label>
+      <select id="formatSelect"></select>
+      <div id="matches" class="matches"></div>
+
+      <div id="formatInfo" class="card hidden"></div>
+
+      <div id="searchBox" class="card hidden">
+        <label class="label" for="searchInput">Find field</label>
+        <input id="searchInput" type="search" placeholder="name, e.g. vertices" autocomplete="off">
+        <div id="searchResults" class="results"></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div id="summary" class="summary">
+        <div class="empty">
+          <p>Drop a file from your Mafia installation.</p>
+          <p class="muted">Models (<code>.4ds</code>, <code>.5ds</code>, <code>.6ds</code>), missions
+            (<code>.chg</code>, <code>scene2.bin</code>), archives (<code>.dta</code>), tables and the rest.
+            Nothing is uploaded: the parsers run in this tab.</p>
+        </div>
+      </div>
+      <div id="tree" class="tree hidden"></div>
+    </main>
+
+    <aside class="hexpane">
+      <div id="details" class="details hidden"></div>
+      <div class="hexhead">
+        <span id="hexTitle">Hex view</span>
+        <input id="gotoOffset" type="text" placeholder="go to 0x…" spellcheck="false">
+      </div>
+      <div id="hex" class="hex"></div>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <span>Parsers generated from the Kaitai specs in <code>formats/</code>. Source of behaviour: <code>marvis-re</code>.</span>
+    <span id="toast" class="toast"></span>
+  </footer>
+
+  <script src="formats.js"></script>
+  <script src="parsers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

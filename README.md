@@ -17,6 +17,7 @@ formats/<name>/         file-format specs (YAML + Kaitai Struct + notes)
 binary/game_exe/        classes, functions, vtables, builds, evidence
 bt/                     generated 010 Editor templates (legacy .bt stay at root)
 tools/                  validation, .bt generation, SQLite index, docs
+web/                    browser inspector (generated parsers + static page)
 docs/                   MkDocs sources
 fixtures/               hashes and synthetic fixtures (no game assets)
 index/                  generated SQLite / JSON indexes
@@ -70,6 +71,27 @@ node tools/mafia.js parse dat file.dat --json
 node tools/mafia.js dump 4ds scene.4ds --depth 3
 node tools/mafia.js validate ijoy_dll IJoy.dll
 ```
+
+## Browser inspector
+
+`web/` is a self-contained inspector: open `web/index.html` in any modern
+browser (no server, no install, no network) and drop a file.  It identifies the
+format by name and by trial parsing, then shows every field with its byte
+range, type, enum name and documentation, a hex view with the selected field
+highlighted, a field search and JSON export.  Everything runs in the tab; the
+file never leaves the machine.
+
+The parsers are generated from the Kaitai specs with debug information, so the
+page always matches `formats/`:
+
+```bash
+npm run build-web        # regenerate web/parsers.js and web/formats.js
+npm run build-web:check  # fail if the committed files are stale
+npm run test-web -- --dir "D:/.../Mafia" --all   # run the page's parsers
+```
+
+The inspector is a static page; any static host can serve it.  CI checks that
+the generated parsers are in sync with the specs.
 
 ## Relationship to marvis-re
 

@@ -82,6 +82,29 @@ npm install
 npm run compile-kaitai
 ```
 
+## build_web.js
+
+Builds the browser inspector: compiles every spec to JavaScript **with debug
+information** (so each field carries its byte range) and writes the page's
+data files.
+
+```bash
+npm run build-web          # web/parsers.js, web/formats.js
+npm run build-web:check    # exit 1 if the committed files are stale
+```
+
+Open `web/index.html` directly; it works from `file://` and needs no server.
+The parsers are embedded, deduplicated and loaded lazily through a small
+CommonJS shim, because the Kaitai output targets Node.
+
+`test_samples.js` accepts `--web` to run the same sample suite through the
+generated bundle instead of compiling the specs again:
+
+```bash
+npm run test-web -- --dir "D:/.../Mafia" --all
+```
+
+
 ## build_index.py
 
 Builds `index/mafia_formats.db` (SQLite) with tables:

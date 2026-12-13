@@ -10,6 +10,9 @@
   "scripts": {
     "compile-kaitai": "node tools/compile_kaitai.js",
     "test-samples": "node tools/test_samples.js",
+    "build-web": "node tools/build_web.js",
+    "build-web:check": "node tools/build_web.js --check",
+    "test-web": "node tools/test_samples.js --web",
     "mafia": "node tools/mafia.js"
   },
   "dependencies": {
