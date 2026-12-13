@@ -5,7 +5,7 @@ Nothing is installed and nothing is uploaded: the file you drop stays in the
 tab.  The parsers are the Kaitai specs from `formats/`, compiled to JavaScript
 with per-field debug ranges.
 
-[Open the inspector :material-arrow-right:](../inspector/){ .md-button .md-button--primary }
+[Open the inspector](../inspector/){ .md-button .md-button--primary }
 
 ## What it shows
 

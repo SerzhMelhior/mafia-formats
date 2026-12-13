@@ -17,6 +17,7 @@ nav:
   - Sample report: sample-report.md
   - Contributing: contributing.md
 markdown_extensions:
+  - attr_list
   - tables
   - fenced_code
   - toc:
