@@ -15,6 +15,14 @@ doc: |
   model (zaclon01.4ds) uses frame type 39, which the engine refuses
   (FRAME_LAST is 18); it is kept as raw so the file still parses.
 
+  A model exported with 4DSExtender's extended skin carries an optional
+  `4EXT` block after the animation flag, or after the one-byte pad that eight
+  shipped models carry.  The block holds the influences the retail skin block
+  cannot store; the retail loader stops before it, so the game ignores it and
+  an ASI plugin reads it at load time.  Its presence is also marked in byte 0,
+  bit 0 of the visual flags (`RF1_EXTENDED_SKIN`), a bit the engine never
+  tests.
+
 seq:
   - id: magic
     type: str
@@ -40,9 +48,42 @@ seq:
     repeat-expr: num_nodes
   - id: animation_flag
     type: u1
+  - id: tail_first
+    type: u1
+    if: _io.size - _io.pos >= 1
+    doc: |
+      First unread byte.  0x34 (`4`) starts the optional 4DSExtender magic;
+      0x00 is the pad byte of the eight shipped models that carry one.
+  - id: tail_magic_rest
+    size: "_io.size - _io.pos < 3 ? _io.size - _io.pos : 3"
+    if: tail_first == 0x34
+    doc: the remaining `EXT` bytes of the magic
+  - id: tail_after_pad
+    size: "_io.size - _io.pos < 4 ? _io.size - _io.pos : 4"
+    if: tail_first == 0x00
+    doc: four bytes after a leading pad, tested for the `4EXT` magic
+  - id: extended_skin
+    type: extended_skin
+    if: has_extended_skin
+    doc: |
+      Present when a 4DSExtender-aware exporter wrote extra skin influences.
+      The retail game never reads this block and stops after the animation
+      flag.  The exporter appends it after any pre-existing trailing bytes;
+      this spec finds it at the tail or after the one-byte pad the shipped
+      models use.
   - id: trailing
     size-eos: true
-    doc: eight shipped models have one trailing zero byte; the game ignores it
+    if: not has_extended_skin
+    doc: any tail bytes that are not a 4DSExtender block
+
+instances:
+  has_extended_skin:
+    value: |
+      (tail_first == 0x34 and tail_magic_rest == [0x45, 0x58, 0x54]) or
+      (tail_first == 0x00 and tail_after_pad == [0x34, 0x45, 0x58, 0x54])
+    doc: |
+      True when the unread tail starts with `4EXT`, or with one pad byte
+      followed by `4EXT`.
 
 types:
   vector2:
@@ -550,6 +591,10 @@ types:
         type: u1
         repeat: expr
         repeat-expr: 2
+        doc: |
+          Byte 0, bit 0 is `RF1_EXTENDED_SKIN`: the 4DSExtender marker for an
+          appended `4EXT` block.  The engine never tests this bit.  Byte 1 is
+          the visual's own render flags (for example `LF_IS_MESH_OBJECT`).
         if: frame_type == 1
       - id: parent_id
         type: u2
@@ -586,3 +631,77 @@ types:
             12: occluder
             17: emitor_body
             _: unknown_frame
+
+  extended_skin:
+    doc: |
+      4DSExtender block: every painted influence the retail skin block cannot
+      hold, listed in the tail after the animation flag (and after the
+      one-byte pad some shipped models carry).  Written by the Blender addon's
+      exporter (`io_mafia_toolkit/4ds/codec/extended.py`) and read by the
+      `four_weights.asi` plugin; the retail engine ignores it.
+    seq:
+      - id: version
+        type: u1
+        doc: block version, currently 1
+      - id: num_frames
+        type: u2
+        doc: number of frames (nodes) that carry extended influences
+      - id: frames
+        type: extended_frame
+        repeat: expr
+        repeat-expr: num_frames
+
+  extended_frame:
+    seq:
+      - id: frame_index
+        type: u2
+        doc: |
+          1-based index in the file's frame (node) order, informational only:
+          readers match an entry to a mesh by the LOD vertex counts.
+      - id: num_lods
+        type: u1
+      - id: lods
+        type: extended_lod
+        repeat: expr
+        repeat-expr: num_lods
+
+  extended_lod:
+    seq:
+      - id: num_vertices
+        type: u4
+        doc: |
+          Vertex count of the retail LOD this entry extends; 0 means the LOD
+          has no extended vertices and no rows follow.
+      - id: vertices
+        type: extended_vertex
+        repeat: expr
+        repeat-expr: num_vertices
+
+  extended_vertex:
+    seq:
+      - id: num_influences
+        type: u1
+        doc: |
+          Number of stored influences, i.e. every painted influence except the
+          vertex's retail owner.  The plugin applies at most three extras
+          (owner + 3 = four weights) and the exporter writes them strongest
+          first, so any surplus is the weakest.
+      - id: influences
+        type: extended_influence
+        repeat: expr
+        repeat-expr: num_influences
+
+  extended_influence:
+    seq:
+      - id: group
+        type: u1
+        doc: |
+          1-based bone group in this LOD, the same numbering the retail bone
+          block uses for its parent group.
+      - id: weight
+        type: f4
+        doc: |
+          Painted weight as the author set it, not a remainder.  A reader must
+          not also add the retail block's parent blend: the row already holds
+          the partner's painted weight, and what the row leaves of one is the
+          mesh frame's share.

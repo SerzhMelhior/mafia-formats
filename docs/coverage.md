@@ -9,7 +9,7 @@ The percentages count the file format, not the reconstruction progress of
 
 | Format | Files | Coverage | Gap |
 | --- | --- | ---: | --- |
-| `mafia.pc.4ds` | `*.4ds` | 98% | one unknown frame type (39) kept raw; eight files have a trailing zero byte |
+| `mafia.pc.4ds` | `*.4ds` | 98% | one unknown frame type (39) kept raw; the eight trailing zero bytes and the optional 4DSExtender `4EXT` tail are decoded |
 | `mafia.pc.5ds` | `*.5ds` | 98% | v20 fully decoded; the 10 older v4/v11 files are refused by the game |
 | `mafia.pc.6ds` | `*.6ds` | 100% | |
 | `mafia.pc.cache_bin` | `cache.bin` | 100% | |

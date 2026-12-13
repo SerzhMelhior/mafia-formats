@@ -104,6 +104,18 @@ generated bundle instead of compiling the specs again:
 npm run test-web -- --dir "D:/.../Mafia" --all
 ```
 
+## test_synthetic.js
+
+Checks format paths that no shipped file exercises, using a minimal generated
+file and the committed web bundle:
+
+```bash
+npm run test-synthetic
+```
+
+The current cases cover the optional 4ds `4EXT` block (plain, after the
+one-byte pad, and absent), the pad-only tail and a non-magic tail.
+
 
 ## build_index.py
 

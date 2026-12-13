@@ -3,7 +3,8 @@
 //
 // File:        4ds.bt
 // Author:      hdmaster, minor updates by RoadTrain, pudingus
-// Revision:    0.5  (Mafia 27/29, verified against 3329 .4ds files)
+// Revision:    0.6  (Mafia 27/29, verified against 3329 .4ds files;
+//               optional 4DSExtender "4EXT" tail block)
 // Purpose:     Defines a template for parsing 4ds files
 //--------------------------------------
 
@@ -436,6 +437,42 @@ struct PROJECTOR
     uint16 mtlID;
 };
 
+// 4DSExtender: the skin influences the retail block cannot hold.  Written by
+// the Blender addon's exporter and read at load time by four_weights.asi; the
+// retail engine stops after animationFlag and never reads this block.  The
+// "4EXT" magic is checked by the caller before this struct is entered.
+struct EXTENDED_SKIN
+{
+    struct EXT_SKIN_INFLUENCE
+    {
+        ubyte group;        // 1-based bone group in the LOD
+        float weight;       // painted weight, not a remainder
+    };
+
+    struct EXT_SKIN_VERTEX
+    {
+        ubyte numInfluences;
+        EXT_SKIN_INFLUENCE influences[numInfluences]<optimize=false>;
+    };
+
+    struct EXT_SKIN_LOD
+    {
+        uint32 numVertices; // must match the retail LOD; 0 = no rows
+        EXT_SKIN_VERTEX vertices[numVertices]<optimize=false>;
+    };
+
+    struct EXT_SKIN_FRAME
+    {
+        uint16 frameIndex;  // 1-based in the file's frame order
+        ubyte  numLODs;
+        EXT_SKIN_LOD lods[numLODs]<optimize=false>;
+    };
+
+    ubyte version;          // 1
+    uint16 numFrames;
+    EXT_SKIN_FRAME frames[numFrames]<optimize=false>;
+};
+
 struct LIGHT
 {
     uint32  mode;
@@ -599,8 +636,24 @@ struct FILE
 
     ubyte animationFlag;   // LoadAnimCount: nonzero = the model has a .5ds animation set
 
-    // Eight shipped models carry one extra zero byte after the flag.
-    if (FTell() < FileSize()) {
+    // 4DSExtender writes its block last, after any trailing pad byte.  The
+    // magic is checked without consuming it, so a stock file keeps the old
+    // tail handling.  The exporter preserves a pre-existing pad, so accept
+    // both the plain and the one-pad form.
+    local int64 tailStart = FTell();
+    local bool hasExtendedSkin =
+        (tailStart + 4 <= FileSize() && ReadUInt(tailStart) == 0x54584534) ||
+        (tailStart + 5 <= FileSize() && ReadByte(tailStart) == 0 &&
+         ReadUInt(tailStart + 1) == 0x54584534);
+
+    if (hasExtendedSkin) {
+        if (ReadByte(tailStart) == 0)
+            uchar extendedSkinPad <comment="pad byte kept before the 4EXT block">;
+        char extendedMagic[4] <comment="4EXT: 4DSExtender block follows">;
+        EXTENDED_SKIN extendedSkin;
+    }
+    else if (tailStart < FileSize()) {
+        // Eight shipped models carry one extra zero byte after the flag.
         uchar trailingPad <comment="one zero byte in eight shipped models; ignored by the game">;
         if (FTell() < FileSize())
             Warning("4ds: %d trailing bytes after the pad", (int)(FileSize() - FTell()));

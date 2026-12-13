@@ -19,4 +19,6 @@ notes: |
   Mafia 27/29 only.  Checked on all 3329 shipped files: 129348 nodes, exact
   EOF.  Eight models have one trailing zero byte; zaclon01.4ds uses frame
   type 39, which the engine refuses (FRAME_LAST 18), and is kept as raw.
-  HD2/Chameleon are out of scope.
+  The optional 4DSExtender "4EXT" tail block (extra skin influences, read by
+  four_weights.asi, ignored by the retail game) is decoded; no shipped model
+  carries one.  HD2/Chameleon are out of scope.

@@ -149,5 +149,10 @@ sources:
   MassaSnygga (kamalook.de) and the progamercity.net “Mafia DTA files format”
   tutorial for DTA; `CHG_structure.docx` and `CHG.hexpat` for CHG;
   `RepLoader.cs` and `rep.xlsx` for REP; MafiaEditor scenes for scene2.
+- **[4DSExtender](https://github.com/huckleberrypie/4DSExtender)** and
+  **[MafiaBlenderToolkit](https://github.com/huckleberrypie/MafiaBlenderToolkit)**
+  — huckleberrypie's four-weight skinning extension (`4EXT` block, Unlicense)
+  and the Blender exporter that writes it. Used to document the optional 4ds
+  tail block; no code or assets are copied here.
 - **Steam 1.2 installation** — sample files used for validation; only their
   SHA-256 hashes and sizes are recorded in `fixtures/hashes.yaml`.

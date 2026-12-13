@@ -191,12 +191,29 @@
   function fieldDef(ctx, name) {
     if (!ctx) return null;
     if (ctx.seq) {
+      var snake = toSnake(name);
       for (var i = 0; i < ctx.seq.length; i++) {
-        if (ctx.seq[i].id === name) return ctx.seq[i];
+        var id = ctx.seq[i].id;
+        if (id === name || id === snake) return ctx.seq[i];
       }
     }
-    if (ctx.instances && ctx.instances[name]) return ctx.instances[name];
+    if (ctx.instances) {
+      if (ctx.instances[name]) return ctx.instances[name];
+      var inst = ctx.instances[toSnake(name)];
+      if (inst) return inst;
+    }
     return null;
+  }
+
+  // Spec ids are snake_case; Kaitai's JavaScript properties are camelCase.
+  function toSnake(name) {
+    return String(name).replace(/([a-z0-9])([A-Z])/g, "$1_$2").toLowerCase();
+  }
+
+  function toCamel(name) {
+    return String(name).replace(/_([a-z0-9])/g, function (_, c) {
+      return c.toUpperCase();
+    });
   }
 
   function enumName(def, value) {
@@ -212,7 +229,10 @@
     if (type && typeof type === "object") {
       var on = type["switch-on"];
       var key;
-      if (typeof on === "string" && parentObj) key = parentObj[on];
+      if (typeof on === "string" && parentObj) {
+        key = parentObj[on];
+        if (key === undefined) key = parentObj[toCamel(on)];
+      }
       var cases = type.cases || {};
       if (key !== undefined && cases[String(key)] !== undefined) type = cases[String(key)];
       else if (cases._ !== undefined) type = cases._;
@@ -244,6 +264,14 @@
     return parts.join(" ") + (value.length > 12 ? " \u2026 (" + value.length + " bytes)" : "");
   }
 
+  function asciiText(value) {
+    var text = "";
+    for (var i = 0; i < value.length; i++) {
+      text += value[i] >= 0x20 && value[i] < 0x7f ? String.fromCharCode(value[i]) : ".";
+    }
+    return text;
+  }
+
   function valueText(value, def) {
     if (value === null || value === undefined) return { text: "\u2014", cls: "err" };
     if (typeof value === "bigint") {
@@ -255,11 +283,22 @@
       if (value >= 0 && value <= 0xffffffff) text += " (0x" + value.toString(16) + ")";
       var name = enumName(def, value);
       if (name) text += " \u00b7 " + name;
+      if (def && def.id === "tail_first" && value >= 0x20 && value < 0x7f) {
+        text += " \u00b7 \"" + String.fromCharCode(value) + "\"";
+      }
       return { text: text, cls: "num" };
     }
     if (typeof value === "boolean") return { text: value ? "true" : "false", cls: "bool" };
     if (typeof value === "string") return { text: JSON.stringify(value), cls: "str" };
-    if (isBytes(value)) return { text: bytesPreview(value), cls: "" };
+    if (isBytes(value)) {
+      var shown = bytesPreview(value);
+      // The 4ds tail fields hold the "4EXT" magic; show them as text too.
+      if (def && value.length &&
+          (def.id === "tail_magic_rest" || def.id === "tail_after_pad")) {
+        shown += ' \u00b7 "' + asciiText(value) + '"';
+      }
+      return { text: shown, cls: "" };
+    }
     return { text: "", cls: "" };
   }
 
@@ -586,6 +625,60 @@
 
   // --------------------------------------------------------------- summary
 
+  // Format-specific facts that are easier to read than the raw tree.  Kept
+  // small and data-driven so a missing optional block never breaks the page.
+  function summaryLines(format, result) {
+    var lines = [];
+    var root = result.root;
+    if (!root) return lines;
+    if (format.dir !== "4ds") return lines;
+
+    var ext = root.extendedSkin;
+    if (ext) {
+      var lods = 0;
+      var rows = 0;
+      var extras = 0;
+      var withExtras = 0;
+      (ext.frames || []).forEach(function (frame) {
+        (frame.lods || []).forEach(function (lod) {
+          lods += 1;
+          (lod.vertices || []).forEach(function (vertex) {
+            var n = vertex.numInfluences || 0;
+            if (n > 0) {
+              withExtras += 1;
+              if (n > extras) extras = n;
+            }
+            rows += 1;
+          });
+        });
+      });
+      lines.push(
+        "<b>4DSExtender:</b> " + ext.numFrames + " frame(s) &middot; " +
+        lods + " LOD(s) &middot; " + withExtras + "/" + rows +
+        " vertex row(s) with extras &middot; up to " + extras +
+        " extra influence(s)"
+      );
+      lines.push(
+        "Read by <code>four_weights.asi</code>; the retail 1.2 engine stops " +
+        "before this block."
+      );
+      return lines;
+    }
+
+    var marked = false;
+    (root.nodes || []).forEach(function (node) {
+      if (node.frameType === 1 && node.visualFlags && (node.visualFlags[0] & 1)) {
+        marked = true;
+      }
+    });
+    if (marked) {
+      lines.push(
+        "<b>4DSExtender marker</b> is set, but no <code>4EXT</code> block follows."
+      );
+    }
+    return lines;
+  }
+
   function showSummary(format, result) {
     var box = $("#summary");
     box.innerHTML = "";
@@ -593,6 +686,9 @@
     titleRow.appendChild(el("h2", "", format.name));
     titleRow.appendChild(el("span", "badge", format.id));
     if (format.status) titleRow.appendChild(el("span", "badge green", format.status));
+    if (format.dir === "4ds" && result.root && result.root.extendedSkin) {
+      titleRow.appendChild(el("span", "badge orange", "4DSExtender"));
+    }
     box.appendChild(titleRow);
 
     var sub = el("div", "sub");
@@ -609,6 +705,12 @@
     if (format.title) parts.push(escapeHtml(format.title));
     sub.innerHTML = parts.join(" &middot; ");
     box.appendChild(sub);
+
+    summaryLines(format, result).forEach(function (line) {
+      var extra = el("div", "sub");
+      extra.innerHTML = line;
+      box.appendChild(extra);
+    });
 
     var toolbar = el("div", "toolbar");
     var expand = el("button", "btn", "Expand all");

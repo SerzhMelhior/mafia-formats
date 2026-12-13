@@ -4,8 +4,32 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+### 4ds: 4DSExtender tail block
+
+- `formats/4ds` now decodes the optional `4EXT` block that
+  [4DSExtender](https://github.com/huckleberrypie/4DSExtender) appends after
+  the animation flag: version 1, per-frame/LOD vertex rows of the painted
+  influences the retail two-weight skin block cannot hold.  The block is
+  ignored by the retail engine and read by `four_weights.asi`; no shipped
+  model carries one.
+- Documented the `RF1_EXTENDED_SKIN` marker (byte 0, bit 0 of the visual
+  flags, not read by the engine) and the weight semantics (painted weights,
+  not remainders; the retail parent blend must not be added).
+- `4ds.bt` parses the block; stock files keep the old one-byte tail handling.
+  A contributed `Tommy.4ds` (one frame, one LOD, 7011 vertices, 276 extended
+  rows) parses exactly to EOF.  HD2/Chameleon remain out of scope.
+- The browser inspector summarises a `4EXT` block (frames, LODs, extended
+  vertex rows, strongest influence count) and shows its magic as text.
+- Added `tools/test_synthetic.js` (`npm run test-synthetic`): a generated
+  minimal 4ds with and without the block, the one-byte tail and a non-magic
+  tail, since no shipped sample carries `4EXT`.
+- Credited huckleberrypie and MafiaBlenderToolkit in `README.md`.
+
 ### Browser inspector
 
+- Field lookup now maps Kaitai's camelCase JavaScript properties back to the
+  snake_case spec ids, so type names, enums and `doc` text appear for every
+  field; `switch-on` keys are resolved the same way.
 - Added `web/`: a static page that identifies and parses a dropped file with
   the Kaitai specs compiled to JavaScript.  Shows every field with its offset,
   size, type, enum name and documentation, a linked hex view, a field search

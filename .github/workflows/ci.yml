@@ -26,6 +26,8 @@ jobs:
         run: npm run compile-kaitai
       - name: Check browser inspector bundle
         run: npm run build-web:check
+      - name: Run synthetic format checks
+        run: npm run test-synthetic
       - name: Generate demo template
         run: python tools/generate_bt.py formats/dat/format.yaml
       - name: Build index

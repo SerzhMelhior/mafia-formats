@@ -17,7 +17,10 @@ Open `index.html` directly (`file://` works), drop a file, and the page:
 - shows each field with its offset, size, type, enum name and `doc` text;
 - links a field to the hex view, highlighting its bytes;
 - searches field names across the parsed tree;
-- exports the parsed structure as JSON.
+- exports the parsed structure as JSON;
+- for 4ds, summarises an optional 4DSExtender `4EXT` block (frames, LODs,
+  extended vertex rows and the strongest influence count) and shows its magic
+  as text.
 
 Nothing is uploaded and no game asset ships here: the page reads only the file
 you drop.

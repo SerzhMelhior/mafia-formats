@@ -1152,6 +1152,14 @@
      * file consumes to EOF.  Eight models carry one trailing zero byte, and one
      * model (zaclon01.4ds) uses frame type 39, which the engine refuses
      * (FRAME_LAST is 18); it is kept as raw so the file still parses.
+     * 
+     * A model exported with 4DSExtender's extended skin carries an optional
+     * `4EXT` block after the animation flag, or after the one-byte pad that eight
+     * shipped models carry.  The block holds the influences the retail skin block
+     * cannot store; the retail loader stops before it, so the game ignores it and
+     * an ASI plugin reads it at load time.  Its presence is also marked in byte 0,
+     * bit 0 of the visual flags (`RF1_EXTENDED_SKIN`), a bit the engine never
+     * tests.
      */
 
     var Mafia4ds = (function() {
@@ -1212,9 +1220,32 @@
         this._debug.animationFlag = { start: this._io.pos, ioOffset: this._io.byteOffset };
         this.animationFlag = this._io.readU1();
         this._debug.animationFlag.end = this._io.pos;
-        this._debug.trailing = { start: this._io.pos, ioOffset: this._io.byteOffset };
-        this.trailing = this._io.readBytesFull();
-        this._debug.trailing.end = this._io.pos;
+        if (this._io.size - this._io.pos >= 1) {
+          this._debug.tailFirst = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.tailFirst = this._io.readU1();
+          this._debug.tailFirst.end = this._io.pos;
+        }
+        if (this.tailFirst == 52) {
+          this._debug.tailMagicRest = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.tailMagicRest = this._io.readBytes((this._io.size - this._io.pos < 3 ? this._io.size - this._io.pos : 3));
+          this._debug.tailMagicRest.end = this._io.pos;
+        }
+        if (this.tailFirst == 0) {
+          this._debug.tailAfterPad = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.tailAfterPad = this._io.readBytes((this._io.size - this._io.pos < 4 ? this._io.size - this._io.pos : 4));
+          this._debug.tailAfterPad.end = this._io.pos;
+        }
+        if (this.hasExtendedSkin) {
+          this._debug.extendedSkin = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.extendedSkin = new ExtendedSkin(this._io, this, this._root);
+          this.extendedSkin._read();
+          this._debug.extendedSkin.end = this._io.pos;
+        }
+        if (!(this.hasExtendedSkin)) {
+          this._debug.trailing = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.trailing = this._io.readBytesFull();
+          this._debug.trailing.end = this._io.pos;
+        }
       }
 
       var Billboard = Mafia4ds.Billboard = (function() {
@@ -1359,6 +1390,201 @@
         }
 
         return Empty;
+      })();
+
+      var ExtendedFrame = Mafia4ds.ExtendedFrame = (function() {
+        function ExtendedFrame(_io, _parent, _root) {
+          this._io = _io;
+          this._parent = _parent;
+          this._root = _root;
+          this._debug = {};
+
+        }
+        ExtendedFrame.prototype._read = function() {
+          this._debug.frameIndex = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.frameIndex = this._io.readU2le();
+          this._debug.frameIndex.end = this._io.pos;
+          this._debug.numLods = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.numLods = this._io.readU1();
+          this._debug.numLods.end = this._io.pos;
+          this._debug.lods = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this._debug.lods.arr = [];
+          this.lods = [];
+          for (var i = 0; i < this.numLods; i++) {
+            this._debug.lods.arr[i] = { start: this._io.pos, ioOffset: this._io.byteOffset };
+            var _t_lods = new ExtendedLod(this._io, this, this._root);
+            try {
+              _t_lods._read();
+            } finally {
+              this.lods.push(_t_lods);
+            }
+            this._debug.lods.arr[i].end = this._io.pos;
+          }
+          this._debug.lods.end = this._io.pos;
+        }
+
+        /**
+         * 1-based index in the file's frame (node) order, informational only:
+         * readers match an entry to a mesh by the LOD vertex counts.
+         */
+
+        return ExtendedFrame;
+      })();
+
+      var ExtendedInfluence = Mafia4ds.ExtendedInfluence = (function() {
+        function ExtendedInfluence(_io, _parent, _root) {
+          this._io = _io;
+          this._parent = _parent;
+          this._root = _root;
+          this._debug = {};
+
+        }
+        ExtendedInfluence.prototype._read = function() {
+          this._debug.group = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.group = this._io.readU1();
+          this._debug.group.end = this._io.pos;
+          this._debug.weight = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.weight = this._io.readF4le();
+          this._debug.weight.end = this._io.pos;
+        }
+
+        /**
+         * 1-based bone group in this LOD, the same numbering the retail bone
+         * block uses for its parent group.
+         */
+
+        /**
+         * Painted weight as the author set it, not a remainder.  A reader must
+         * not also add the retail block's parent blend: the row already holds
+         * the partner's painted weight, and what the row leaves of one is the
+         * mesh frame's share.
+         */
+
+        return ExtendedInfluence;
+      })();
+
+      var ExtendedLod = Mafia4ds.ExtendedLod = (function() {
+        function ExtendedLod(_io, _parent, _root) {
+          this._io = _io;
+          this._parent = _parent;
+          this._root = _root;
+          this._debug = {};
+
+        }
+        ExtendedLod.prototype._read = function() {
+          this._debug.numVertices = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.numVertices = this._io.readU4le();
+          this._debug.numVertices.end = this._io.pos;
+          this._debug.vertices = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this._debug.vertices.arr = [];
+          this.vertices = [];
+          for (var i = 0; i < this.numVertices; i++) {
+            this._debug.vertices.arr[i] = { start: this._io.pos, ioOffset: this._io.byteOffset };
+            var _t_vertices = new ExtendedVertex(this._io, this, this._root);
+            try {
+              _t_vertices._read();
+            } finally {
+              this.vertices.push(_t_vertices);
+            }
+            this._debug.vertices.arr[i].end = this._io.pos;
+          }
+          this._debug.vertices.end = this._io.pos;
+        }
+
+        /**
+         * Vertex count of the retail LOD this entry extends; 0 means the LOD
+         * has no extended vertices and no rows follow.
+         */
+
+        return ExtendedLod;
+      })();
+
+      /**
+       * 4DSExtender block: every painted influence the retail skin block cannot
+       * hold, listed in the tail after the animation flag (and after the
+       * one-byte pad some shipped models carry).  Written by the Blender addon's
+       * exporter (`io_mafia_toolkit/4ds/codec/extended.py`) and read by the
+       * `four_weights.asi` plugin; the retail engine ignores it.
+       */
+
+      var ExtendedSkin = Mafia4ds.ExtendedSkin = (function() {
+        function ExtendedSkin(_io, _parent, _root) {
+          this._io = _io;
+          this._parent = _parent;
+          this._root = _root;
+          this._debug = {};
+
+        }
+        ExtendedSkin.prototype._read = function() {
+          this._debug.version = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.version = this._io.readU1();
+          this._debug.version.end = this._io.pos;
+          this._debug.numFrames = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.numFrames = this._io.readU2le();
+          this._debug.numFrames.end = this._io.pos;
+          this._debug.frames = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this._debug.frames.arr = [];
+          this.frames = [];
+          for (var i = 0; i < this.numFrames; i++) {
+            this._debug.frames.arr[i] = { start: this._io.pos, ioOffset: this._io.byteOffset };
+            var _t_frames = new ExtendedFrame(this._io, this, this._root);
+            try {
+              _t_frames._read();
+            } finally {
+              this.frames.push(_t_frames);
+            }
+            this._debug.frames.arr[i].end = this._io.pos;
+          }
+          this._debug.frames.end = this._io.pos;
+        }
+
+        /**
+         * block version, currently 1
+         */
+
+        /**
+         * number of frames (nodes) that carry extended influences
+         */
+
+        return ExtendedSkin;
+      })();
+
+      var ExtendedVertex = Mafia4ds.ExtendedVertex = (function() {
+        function ExtendedVertex(_io, _parent, _root) {
+          this._io = _io;
+          this._parent = _parent;
+          this._root = _root;
+          this._debug = {};
+
+        }
+        ExtendedVertex.prototype._read = function() {
+          this._debug.numInfluences = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.numInfluences = this._io.readU1();
+          this._debug.numInfluences.end = this._io.pos;
+          this._debug.influences = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this._debug.influences.arr = [];
+          this.influences = [];
+          for (var i = 0; i < this.numInfluences; i++) {
+            this._debug.influences.arr[i] = { start: this._io.pos, ioOffset: this._io.byteOffset };
+            var _t_influences = new ExtendedInfluence(this._io, this, this._root);
+            try {
+              _t_influences._read();
+            } finally {
+              this.influences.push(_t_influences);
+            }
+            this._debug.influences.arr[i].end = this._io.pos;
+          }
+          this._debug.influences.end = this._io.pos;
+        }
+
+        /**
+         * Number of stored influences, i.e. every painted influence except the
+         * vertex's retail owner.  The plugin applies at most three extras
+         * (owner + 3 = four weights) and the exporter writes them strongest
+         * first, so any surplus is the weakest.
+         */
+
+        return ExtendedVertex;
       })();
 
       var Face = Mafia4ds.Face = (function() {
@@ -2128,6 +2354,12 @@
           this._debug.body.end = this._io.pos;
         }
 
+        /**
+         * Byte 0, bit 0 is `RF1_EXTENDED_SKIN`: the 4DSExtender marker for an
+         * appended `4EXT` block.  The engine never tests this bit.  Byte 1 is
+         * the visual's own render flags (for example `LF_IS_MESH_OBJECT`).
+         */
+
         return Node;
       })();
 
@@ -2656,7 +2888,42 @@
       })();
 
       /**
-       * eight shipped models have one trailing zero byte; the game ignores it
+       * True when the unread tail starts with `4EXT`, or with one pad byte
+       * followed by `4EXT`.
+       */
+      Object.defineProperty(Mafia4ds.prototype, 'hasExtendedSkin', {
+        get: function() {
+          if (this._m_hasExtendedSkin !== undefined)
+            return this._m_hasExtendedSkin;
+          this._debug._m_hasExtendedSkin = {  };
+          this._m_hasExtendedSkin =  (( ((this.tailFirst == 52) && ((KaitaiStream.byteArrayCompare(this.tailMagicRest, new Uint8Array([69, 88, 84])) == 0))) ) || ( ((this.tailFirst == 0) && ((KaitaiStream.byteArrayCompare(this.tailAfterPad, new Uint8Array([52, 69, 88, 84])) == 0))) )) ;
+          return this._m_hasExtendedSkin;
+        }
+      });
+
+      /**
+       * First unread byte.  0x34 (`4`) starts the optional 4DSExtender magic;
+       * 0x00 is the pad byte of the eight shipped models that carry one.
+       */
+
+      /**
+       * the remaining `EXT` bytes of the magic
+       */
+
+      /**
+       * four bytes after a leading pad, tested for the `4EXT` magic
+       */
+
+      /**
+       * Present when a 4DSExtender-aware exporter wrote extra skin influences.
+       * The retail game never reads this block and stops after the animation
+       * flag.  The exporter appends it after any pre-existing trailing bytes;
+       * this spec finds it at the tail or after the one-byte pad the shipped
+       * models use.
+       */
+
+      /**
+       * any tail bytes that are not a 4DSExtender block
        */
 
       return Mafia4ds;

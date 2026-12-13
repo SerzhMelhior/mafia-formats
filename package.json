@@ -13,6 +13,7 @@
     "build-web": "node tools/build_web.js",
     "build-web:check": "node tools/build_web.js --check",
     "test-web": "node tools/test_samples.js --web",
+    "test-synthetic": "node tools/test_synthetic.js",
     "mafia": "node tools/mafia.js"
   },
   "dependencies": {
