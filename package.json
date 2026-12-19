@@ -16,6 +16,7 @@
     "build-web": "node tools/build_web.js",
     "build-web:check": "node tools/build_web.js --check",
     "test-web": "node tools/test_samples.js --web",
+    "test-web-smoke": "node tools/test_web_smoke.js",
     "test-synthetic": "node tools/test_synthetic.js",
     "mafia": "node tools/mafia.js"
   },
@@ -23,5 +24,8 @@
     "kaitai-struct": "^0.11.0",
     "kaitai-struct-compiler": "^0.11.0",
     "yaml": "^2.0.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
   }
 }

@@ -6966,6 +6966,12 @@
      * Effect 0x3E8: S_matrix (16 floats) + int effect id, optionally a
      * 0x3E9 frame-name child chunk.  This spec keeps the optional child as
      * raw bytes; top-level 0x3E9 chunks are decoded as frame names.
+     * 
+     * Most packaged files are one 0x64 container.  Three shipped missions
+     * (MISE05, MISE13, MISE16) store an empty 0x64 header (size 6) followed by
+     * top-level 0x3E8/0x3E9 chunks; one (MISE17-VEZENI) keeps 59 trailing bytes
+     * after a normal container.  The spec reads sibling chunks after an empty
+     * header and keeps any other trailing bytes raw.
      */
 
     var MafiaEffectsBin = (function() {
@@ -6981,6 +6987,29 @@
         this.header = new Chunk(this._io, this, this._root);
         this.header._read();
         this._debug.header.end = this._io.pos;
+        if ( ((this.header.type == 100) && (this.header.size == 6)) ) {
+          this._debug.siblingChunks = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this._debug.siblingChunks.arr = [];
+          this.siblingChunks = [];
+          var i = 0;
+          while (!this._io.isEof()) {
+            this._debug.siblingChunks.arr[this.siblingChunks.length] = { start: this._io.pos, ioOffset: this._io.byteOffset };
+            var _t_siblingChunks = new Chunk(this._io, this, this._root);
+            try {
+              _t_siblingChunks._read();
+            } finally {
+              this.siblingChunks.push(_t_siblingChunks);
+            }
+            this._debug.siblingChunks.arr[this.siblingChunks.length - 1].end = this._io.pos;
+            i++;
+          }
+          this._debug.siblingChunks.end = this._io.pos;
+        }
+        if ( ((this.header.type != 100) || (this.header.size != 6)) ) {
+          this._debug.trailing = { start: this._io.pos, ioOffset: this._io.byteOffset };
+          this.trailing = this._io.readBytesFull();
+          this._debug.trailing.end = this._io.pos;
+        }
       }
 
       var Chunk = MafiaEffectsBin.Chunk = (function() {

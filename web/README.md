@@ -74,3 +74,14 @@ MAFIA_DIR="D:/.../Mafia" npm run test-web -- --all
 
 That parses the same files as `npm run test-samples`, but with the parsers and
 the module loader used by the page.
+
+Run the browser smoke test (Playwright Core + local Chrome/Chromium/Edge, no
+download):
+
+```bash
+npm run test-web-smoke
+```
+
+It starts a local server for `web/`, loads synthetic fixtures, and covers the
+Code tab, deep links, semantic diff copy/download, folder scan over all 45
+synthetic fixtures, and console error checks.

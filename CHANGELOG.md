@@ -4,6 +4,17 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+- `tools/test_samples.js` now requires every parsed file to consume 100% of
+  its bytes (`stream.pos == size`), not just to avoid an exception.  The
+  full 4612-file suite passes under this strict check.
+- `effects_bin`: decode sibling top-level chunks after an empty `0x64` header
+  and keep the trailing bytes of `MISE17-VEZENI` raw; all 114 shipped files
+  now parse exactly to EOF.
+- Added `tools/test_web_smoke.js` (`npm run test-web-smoke`) using
+  `playwright-core` with a local Chrome/Chromium/Edge: covers file load,
+  field selection, Code tab links, deep links, semantic diff copy/download,
+  folder scan over all 45 synthetic fixtures and console error checks.  CI
+  runs it after `npm run check`.  README, web docs and changelog updated.
 - README: added the Folder scan screenshot (`docs/assets/inspector-scan.png`).
 - Folder scan: the per-format summary table now scrolls with a sticky header,
   keeping the file list visible with many formats.

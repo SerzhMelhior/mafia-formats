@@ -171,8 +171,15 @@ async function compileOne(id, byId, byDir, tempRoot) {
     for (const file of selected) {
       try {
         const buf = fs.readFileSync(file.full);
-        const instance = new Type(new TestStream(buf));
+        const stream = new TestStream(buf);
+        const instance = new Type(stream);
         if (USE_WEB) instance._read();
+        if (stream.pos !== buf.length) {
+          throw new Error(
+            "unparsed bytes: " + (buf.length - stream.pos) + " of " + buf.length +
+            " (consumed " + stream.pos + ")"
+          );
+        }
         ok++;
       } catch (err) {
         errors.push({ file: file.rel, size: fs.statSync(file.full).size, error: String(err.message || err) });

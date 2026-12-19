@@ -97,6 +97,7 @@ npm install
 npm run check             # schemas, synthetic fixtures, Kaitai compile, web bundle, tests
 npm run build-synthetic   # regenerate fixtures/synthetic.yaml + fixtures/synthetic/
 npm run build-web         # regenerate web/parsers.js and web/formats.js
+npm run test-web-smoke    # browser smoke test (uses local Chrome/Chromium/Edge)
 ```
 
 Optional Python helpers:

@@ -29,7 +29,8 @@ Python or extra dependencies.
 
 Runs the full Node-only gate: `validate.js`, `make_synthetic.js --check`,
 `compile_kaitai.js`, `build_web.js --check` and `test_synthetic.js` (including
-the 45 synthetic fixtures and `mafia verify`).  This is the command CI runs.
+the 45 synthetic fixtures and `mafia verify`).  CI runs this plus
+`test_web_smoke.js`.
 
 ## make_synthetic.js
 
@@ -164,6 +165,28 @@ changes and a rejected bad file), and every fixture under
 `fixtures/synthetic/` (hash/size check, full parse, name detection and
 coverage via `mafia verify`).
 
+## test_web_smoke.js
+
+Browser smoke test using `playwright-core` with a locally installed
+Chrome/Chromium/Edge (set `MAFIA_BROWSER` to override the executable).  No
+browser download or game installation is required:
+
+```bash
+npm run test-web-smoke
+```
+
+It starts a local HTTP server for `web/` and exercises: file load, field
+selection, Code tab and `marvis-re` links, deep-link restore, semantic diff
+with Markdown/JSON copy and download, folder scan of all 45 synthetic fixtures
+with filter and JSON export, and checks for browser console/page errors.
+
+## test_samples.js
+
+Runs the sample suite against a game installation (`--dir` or `MAFIA_DIR`).
+Every parsed file must not only finish without an exception but also consume
+100% of its bytes (`stream.pos == size`), catching regressions such as lazy
+Kaitai instances that silently stop early.  With `--web` it uses the committed
+browser bundle.
 
 ## build_index.py
 
