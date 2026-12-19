@@ -14,7 +14,7 @@
 
 </div>
 
-**Current release: v0.1.0.** See [CHANGELOG.md](CHANGELOG.md).
+**Current release: [v0.2.0](https://github.com/SerzhMelhior/mafia-formats/releases/tag/v0.2.0).** See [CHANGELOG.md](CHANGELOG.md).
 
 **Browser inspector:** <https://serzhmelhior.github.io/mafia-formats/inspector/> —
 drop a game file and inspect every field, offset and enum value.

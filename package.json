@@ -1,7 +1,7 @@
 {
   "name": "mafia-formats-tools",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Validation and generation tools for the Mafia formats knowledge base",
   "bin": {
     "mafia-formats": "tools/mafia.js",
