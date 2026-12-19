@@ -4,6 +4,20 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+### Deep links, diff export, folder scan
+
+- Browser inspector: URL hash deep links (`format`, `field`, `tab`, `mode`)
+  and a **Copy link** button in the field details panel; opening a link and
+  dropping a matching file reveals/selects the field and opens the Code tab.
+- Semantic diff export: copy/download Markdown report and JSON (up to 20k
+  changes in JSON, 2k rows in Markdown) with format, sizes, byte/field counts,
+  offsets and warnings.
+- New **Folder scan** mode tab: choose or drop a game folder, local matching
+  and parsing, per-format summary table, per-file status/format/parsed %/
+  coverage, filters, lazy rows, Stop/Clear, JSON report download and
+  click-to-inspect.
+- README, web docs and changelog updated.
+
 ### README showcase, Node-only check, synthetic fixtures
 
 - README: added live buttons/badges, screenshots of the Code tab and Semantic

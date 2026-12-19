@@ -40,7 +40,14 @@ templates remain the interactive view, while the canonical data lives in
   definition, matching `Game.exe` cards from `binary/game_exe` and linked
   `marvis-re` reader sources.
 - **Compare two builds** — switch to **Semantic diff**, load before/after
-  files and see changed, added and removed fields plus raw byte changes.
+  files, see changed, added and removed fields plus raw byte changes, and
+  export the report as Markdown or JSON.
+- **Scan a folder** — use the **Folder scan** tab to check every file in a
+  game folder locally: decoded format, parse status, parsed % and documented
+  coverage, with filters, JSON export and click-to-inspect.
+- **Share a field** — select any field and copy its deep link
+  (`#format=4ds&field=nodes[0].name&tab=code`); the recipient drops the same
+  format and lands on the field and Code tab.
 - **Verify a custom build** — `node tools/mafia.js verify build.4ds --ref original.4ds`
   checks format detection, a complete parse, fixture hashes, format coverage
   and semantic differences (`--json` for CI).

@@ -22,7 +22,15 @@ Open `index.html` directly (`file://` works), drop a file, and the page:
   matches, symbols, field names) and linked `marvis-re` reader sources;
 - has a second **Semantic diff** tab: load two builds of the same format and
   see changed, added and removed fields, offsets, raw byte changes and a
-  filterable list (rendered in batches);
+  filterable list (rendered in batches); export the report as Markdown or JSON
+  (copy or download);
+- has a third **Folder scan** tab: choose or drop a game folder, match files
+  by name, parse them locally and report per-file status, decoded format,
+  parsed percentage and documented format coverage, with filters, lazy rows,
+  JSON export and click-to-inspect;
+- supports deep links: the URL hash tracks `format`, `field`, `tab` and
+  `mode` (e.g. `#format=4ds&field=nodes%5B0%5D.name&tab=code`), and the
+  details panel has a **Copy link** button for the selected field;
 - searches field names across the parsed tree;
 - exports the parsed structure as JSON;
 - shows each format's documented coverage percentage and gap from

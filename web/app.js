@@ -24,6 +24,8 @@
     search: [],
     detailsTab: "field",
     mode: "inspect",
+    pendingField: null,
+    pendingTab: null,
   };
 
   var diffState = {
@@ -35,6 +37,19 @@
     shown: 300,
     filter: "",
     error: null,
+  };
+
+  var scanState = {
+    scanning: false,
+    cancel: false,
+    rootName: "",
+    entries: [],
+    files: [],
+    summary: null,
+    filter: "",
+    status: "all",
+    shown: 500,
+    progress: "",
   };
 
   var $ = function (sel) { return document.querySelector(sel); };
@@ -75,6 +90,94 @@
     node.classList.add("show");
     clearTimeout(toast.timer);
     toast.timer = setTimeout(function () { node.classList.remove("show"); }, 2200);
+  }
+
+  // ------------------------------------------------------------ deep links
+
+  function readHashParams() {
+    var raw = String(location.hash || "").replace(/^#/, "");
+    var out = {};
+    if (!raw) return out;
+    try {
+      var params = new URLSearchParams(raw);
+      ["format", "field", "tab", "mode"].forEach(function (key) {
+        var value = params.get(key);
+        if (value) out[key] = value;
+      });
+    } catch (err) { /* ignore malformed hash */ }
+    return out;
+  }
+
+  function updateHash() {
+    if (!state.initialized) return;
+    var params = new URLSearchParams();
+    if (state.mode === "diff" || state.mode === "scan") {
+      params.set("mode", state.mode);
+    } else {
+      var fmt = state.format || (state.linkedFormat ? formatByDir[state.linkedFormat] : null);
+      if (fmt) params.set("format", fmt.dir);
+      if (state.selected && state.selected.path) params.set("field", state.selected.path);
+      else if (!state.format && state.pendingField) params.set("field", state.pendingField);
+      if (state.detailsTab === "code" && (state.selected && state.selected.path || !state.format && state.pendingField)) {
+        params.set("tab", "code");
+      }
+    }
+    var hash = params.toString();
+    var next = hash ? "#" + hash : "";
+    if (location.hash === next) return;
+    try {
+      history.replaceState(null, "", location.pathname + location.search + next);
+    } catch (err) {
+      location.hash = hash;
+    }
+  }
+
+  function copyText(text, message) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(
+        function () { toast(message || "copied"); },
+        function () { fallbackCopy(text, message); }
+      );
+    } else {
+      fallbackCopy(text, message);
+    }
+  }
+
+  function downloadText(filename, text, mime) {
+    var blob = new Blob([text], { type: mime || "text/plain" });
+    var link = el("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = filename;
+    link.click();
+    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+  }
+
+  function selectByPath(path) {
+    var segments = String(path || "").replace(/\[(\d+)\]/g, ".$1").split(".").filter(Boolean);
+    if (!segments.length) return false;
+    var scope = $("#tree");
+    var row = null;
+    for (var i = 0; i < segments.length; i++) {
+      if (row) {
+        if (!row.classList.contains("open") && row._expand) row._expand(true);
+        scope = row.nextElementSibling;
+        if (!scope) return false;
+      }
+      var label = /^\d+$/.test(segments[i]) ? "[" + segments[i] + "]" : segments[i];
+      var rows = Array.prototype.slice.call(scope.children).filter(function (node) {
+        return node.classList && node.classList.contains("row");
+      });
+      row = null;
+      for (var j = 0; j < rows.length; j++) {
+        var nm = rows[j].querySelector(".nm");
+        if (nm && nm.textContent === label) { row = rows[j]; break; }
+      }
+      if (!row) return false;
+    }
+    if (!row) return false;
+    row.click();
+    if (row.scrollIntoView) row.scrollIntoView({ block: "center" });
+    return true;
   }
 
   // ---------------------------------------------------------------- formats
@@ -419,11 +522,22 @@
   }
 
   function showDetails(info) {
+    state.selected = info;
     var box = $("#details");
     box.classList.remove("hidden");
     box.innerHTML = "";
 
-    box.appendChild(el("div", "path", info.path || info.name));
+    var head = el("div", "details-head");
+    head.appendChild(el("div", "path", info.path || info.name));
+    var linkBtn = el("button", "btn", "Copy link");
+    linkBtn.title = "Copy a deep link to this field";
+    linkBtn.addEventListener("click", function (event) {
+      event.stopPropagation();
+      updateHash();
+      copyText(location.href, "Field link copied");
+    });
+    head.appendChild(linkBtn);
+    box.appendChild(head);
 
     var tabs = el("div", "details-tabs");
     var fieldTab = el("button", "details-tab" + (state.detailsTab === "field" ? " active" : ""), "Field");
@@ -446,6 +560,7 @@
     box.appendChild(body);
     if (state.detailsTab === "code") renderCodeDetails(body, info);
     else renderFieldDetails(body, info);
+    updateHash();
   }
 
   function renderFieldDetails(box, info) {
@@ -1137,36 +1252,23 @@
   }
 
   function copyJson() {
-    var text = jsonText();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(
-        function () { toast("JSON copied"); },
-        function () { fallbackCopy(text); }
-      );
-    } else {
-      fallbackCopy(text);
-    }
+    copyText(jsonText(), "JSON copied");
   }
 
-  function fallbackCopy(text) {
+  function fallbackCopy(text, message) {
     var area = el("textarea");
     area.value = text;
     area.style.position = "fixed";
     area.style.opacity = "0";
     document.body.appendChild(area);
     area.select();
-    try { document.execCommand("copy"); toast("JSON copied"); }
+    try { document.execCommand("copy"); toast(message || "copied"); }
     catch (err) { toast("copy failed"); }
     area.remove();
   }
 
   function downloadJson(format) {
-    var blob = new Blob([jsonText()], { type: "application/json" });
-    var link = el("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = (state.fileName || format.dir) + ".json";
-    link.click();
-    setTimeout(function () { URL.revokeObjectURL(link.href); }, 1000);
+    downloadText((state.fileName || format.dir) + ".json", jsonText(), "application/json");
   }
 
   // ---------------------------------------------------------- format info
@@ -1259,6 +1361,7 @@
 
   function loadFormat(format) {
     state.format = format;
+    state.selected = null;
     state.typeIndex = buildTypeIndex(format);
     $("#formatSelect").value = format.dir;
     showFormatInfo(format);
@@ -1268,6 +1371,7 @@
         format,
         "This format has no Kaitai spec: it is a shared type library used by the other formats."
       );
+      updateHash();
       return;
     }
 
@@ -1276,6 +1380,7 @@
       result = parseWith(format, state.bytes, false);
     } catch (err) {
       showParseError(format, String((err && err.message) || err));
+      updateHash();
       return;
     }
 
@@ -1294,6 +1399,14 @@
       node.classList.remove("active");
       if (node.firstChild && node.firstChild.textContent === format.dir) node.classList.add("active");
     });
+    if (state.pendingTab === "code") state.detailsTab = "code";
+    state.pendingTab = null;
+    if (state.pendingField) {
+      var path = state.pendingField;
+      state.pendingField = null;
+      selectByPath(path);
+    }
+    updateHash();
   }
 
   function clearFile() {
@@ -1303,6 +1416,9 @@
     state.root = null;
     state.typeIndex = null;
     state.consumed = 0;
+    state.selected = null;
+    state.pendingField = null;
+    state.pendingTab = null;
     $("#fileCard").classList.add("hidden");
     $("#formatInfo").classList.add("hidden");
     $("#searchBox").classList.add("hidden");
@@ -1318,6 +1434,8 @@
       '(<code>.chg</code>, <code>scene2.bin</code>), archives (<code>.dta</code>), tables and the rest. ' +
       "Nothing is uploaded: the parsers run in this tab.</p></div>";
     $("#formatSelect").value = "";
+    state.detailsTab = "field";
+    updateHash();
   }
 
   function loadFile(file) {
@@ -1327,6 +1445,7 @@
       state.fileName = file.name;
       state.root = null;
       state.format = null;
+      state.selected = null;
       $("#fileName").textContent = file.name;
       $("#fileName").title = file.name;
       $("#fileSize").textContent = humanSize(state.bytes.length);
@@ -1338,6 +1457,14 @@
       setTimeout(function () {
         var info = identify(state.bytes, file.name);
         var best = info.results[0];
+        if (state.linkedFormat) {
+          var linked = formatByDir[state.linkedFormat];
+          if (linked) {
+            var linkedResult = info.results.find(function (r) { return r.format.dir === linked.dir; });
+            if (linkedResult) best = linkedResult;
+          }
+          state.linkedFormat = null;
+        }
         $("#fileGuess").textContent = best
           ? best.format.dir + (best.full ? " (full)" : " (" + Math.round(best.ratio * 100) + "%)")
           : detectByName(file.name).length
@@ -1799,6 +1926,136 @@
     }
   }
 
+  function diffExportData() {
+    if (!diffState.diff || !diffState.a || !diffState.b || diffState.a.error || diffState.b.error || diffState.error) {
+      return null;
+    }
+    var a = diffState.a;
+    var b = diffState.b;
+    var fd = diffState.diff;
+    var bd = diffState.byteDiff;
+    var format = a.format;
+    var maxChanges = 20000;
+    var changes = fd.changes.slice(0, maxChanges).map(function (ch) {
+      return {
+        path: ch.path,
+        change: ch.change,
+        before: DIFF.entryJSON(ch.a),
+        after: DIFF.entryJSON(ch.b),
+      };
+    });
+    return {
+      format: {
+        id: format.id,
+        dir: format.dir,
+        name: format.name,
+        coverage: format.coverage || null,
+      },
+      a: {
+        name: a.name,
+        size: a.bytes.length,
+        parsedBytes: a.consumed,
+        parsedPercent: a.bytes.length ? (a.consumed / a.bytes.length) * 100 : 100,
+      },
+      b: {
+        name: b.name,
+        size: b.bytes.length,
+        parsedBytes: b.consumed,
+        parsedPercent: b.bytes.length ? (b.consumed / b.bytes.length) * 100 : 100,
+      },
+      byteDiff: bd,
+      counts: fd.counts,
+      entriesA: fd.entriesA,
+      entriesB: fd.entriesB,
+      truncated: fd.truncated,
+      changesTotal: fd.changes.length,
+      changesTruncated: fd.changes.length > maxChanges,
+      changes: changes,
+    };
+  }
+
+  function diffJsonText() {
+    var data = diffExportData();
+    return data ? JSON.stringify(data, null, 2) : "";
+  }
+
+  function mdCell(value) {
+    return String(value)
+      .replace(/\|/g, "\\|")
+      .replace(/\r?\n/g, " ")
+      .replace(/`/g, "\\`");
+  }
+
+  function diffMarkdown() {
+    var data = diffExportData();
+    if (!data) return "";
+    var lines = [];
+    lines.push("# Semantic diff: " + data.a.name + " \u2192 " + data.b.name);
+    lines.push("");
+    lines.push("- **Format:** `" + data.format.id + "` (" + data.format.name + ")" +
+      (data.format.coverage ? " \u00b7 coverage " + data.format.coverage.percent + "%" : ""));
+    var delta = data.byteDiff.delta;
+    lines.push("- **Sizes:** A " + data.a.size + " B, B " + data.b.size + " B (" +
+      (delta === 0 ? "same size" : (delta > 0 ? "+" : "") + delta + " B") + ")");
+    lines.push("- **Raw bytes changed:** " + data.byteDiff.changes);
+    lines.push("- **Semantic fields:** " + data.counts.changed + " changed, " +
+      data.counts.added + " added, " + data.counts.removed + " removed (parsed " +
+      data.entriesA + " / " + data.entriesB + ")");
+    if (data.truncated) {
+      lines.push("- **Warning:** entry limit reached; comparison was truncated.");
+    }
+    if (data.a.parsedBytes !== data.a.size || data.b.parsedBytes !== data.b.size) {
+      lines.push("- **Warning:** partial parse: A " + data.a.parsedBytes + "/" + data.a.size +
+        " bytes, B " + data.b.parsedBytes + "/" + data.b.size + " bytes");
+    }
+    lines.push("");
+    if (!data.changes.length) {
+      lines.push("No semantic field differences.");
+    } else {
+      lines.push("| | Path | Before | After | Offsets |");
+      lines.push("| --- | --- | --- | --- | --- |");
+      data.changes.slice(0, 2000).forEach(function (ch) {
+        var mark = ch.change === "changed" ? "~" : ch.change === "added" ? "+" : "-";
+        var before = ch.before ? ch.before.value : "\u2014";
+        var after = ch.after ? ch.after.value : "\u2014";
+        var offsets = [];
+        if (ch.before && ch.before.start !== undefined) offsets.push("A 0x" + hex(ch.before.start, 8));
+        if (ch.after && ch.after.start !== undefined) offsets.push("B 0x" + hex(ch.after.start, 8));
+        lines.push("| " + mark + " | `" + mdCell(ch.path) + "` | `" + mdCell(before) +
+          "` | `" + mdCell(after) + "` | " + (offsets.length ? offsets.join(" \u00b7 ") : "\u2014") + " |");
+      });
+      if (data.changes.length > 2000) {
+        lines.push("");
+        lines.push("_\u2026 " + (data.changes.length - 2000) + " more change(s) not shown; download JSON for up to 20000._");
+      } else if (data.changesTruncated) {
+        lines.push("");
+        lines.push("_\u2026 " + (data.changesTotal - data.changes.length) + " more change(s) omitted from the JSON export._");
+      }
+    }
+    lines.push("");
+    lines.push("---");
+    lines.push("_Generated locally by the Mafia file inspector \u2014 no files were uploaded._");
+    lines.push("");
+    return lines.join("\n");
+  }
+
+  function diffExportName() {
+    function clean(name) {
+      return String(name || "file").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 80);
+    }
+    var a = diffState.a ? clean(diffState.a.name) : "A";
+    var b = diffState.b ? clean(diffState.b.name) : "B";
+    return a + ".vs." + b + ".diff";
+  }
+
+  function requireDiffExport() {
+    if (!diffExportData()) {
+      toast("Load two parsed files with the same format to export a diff");
+      return false;
+    }
+    return true;
+  }
+
   function loadDiffFile(side, file) {
     if (!file) return;
     var reader = new FileReader();
@@ -1845,9 +2102,438 @@
     if (!diffState.a && !diffState.b) updateDiff();
   }
 
+  // ---------------------------------------------------------- folder scan
+
+  var MAX_SCAN_BYTES = 128 * 1024 * 1024;
+
+  function yieldToUI() {
+    return new Promise(function (resolve) { setTimeout(resolve, 0); });
+  }
+
+  function scanEntryBase(item) {
+    var file = item.file;
+    var base = file && file.name ? file.name : String(item.path || "").split(/[\\/]/).pop();
+    return {
+      path: item.path || base,
+      file: file,
+      name: base,
+      size: file ? file.size : 0,
+      status: "unknown",
+      format: null,
+      consumed: 0,
+      parsedPercent: 0,
+      coverage: null,
+      note: "",
+    };
+  }
+
+  async function scanFileItem(item) {
+    var entry = scanEntryBase(item);
+    var file = item.file;
+    if (!file) {
+      entry.status = "error";
+      entry.note = "missing File object";
+      return entry;
+    }
+    var named = detectByName(entry.name).filter(hasParser);
+    if (!named.length) {
+      entry.note = detectByName(entry.name).length
+        ? "format has no parser"
+        : "no format pattern matches";
+      return entry;
+    }
+    if (file.size > MAX_SCAN_BYTES) {
+      entry.status = "skipped";
+      entry.note = "larger than 128 MiB";
+      return entry;
+    }
+    var bytes;
+    try {
+      var buffer = await file.arrayBuffer();
+      bytes = new Uint8Array(buffer);
+      entry.size = bytes.length;
+    } catch (err) {
+      entry.status = "error";
+      entry.note = "read error: " + String((err && err.message) || err);
+      return entry;
+    }
+    var found = identifyFast(bytes, entry.name);
+    if (found && found.ok) {
+      entry.format = found.format;
+      entry.consumed = found.consumed;
+      entry.parsedPercent = bytes.length ? (found.consumed / bytes.length) * 100 : 100;
+      entry.coverage = found.format.coverage || null;
+      if (found.consumed === bytes.length) {
+        entry.status = "ok";
+      } else {
+        entry.status = "partial";
+        entry.note = "unparsed bytes: " + (bytes.length - found.consumed);
+      }
+    } else {
+      entry.format = found && found.format ? found.format : null;
+      if (entry.format) entry.coverage = entry.format.coverage || null;
+      entry.status = "error";
+      entry.note = found && found.error ? found.error : "parse failed";
+    }
+    return entry;
+  }
+
+  function scanProgressText(done, total, currentPath) {
+    if (scanState.cancel) return "Stopping\u2026";
+    return "Scanning " + done + " / " + total + (currentPath ? " \u00b7 " + currentPath : "") + "\u2026";
+  }
+
+  function summarizeScan(entries) {
+    var counts = { total: entries.length, ok: 0, partial: 0, error: 0, unknown: 0, skipped: 0 };
+    var bytes = 0;
+    var parsedBytes = 0;
+    var byFormat = {};
+    entries.forEach(function (entry) {
+      counts[entry.status] = (counts[entry.status] || 0) + 1;
+      bytes += entry.size || 0;
+      parsedBytes += entry.consumed || 0;
+      if (entry.format) {
+        var key = entry.format.dir;
+        var g = byFormat[key];
+        if (!g) {
+          g = byFormat[key] = {
+            dir: key,
+            id: entry.format.id,
+            name: entry.format.name,
+            coverage: entry.coverage || entry.format.coverage || null,
+            total: 0, ok: 0, partial: 0, error: 0,
+          };
+        }
+        g.total += 1;
+        if (entry.status === "ok") g.ok += 1;
+        else if (entry.status === "partial") g.partial += 1;
+        else g.error += 1;
+      }
+    });
+    return { counts: counts, bytes: bytes, parsedBytes: parsedBytes, byFormat: byFormat };
+  }
+
+  function updateScanControls() {
+    $("#scanCancel").disabled = !scanState.scanning;
+    $("#scanExport").disabled = scanState.scanning || !scanState.entries.length;
+    $("#scanClear").disabled = scanState.scanning || !scanState.entries.length;
+  }
+
+  function renderScanDropCard() {
+    var title = $("#scanDropTitle");
+    var meta = $("#scanDropMeta");
+    if (!scanState.files.length) {
+      title.textContent = "Choose or drop a game folder";
+      meta.textContent = "Files are matched by name and parsed locally; nothing is uploaded.";
+      return;
+    }
+    title.textContent = (scanState.rootName || "folder") + " \u00b7 " + scanState.files.length + " file(s)";
+    if (scanState.scanning) {
+      meta.textContent = scanState.progress || "Scanning\u2026";
+    } else if (scanState.summary) {
+      var c = scanState.summary.counts;
+      meta.textContent = humanSize(scanState.summary.bytes) + " \u00b7 " +
+        c.ok + " ok, " + c.partial + " partial, " + c.error + " error, " +
+        (c.unknown + c.skipped) + " skipped/unknown";
+    } else {
+      meta.textContent = "Ready to scan " + scanState.files.length + " file(s).";
+    }
+  }
+
+  function renderScanSummary() {
+    var box = $("#scanSummary");
+    var list = $("#scanList");
+    renderScanDropCard();
+    $("#scanProgress").textContent = scanState.progress || "";
+    box.innerHTML = "";
+    if (!scanState.entries.length && !scanState.scanning) {
+      box.innerHTML =
+        '<div class="empty"><p>Scan a folder from your Mafia installation.</p>' +
+        '<p class="muted">The inspector reports each file\'s format, parse status and documented coverage. Click a row to open it in Inspect.</p></div>';
+      list.classList.add("hidden");
+      list.innerHTML = "";
+      return;
+    }
+    if (scanState.scanning && !scanState.entries.length) {
+      box.innerHTML = '<div class="empty"><p>' + escapeHtml(scanState.progress || "Scanning\u2026") + "</p></div>";
+      list.classList.add("hidden");
+      list.innerHTML = "";
+      return;
+    }
+    var summary = scanState.summary || summarizeScan(scanState.entries);
+    var c = summary.counts;
+    var header = el("div", "diff-header");
+    header.appendChild(el("h3", "", "Folder scan" + (scanState.rootName ? ": " + scanState.rootName : "")));
+    header.appendChild(el("span", "badge", c.total + " files"));
+    if (c.ok) header.appendChild(el("span", "badge green", c.ok + " ok"));
+    if (c.partial) header.appendChild(el("span", "badge orange", c.partial + " partial"));
+    if (c.error) header.appendChild(el("span", "badge orange", c.error + " error"));
+    if (c.unknown) header.appendChild(el("span", "badge", c.unknown + " unknown"));
+    if (c.skipped) header.appendChild(el("span", "badge", c.skipped + " skipped"));
+    box.appendChild(header);
+
+    var sub = el("div", "diff-sub");
+    sub.innerHTML = "<b>" + humanSize(summary.bytes) + "</b> total \u00b7 <b>" +
+      humanSize(summary.parsedBytes) + "</b> parsed \u00b7 " + Object.keys(summary.byFormat).length +
+      " format(s) recognized";
+    box.appendChild(sub);
+
+    var groups = Object.keys(summary.byFormat).map(function (key) { return summary.byFormat[key]; });
+    groups.sort(function (a, b) {
+      if (b.total !== a.total) return b.total - a.total;
+      return a.dir.localeCompare(b.dir);
+    });
+    if (groups.length) {
+      var table = el("table", "scan-table");
+      table.innerHTML =
+        "<thead><tr><th>Format</th><th class=\"num\">Files</th><th class=\"num\">OK</th>" +
+        "<th class=\"num\">Partial</th><th class=\"num\">Error</th><th class=\"num\">Coverage</th></tr></thead>" +
+        "<tbody>" + groups.map(function (g) {
+          return "<tr><td>" + escapeHtml(g.dir) + "</td>" +
+            "<td class=\"num\">" + g.total + "</td>" +
+            "<td class=\"num\">" + g.ok + "</td>" +
+            "<td class=\"num\">" + g.partial + "</td>" +
+            "<td class=\"num\">" + g.error + "</td>" +
+            "<td class=\"num\">" + (g.coverage && typeof g.coverage.percent === "number"
+              ? g.coverage.percent + "%" : "\u2014") + "</td></tr>";
+        }).join("") + "</tbody>";
+      box.appendChild(table);
+    }
+  }
+
+  function openScanEntry(entry) {
+    if (!entry || !entry.file) return;
+    setMode("inspect");
+    loadFile(entry.file);
+  }
+
+  function renderScanList() {
+    var list = $("#scanList");
+    if (!scanState.entries.length) {
+      list.classList.add("hidden");
+      list.innerHTML = "";
+      return;
+    }
+    var needle = String(scanState.filter || "").trim().toLowerCase();
+    var status = scanState.status || "all";
+    var filtered = scanState.entries.filter(function (entry) {
+      if (status !== "all" && entry.status !== status) return false;
+      if (!needle) return true;
+      var haystack = [
+        entry.path, entry.status, entry.note || "",
+        entry.format ? entry.format.dir : "",
+        entry.format ? entry.format.id : "",
+        entry.format ? entry.format.name : "",
+      ].join(" ").toLowerCase();
+      return haystack.indexOf(needle) !== -1;
+    });
+    list.classList.remove("hidden");
+    list.innerHTML = "";
+    if (!filtered.length) {
+      list.appendChild(el("div", "diff-empty", "No files match the filter."));
+      return;
+    }
+    var visible = Math.min(filtered.length, scanState.shown);
+    for (var i = 0; i < visible; i++) {
+      var entry = filtered[i];
+      var row = el("div", "scan-row");
+      row.title = entry.note ? entry.path + " \u2014 " + entry.note : entry.path + " \u2014 click to inspect";
+      row.appendChild(el("span", "sstatus " + entry.status, entry.status));
+      row.appendChild(el("span", "spath", entry.path));
+      row.appendChild(el("span", "ssize", humanSize(entry.size || 0)));
+      row.appendChild(el("span", "sfmt", entry.format ? entry.format.dir : (entry.status === "unknown" ? "\u2014" : "unknown")));
+      row.appendChild(el("span", "spct", entry.format ? entry.parsedPercent.toFixed(1) + "%" : "\u2014"));
+      row.appendChild(el("span", "spct", entry.coverage && typeof entry.coverage.percent === "number"
+        ? entry.coverage.percent + "%" : "\u2014"));
+      row.addEventListener("click", function (item) {
+        return function () { openScanEntry(item); };
+      }(entry));
+      list.appendChild(row);
+    }
+    if (filtered.length > visible) {
+      var more = el("div", "diff-more", "\u2026 " + (filtered.length - visible) + " more \u2014 show next 500");
+      more.addEventListener("click", function () {
+        scanState.shown += 500;
+        renderScanList();
+      });
+      list.appendChild(more);
+    }
+  }
+
+  function renderScan() {
+    renderScanSummary();
+    renderScanList();
+    updateScanControls();
+  }
+
+  function scanItemsFromFileList(fileList) {
+    var items = [];
+    for (var i = 0; i < fileList.length; i++) {
+      var file = fileList[i];
+      items.push({ file: file, path: file.webkitRelativePath || file.name });
+    }
+    items.sort(function (a, b) { return a.path.localeCompare(b.path); });
+    return items;
+  }
+
+  function walkDroppedEntry(entry) {
+    return new Promise(function (resolve) {
+      if (!entry) { resolve([]); return; }
+      if (entry.isFile) {
+        entry.file(function (file) {
+          resolve([{ file: file, path: String(entry.fullPath || file.name).replace(/^\/+/, "") }]);
+        }, function () { resolve([]); });
+        return;
+      }
+      if (entry.isDirectory) {
+        var reader = entry.createReader();
+        var all = [];
+        function readBatch() {
+          reader.readEntries(function (batch) {
+            if (!batch.length) {
+              Promise.all(all.map(walkDroppedEntry)).then(function (groups) {
+                var out = [];
+                groups.forEach(function (g) { out = out.concat(g); });
+                resolve(out);
+              });
+              return;
+            }
+            all = all.concat(Array.prototype.slice.call(batch));
+            readBatch();
+          }, function () { resolve([]); });
+        }
+        readBatch();
+        return;
+      }
+      resolve([]);
+    });
+  }
+
+  function collectDroppedScanItems(dataTransfer) {
+    var roots = [];
+    if (dataTransfer && dataTransfer.items) {
+      for (var i = 0; i < dataTransfer.items.length; i++) {
+        var item = dataTransfer.items[i];
+        var entry = item && item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+        if (entry) roots.push(entry);
+      }
+    }
+    if (roots.length) {
+      return Promise.all(roots.map(walkDroppedEntry)).then(function (groups) {
+        var items = [];
+        groups.forEach(function (g) { items = items.concat(g); });
+        items.sort(function (a, b) { return a.path.localeCompare(b.path); });
+        return items;
+      });
+    }
+    return Promise.resolve(scanItemsFromFileList((dataTransfer && dataTransfer.files) || []));
+  }
+
+  async function startScan(items) {
+    if (scanState.scanning) return;
+    if (!items || !items.length) {
+      toast("No files found in that folder");
+      return;
+    }
+    scanState.scanning = true;
+    scanState.cancel = false;
+    scanState.entries = [];
+    scanState.files = items;
+    scanState.summary = null;
+    scanState.filter = "";
+    scanState.status = "all";
+    scanState.shown = 500;
+    scanState.progress = scanProgressText(0, items.length, "");
+    scanState.rootName = items[0].path && items[0].path.indexOf("/") !== -1
+      ? items[0].path.split("/")[0]
+      : (items[0].path && items[0].path.indexOf("\\") !== -1
+        ? items[0].path.split("\\")[0]
+        : "dropped files");
+    $("#scanFilter").value = "";
+    $("#scanStatus").value = "all";
+    renderScan();
+    var lastPaint = 0;
+    for (var i = 0; i < items.length; i++) {
+      if (scanState.cancel) break;
+      var entry = await scanFileItem(items[i]);
+      if (scanState.cancel) break;
+      scanState.entries.push(entry);
+      var now = Date.now();
+      if (i === 0 || i === items.length - 1 || now - lastPaint > 80 || i % 25 === 0) {
+        lastPaint = now;
+        scanState.progress = scanProgressText(i + 1, items.length, entry.path);
+        scanState.summary = summarizeScan(scanState.entries);
+        renderScanSummary();
+        await yieldToUI();
+      }
+    }
+    scanState.scanning = false;
+    scanState.summary = summarizeScan(scanState.entries);
+    scanState.progress = scanState.cancel
+      ? "Scan stopped after " + scanState.entries.length + " of " + items.length + " files."
+      : "Scanned " + scanState.entries.length + " file(s).";
+    renderScan();
+  }
+
+  function clearScan() {
+    if (scanState.scanning) return;
+    scanState.entries = [];
+    scanState.files = [];
+    scanState.summary = null;
+    scanState.rootName = "";
+    scanState.filter = "";
+    scanState.status = "all";
+    scanState.shown = 500;
+    scanState.progress = "";
+    $("#scanFilter").value = "";
+    $("#scanStatus").value = "all";
+    $("#folderInput").value = "";
+    renderScan();
+  }
+
+  function scanReportData() {
+    var summary = scanState.summary || summarizeScan(scanState.entries);
+    return {
+      folder: scanState.rootName,
+      generated: new Date().toISOString(),
+      summary: {
+        files: summary.counts.total,
+        ok: summary.counts.ok,
+        partial: summary.counts.partial,
+        error: summary.counts.error,
+        unknown: summary.counts.unknown,
+        skipped: summary.counts.skipped,
+        totalBytes: summary.bytes,
+        parsedBytes: summary.parsedBytes,
+        formats: Object.keys(summary.byFormat).map(function (key) {
+          var g = summary.byFormat[key];
+          return {
+            format: g.id, dir: g.dir, name: g.name, coverage: g.coverage,
+            files: g.total, ok: g.ok, partial: g.partial, error: g.error,
+          };
+        }),
+      },
+      files: scanState.entries.map(function (entry) {
+        return {
+          path: entry.path,
+          size: entry.size,
+          status: entry.status,
+          format: entry.format ? {
+            id: entry.format.id, dir: entry.format.dir, name: entry.format.name,
+          } : null,
+          parsedPercent: entry.parsedPercent,
+          coverage: entry.coverage,
+          note: entry.note || "",
+        };
+      }),
+    };
+  }
+
   function setMode(mode) {
     state.mode = mode;
+    document.body.classList.toggle("mode-full", mode !== "inspect");
     document.body.classList.toggle("mode-diff", mode === "diff");
+    document.body.classList.toggle("mode-scan", mode === "scan");
     Array.prototype.forEach.call(document.querySelectorAll(".mode-tab"), function (tab) {
       var active = tab.getAttribute("data-mode") === mode;
       tab.classList.toggle("active", active);
@@ -1855,6 +2541,8 @@
     });
     $("#inspectView").classList.toggle("hidden", mode !== "inspect");
     $("#diffView").classList.toggle("hidden", mode !== "diff");
+    $("#scanView").classList.toggle("hidden", mode !== "scan");
+    updateHash();
   }
 
   // ------------------------------------------------------------------ init
@@ -1862,6 +2550,12 @@
   function init() {
     $("#statFormats").textContent = FORMATS.length;
     $("#statParsers").textContent = parserCount();
+
+    var initial = readHashParams();
+    if (initial.tab === "code") state.detailsTab = "code";
+    if (initial.mode === "diff" || initial.mode === "scan") state.mode = initial.mode;
+    if (initial.format && formatByDir[initial.format]) state.linkedFormat = initial.format;
+    if (initial.field) state.pendingField = initial.field;
 
     var select = $("#formatSelect");
     var blank = el("option", "", "auto-detect");
@@ -1882,6 +2576,16 @@
       diffSelect.appendChild(diffOption);
     });
 
+    if (state.linkedFormat && formatByDir[state.linkedFormat]) {
+      var linkedFmt = formatByDir[state.linkedFormat];
+      select.value = linkedFmt.dir;
+      var hint = document.querySelector("#summary .empty p");
+      if (hint) {
+        hint.textContent = "Drop a " + linkedFmt.name + " file" +
+          (state.pendingField ? " to open field " + state.pendingField : " to inspect it") + ".";
+      }
+    }
+
     select.addEventListener("change", function () {
       var format = formatByDir[select.value];
       if (!format || !state.bytes) return;
@@ -1893,7 +2597,7 @@
         setMode(tab.getAttribute("data-mode"));
       });
     });
-    setMode("inspect");
+    setMode(state.mode);
 
     var input = $("#fileInput");
     $("#drop").addEventListener("click", function () { input.click(); });
@@ -1963,11 +2667,90 @@
       updateDiff();
     });
     $("#diffClear").addEventListener("click", clearDiff);
+    $("#diffCopyMd").addEventListener("click", function () {
+      if (!requireDiffExport()) return;
+      copyText(diffMarkdown(), "Markdown copied");
+    });
+    $("#diffDownloadMd").addEventListener("click", function () {
+      if (!requireDiffExport()) return;
+      downloadText(diffExportName() + ".md", diffMarkdown(), "text/markdown");
+      toast("Diff report downloaded");
+    });
+    $("#diffCopyJson").addEventListener("click", function () {
+      if (!requireDiffExport()) return;
+      copyText(diffJsonText(), "JSON copied");
+    });
+    $("#diffDownloadJson").addEventListener("click", function () {
+      if (!requireDiffExport()) return;
+      downloadText(diffExportName() + ".json", diffJsonText(), "application/json");
+      toast("Diff JSON downloaded");
+    });
+
+    var scanDrop = $("#scanDrop");
+    var folderInput = $("#folderInput");
+    scanDrop.addEventListener("click", function () { folderInput.click(); });
+    scanDrop.addEventListener("keydown", function (event) {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        folderInput.click();
+      }
+    });
+    folderInput.addEventListener("change", function () {
+      if (folderInput.files && folderInput.files.length) {
+        startScan(scanItemsFromFileList(folderInput.files));
+      }
+      folderInput.value = "";
+    });
+    ["dragenter", "dragover"].forEach(function (type) {
+      scanDrop.addEventListener(type, function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        scanDrop.classList.add("over");
+      });
+    });
+    ["dragleave", "drop"].forEach(function (type) {
+      scanDrop.addEventListener(type, function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (type === "dragleave" && event.relatedTarget) return;
+        scanDrop.classList.remove("over");
+        if (type === "drop") {
+          collectDroppedScanItems(event.dataTransfer).then(
+            function (items) { startScan(items); },
+            function (err) { toast("Folder read failed: " + String((err && err.message) || err)); }
+          );
+        }
+      });
+    });
+    $("#scanFilter").addEventListener("input", function () {
+      scanState.filter = this.value;
+      scanState.shown = 500;
+      renderScanList();
+    });
+    $("#scanStatus").addEventListener("change", function () {
+      scanState.status = this.value;
+      scanState.shown = 500;
+      renderScanList();
+    });
+    $("#scanCancel").addEventListener("click", function () {
+      if (!scanState.scanning) return;
+      scanState.cancel = true;
+      scanState.progress = "Stopping\u2026";
+      renderScanSummary();
+    });
+    $("#scanExport").addEventListener("click", function () {
+      if (!scanState.entries.length) return;
+      downloadText((scanState.rootName || "folder") + "-scan.json",
+        JSON.stringify(scanReportData(), null, 2), "application/json");
+      toast("Scan report downloaded");
+    });
+    $("#scanClear").addEventListener("click", clearScan);
 
     ["dragenter", "dragover"].forEach(function (type) {
       window.addEventListener(type, function (event) {
         event.preventDefault();
-        if (event.target && event.target.closest && event.target.closest("#diffView")) return;
+        if (event.target && event.target.closest &&
+            (event.target.closest("#diffView") || event.target.closest("#scanView"))) return;
         $("#drop").classList.add("over");
       });
     });
@@ -1980,7 +2763,8 @@
     });
     window.addEventListener("drop", function (event) {
       event.preventDefault();
-      if (event.target && event.target.closest && event.target.closest("#diffView")) return;
+      if (event.target && event.target.closest &&
+          (event.target.closest("#diffView") || event.target.closest("#scanView"))) return;
       var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
       if (file) loadFile(file);
     });
@@ -2004,6 +2788,8 @@
     });
 
     renderHex(0, 1);
+    state.initialized = true;
+    updateHash();
   }
 
   if (document.readyState === "loading") {

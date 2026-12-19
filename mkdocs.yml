@@ -16,6 +16,7 @@ nav:
   - Game.exe: game_exe.md
   - Sample report: sample-report.md
   - Contributing: contributing.md
+  - Community: community.md
 markdown_extensions:
   - attr_list
   - tables
