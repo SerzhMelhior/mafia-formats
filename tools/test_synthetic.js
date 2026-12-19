@@ -4,11 +4,14 @@
 // The parsers come from the committed web bundle, so this also checks that
 // the bundle exposes the current specs.  Run: node tools/test_synthetic.js
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const vm = require("vm");
+const cp = require("child_process");
 
 const ROOT = path.resolve(__dirname, "..");
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "parsers.js"), "utf8"));
+const MafiaDiff = require(path.join(ROOT, "web", "diff.js"));
 
 const Parser = globalThis.MafiaParsers.get("Mafia4ds").Mafia4ds;
 
@@ -35,7 +38,7 @@ function str(s) {
 }
 
 // One dummy node: the smallest model the spec accepts, with no materials.
-function model(tail) {
+function model(tail, name) {
   const node = Buffer.concat([
     Buffer.from([6]), // frame type: dummy
     u16(0), // parent
@@ -43,7 +46,7 @@ function model(tail) {
     f32([1, 1, 1]), // scale
     f32([1, 0, 0, 0]), // rotation w, x, y, z
     Buffer.from([0]), // culling flags
-    str("root"),
+    str(name || "root"),
     Buffer.from([0]), // no user properties
     f32([0, 0, 0, 0, 0, 0]), // dummy min/max
   ]);
@@ -160,6 +163,73 @@ check("non-magic tail bytes are preserved", () => {
   eq(r.hasExtendedSkin, false, "magic flag");
   eq(r.trailing.length, 7, "trailing");
   eq(r._io.pos, model(data).length, "end of file");
+});
+
+check("semantic diff finds a changed field", () => {
+  const a = model(null, "root");
+  const b = model(null, "toot");
+  const ra = parse(a);
+  const rb = parse(b);
+  const diff = MafiaDiff.diffRoots(ra, rb);
+  eq(diff.counts.total, 1, "change count");
+  eq(diff.counts.changed, 1, "changed count");
+  eq(diff.changes[0].path, "nodes[0].name", "changed path");
+  eq(MafiaDiff.formatValue(diff.changes[0].a), '"root"', "old value");
+  eq(MafiaDiff.formatValue(diff.changes[0].b), '"toot"', "new value");
+  const bytes = MafiaDiff.byteDiff(a, b);
+  eq(bytes.changes, 1, "byte changes");
+  eq(bytes.identical, false, "byte identical");
+  const same = MafiaDiff.diffRoots(ra, parse(a));
+  eq(same.counts.total, 0, "identical field count");
+  eq(MafiaDiff.byteDiff(a, a).identical, true, "identical bytes");
+});
+
+check("mafia verify checks builds and semantic references", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mafia-verify-"));
+  const fileA = path.join(dir, "a.4ds");
+  const fileB = path.join(dir, "b.4ds");
+  const bad = path.join(dir, "bad.4ds");
+  fs.writeFileSync(fileA, model(null, "root"));
+  fs.writeFileSync(fileB, model(null, "toot"));
+  fs.writeFileSync(bad, Buffer.from("not a 4ds file", "ascii"));
+  const tool = path.join(ROOT, "tools", "mafia.js");
+  function run(args) {
+    return cp.spawnSync(process.execPath, [tool, ...args], { encoding: "utf8" });
+  }
+  try {
+    const r1 = run(["verify", fileA, "--json"]);
+    eq(r1.status, 0, "verify exit");
+    const j1 = JSON.parse(r1.stdout);
+    eq(j1.ok, true, "verify ok");
+    eq(j1.files[0].format.id, "mafia.pc.4ds", "detected format");
+    eq(j1.files[0].detection, "extension", "detection method");
+    eq(j1.files[0].parsedPercent, 100, "parsed percent");
+    eq(j1.files[0].fixture, null, "third-party not pinned");
+
+    const r2 = run(["verify", fileB, "--ref", fileA, "--json"]);
+    eq(r2.status, 1, "reference mismatch exit");
+    const j2 = JSON.parse(r2.stdout);
+    eq(j2.ok, false, "reference mismatch ok");
+    eq(j2.files[0].reference.counts.total, 1, "reference change count");
+    eq(j2.files[0].reference.changes[0].path, "nodes[0].name", "reference path");
+    eq(j2.files[0].reference.semanticIdentical, false, "reference semantic");
+
+    const r3 = run(["verify", fileB, "--ref", fileA, "--allow-changes", "--json"]);
+    eq(r3.status, 0, "allowed changes exit");
+    const j3 = JSON.parse(r3.stdout);
+    eq(j3.ok, true, "allowed changes ok");
+    eq(j3.files[0].reference.semanticIdentical, false, "allowed reference diff");
+
+    const r4 = run(["verify", bad, "--json"]);
+    eq(r4.status, 1, "bad file exit");
+    const j4 = JSON.parse(r4.stdout);
+    eq(j4.ok, false, "bad file ok");
+    if (!j4.files[0].problems.some((p) => p.indexOf("parse error") === 0)) {
+      throw new Error("bad file lacks a parse error problem");
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 process.exit(failed ? 1 : 0);

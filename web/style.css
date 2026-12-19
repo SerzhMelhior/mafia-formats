@@ -292,6 +292,175 @@ button.btn:disabled { opacity: 0.5; cursor: default; }
 .hex-row .asc .b.hl { color: #fff; }
 .hex-empty { color: var(--muted); padding: 10px 0; }
 
+/* ---------- tabs / diff ---------- */
+
+.mode-tabs {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  padding: 6px 10px 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel2);
+}
+.mode-tab {
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+}
+.mode-tab:hover { color: var(--text); }
+.mode-tab.active {
+  margin-bottom: -1px;
+  padding-bottom: 7px;
+  border-color: var(--line);
+  background: var(--panel);
+  color: var(--text);
+}
+.inspect-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+body.mode-diff .app { grid-template-columns: minmax(0, 1fr); }
+body.mode-diff .sidebar, body.mode-diff .hexpane, body.mode-diff #inspectView { display: none !important; }
+
+.diff-view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px 20px 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.diff-pickers { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.diff-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-height: 76px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line2);
+  border-radius: 10px;
+  background: var(--panel2);
+  cursor: pointer;
+  outline: none;
+}
+.diff-pick:hover, .diff-pick:focus, .diff-pick.over { border-color: var(--accent); background: #131c27; }
+.diff-pick .label { margin: 0 0 2px; }
+.diff-pick strong { font: 12px var(--mono); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diff-pick .muted { font: 11px var(--mono); color: var(--muted); }
+.diff-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.diff-controls label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.diff-controls select { width: auto; min-width: 180px; }
+.diff-controls input[type="search"] { flex: 1 1 240px; width: auto; min-width: 180px; }
+.diff-summary {
+  flex: none;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel2);
+  font-size: 12px;
+}
+.diff-summary .empty { padding: 10px 4px; }
+.diff-summary .empty p { margin: 0 0 5px; }
+.diff-summary .empty p.muted { color: var(--muted); }
+.diff-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.diff-header h3 { margin: 0; font-size: 14px; font-weight: 600; }
+.diff-sub { margin-top: 6px; color: var(--muted); }
+.diff-sub b { color: var(--text); font-weight: 600; }
+.diff-grid { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; font: 11.5px var(--mono); color: var(--muted); }
+.diff-grid b { color: var(--text); }
+.diff-warn { margin-top: 8px; color: var(--orange); }
+.diff-err { margin-top: 8px; color: var(--red); }
+.diff-list {
+  flex: 1 1 auto;
+  min-height: 160px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  font: 11.5px var(--mono);
+}
+.diff-row {
+  display: grid;
+  grid-template-columns: 20px minmax(150px, 1.4fr) minmax(100px, 1fr) minmax(100px, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 10px;
+  border-bottom: 1px solid #1c232c;
+}
+.diff-row:hover { background: #151d27; }
+.diff-kind { font-weight: 700; text-align: center; }
+.diff-kind.changed { color: var(--orange); }
+.diff-kind.added { color: var(--green); }
+.diff-kind.removed { color: var(--red); }
+.diff-path, .diff-old, .diff-new { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.diff-path { color: var(--accent2); }
+.diff-old { color: #ffa198; }
+.diff-new { color: #7ee787; }
+.diff-off { color: var(--dim); white-space: nowrap; text-align: right; }
+.diff-more { padding: 8px 10px; color: var(--accent); cursor: pointer; }
+.diff-more:hover { text-decoration: underline; }
+.diff-empty { padding: 16px; color: var(--muted); }
+
+/* ---------- details tabs / code ---------- */
+
+.details-tabs {
+  display: flex;
+  gap: 4px;
+  margin-top: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.details-tab {
+  padding: 4px 10px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: 11.5px var(--mono);
+  cursor: pointer;
+}
+.details-tab:hover { color: var(--text); }
+.details-tab.active { color: var(--text); border-bottom-color: var(--accent); }
+.code-section { margin-top: 12px; }
+.code-section h4 {
+  margin: 0 0 6px;
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.codeblock {
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: #c9d1d9;
+  font: 11px/1.5 var(--mono);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.code-card {
+  margin-top: 6px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+}
+.code-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 8px; }
+.code-card-head strong { font: 12px var(--mono); color: var(--text); }
+.code-card-head .badge { font-size: 10px; }
+.code-line { margin-top: 5px; color: var(--muted); font: 11px var(--mono); word-break: break-word; }
+.code-line b { color: var(--text); }
+.code-line a, .sources a { color: var(--accent); text-decoration: none; }
+.code-line a:hover { text-decoration: underline; }
+.reason { margin-left: 2px; }
+.code-note { margin-top: 5px; color: var(--muted); white-space: pre-wrap; font-size: 11.5px; }
+
 /* ---------- footer ---------- */
 
 .foot {
@@ -325,4 +494,7 @@ button.btn:disabled { opacity: 0.5; cursor: default; }
   .main { min-height: 50vh; }
   .hexpane { border-left: 0; border-top: 1px solid var(--line); }
   .stats { display: none; }
+  .diff-pickers { grid-template-columns: 1fr; }
+  .diff-row { grid-template-columns: 20px minmax(100px, 1fr) minmax(80px, 1fr) minmax(80px, 1fr); }
+  .diff-off { display: none; }
 }

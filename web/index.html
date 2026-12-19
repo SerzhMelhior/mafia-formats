@@ -56,15 +56,52 @@
     </aside>
 
     <main class="main">
-      <div id="summary" class="summary">
-        <div class="empty">
-          <p>Drop a file from your Mafia installation.</p>
-          <p class="muted">Models (<code>.4ds</code>, <code>.5ds</code>, <code>.6ds</code>), missions
-            (<code>.chg</code>, <code>scene2.bin</code>), archives (<code>.dta</code>), tables and the rest.
-            Nothing is uploaded: the parsers run in this tab.</p>
-        </div>
+      <div class="mode-tabs" id="modeTabs" role="tablist" aria-label="Inspector mode">
+        <button class="mode-tab active" data-mode="inspect" role="tab" aria-selected="true">Inspect</button>
+        <button class="mode-tab" data-mode="diff" role="tab" aria-selected="false">Semantic diff</button>
       </div>
-      <div id="tree" class="tree hidden"></div>
+      <div id="inspectView" class="inspect-view">
+        <div id="summary" class="summary">
+          <div class="empty">
+            <p>Drop a file from your Mafia installation.</p>
+            <p class="muted">Models (<code>.4ds</code>, <code>.5ds</code>, <code>.6ds</code>), missions
+              (<code>.chg</code>, <code>scene2.bin</code>), archives (<code>.dta</code>), tables and the rest.
+              Nothing is uploaded: the parsers run in this tab.</p>
+          </div>
+        </div>
+        <div id="tree" class="tree hidden"></div>
+      </div>
+      <div id="diffView" class="diff-view hidden">
+        <div class="diff-pickers">
+          <div id="diffDropA" class="diff-pick" tabindex="0">
+            <span class="label">File A &middot; before</span>
+            <strong id="diffNameA">Drop or choose a file</strong>
+            <span id="diffMetaA" class="muted">No file loaded</span>
+            <input id="diffInputA" type="file" hidden>
+          </div>
+          <div id="diffDropB" class="diff-pick" tabindex="0">
+            <span class="label">File B &middot; after</span>
+            <strong id="diffNameB">Drop or choose a file</strong>
+            <span id="diffMetaB" class="muted">No file loaded</span>
+            <input id="diffInputB" type="file" hidden>
+          </div>
+        </div>
+        <div class="diff-controls">
+          <label>Compare as
+            <select id="diffFormat"><option value="">auto-detect</option></select>
+          </label>
+          <input id="diffFilter" type="search" placeholder="filter path or value" autocomplete="off">
+          <button id="diffSwap" class="btn">Swap A/B</button>
+          <button id="diffClear" class="btn">Clear</button>
+        </div>
+        <div id="diffSummary" class="diff-summary">
+          <div class="empty">
+            <p>Drop two builds of the same file type to compare their fields.</p>
+            <p class="muted">Files stay in this tab.  Semantic diff compares parsed fields and also reports raw byte changes.</p>
+          </div>
+        </div>
+        <div id="diffList" class="diff-list hidden"></div>
+      </div>
     </main>
 
     <aside class="hexpane">
@@ -84,6 +121,7 @@
 
   <script src="formats.js"></script>
   <script src="parsers.js"></script>
+  <script src="diff.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

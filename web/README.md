@@ -5,8 +5,9 @@ A static page that parses Mafia: The City of Lost Heaven files locally.
 ```text
 index.html    the page
 style.css     the theme
-app.js        the inspector (tree, types, search, hex view)
-formats.js    generated: format metadata + parsed Kaitai specs
+app.js        the inspector (tree, types, tabs, search, diff UI, hex view)
+diff.js       shared semantic field diff and byte diff (also used by the CLI)
+formats.js    generated: format metadata + parsed Kaitai specs + code cards
 parsers.js    generated: Kaitai runtime + every spec compiled to JS
 ```
 
@@ -16,6 +17,12 @@ Open `index.html` directly (`file://` works), drop a file, and the page:
   parser;
 - shows each field with its offset, size, type, enum name and `doc` text;
 - links a field to the hex view, highlighting its bytes;
+- opens Field and Code tabs for a selected field; Code shows the Kaitai
+  definition, matching `Game.exe` cards from `binary/game_exe` (source
+  matches, symbols, field names) and linked `marvis-re` reader sources;
+- has a second **Semantic diff** tab: load two builds of the same format and
+  see changed, added and removed fields, offsets, raw byte changes and a
+  filterable list (rendered in batches);
 - searches field names across the parsed tree;
 - exports the parsed structure as JSON;
 - shows each format's documented coverage percentage and gap from
@@ -24,8 +31,13 @@ Open `index.html` directly (`file://` works), drop a file, and the page:
   extended vertex rows and the strongest influence count) and shows its magic
   as text.
 
-`web/formats.js` embeds the coverage table read from `docs/coverage.md`, so
-the bundle must be rebuilt when the table changes (`npm run build-web`).
+`web/formats.js` embeds the coverage table read from `docs/coverage.md`, the
+`Game.exe` cards read from `binary/game_exe/` and the `marvis-re` sync commit,
+so the bundle must be rebuilt when any of those change
+(`npm run build-web`).
+
+`web/diff.js` is shared with `tools/mafia.js verify --ref`: the browser and
+the CLI use the same field flattening and comparison logic.
 
 Nothing is uploaded and no game asset ships here: the page reads only the file
 you drop.

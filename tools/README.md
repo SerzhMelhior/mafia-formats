@@ -34,9 +34,20 @@ node tools/mafia.js info <format>
 node tools/mafia.js parse <format> <file> [--json] [--depth N]
 node tools/mafia.js dump <format> <file> [--depth N]
 node tools/mafia.js validate <format> <file>
+node tools/mafia.js verify <file>... [--format F] [--ref reference] [--allow-changes] [--json]
 ```
 
 `mafia-formats` is also declared as an npm bin.
+
+`verify` is for third-party or rebuilt files.  It identifies the format
+(extension first, then trial parsing; `--format` forces it), requires the
+Kaitai parser to consume the whole file, looks up the SHA-256 in
+`fixtures/hashes.yaml`, and prints the documented format coverage.  With
+`--ref` it runs the same semantic field diff as the browser inspector against
+a reference build; differences fail the check unless `--allow-changes` is
+given.  `--json` returns `{ok, files: [...]}` with the exact change counts and
+the listed changes (limited by `--max-changes`, default 50).  Exit code is 0
+only when every file verifies.
 
 ## chg.js
 
@@ -114,7 +125,9 @@ npm run test-synthetic
 ```
 
 The current cases cover the optional 4ds `4EXT` block (plain, after the
-one-byte pad, and absent), the pad-only tail and a non-magic tail.
+one-byte pad, and absent), the pad-only tail, a non-magic tail, the semantic
+field diff module and `mafia verify` (valid build, reference change, allowed
+changes and a rejected bad file).
 
 
 ## build_index.py

@@ -73,7 +73,15 @@ node tools/mafia.js info 4ds
 node tools/mafia.js parse dat file.dat --json
 node tools/mafia.js dump 4ds scene.4ds --depth 3
 node tools/mafia.js validate ijoy_dll IJoy.dll
+node tools/mafia.js verify build.4ds
+node tools/mafia.js verify build.4ds --ref original.4ds
 ```
+
+`verify` is the CLI for third-party build results: it detects the format,
+requires a complete parse, checks pinned fixture hashes, reports documented
+format coverage and can compare the parsed fields with a reference file.
+`--allow-changes` reports semantic differences without failing; `--json`
+gives machine-readable output.
 
 ## Browser inspector
 
@@ -81,8 +89,12 @@ node tools/mafia.js validate ijoy_dll IJoy.dll
 browser (no server, no install, no network) and drop a file.  It identifies the
 format by name and by trial parsing, then shows every field with its byte
 range, type, enum name and documentation, a hex view with the selected field
-highlighted, a field search and JSON export.  Everything runs in the tab; the
-file never leaves the machine.
+highlighted, a field search and JSON export.  Selecting a field opens Field
+and Code tabs: Code shows the Kaitai definition, matching `Game.exe` cards
+(`binary/game_exe`) and linked `marvis-re` reader sources.  The second
+inspector tab is a semantic diff: drop two builds of the same format and see
+changed, added and removed fields plus raw byte changes.  Everything runs in
+the tab; the files never leave the machine.
 
 The parsers are generated from the Kaitai specs with debug information, so the
 page always matches `formats/`:

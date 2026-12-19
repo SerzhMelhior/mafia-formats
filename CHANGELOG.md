@@ -4,6 +4,27 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+### Field Code tab, semantic diff, mafia verify
+
+- Browser inspector: selecting a field now opens **Field** and **Code** tabs.
+  Code shows the field's Kaitai definition, matching `Game.exe` cards from
+  `binary/game_exe` (matched by format source/symbol, docs or field name) and
+  linked `marvis-re` reader sources at the synced commit.  Cards are embedded
+  into `web/formats.js` by `tools/build_web.js`.
+- Browser inspector: added a **Semantic diff** tab for two files of the same
+  format.  It reports changed/added/removed fields, offsets, raw byte changes,
+  byte size delta, parse warnings, a path/value filter and lazy rendering of
+  long change lists.
+- Added `web/diff.js`: shared field flattening/diff and byte diff used by the
+  inspector and the CLI.
+- CLI: `mafia verify <file>...` checks third-party builds: format detection
+  (or `--format`), complete Kaitai parse, SHA-256 against `fixtures/hashes.yaml`
+  and documented format coverage.  `--ref <file>` runs the semantic diff
+  against a reference build; `--allow-changes`, `--max-changes` and `--json`
+  are supported.
+- Extended `tools/test_synthetic.js` with semantic-diff and `mafia verify`
+  checks (valid build, reference change, allowed changes, rejected bad file).
+
 ### marvis-re sync (319d5ef)
 
 - Updated `marvis-re` from `c894500` to `319d5ef` (171 commits, mostly

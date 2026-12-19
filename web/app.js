@@ -7,6 +7,9 @@
   var FORMATS = (globalThis.MAFIA_FORMATS || []).slice();
   var PARSERS = globalThis.MafiaParsers;
   var KS = globalThis.KaitaiStream;
+  var DIFF = globalThis.MafiaDiff;
+  var CODE_CARDS = (globalThis.MAFIA_CODE_CARDS || []).slice();
+  var META = globalThis.MAFIA_META || {};
 
   var state = {
     fileName: "",
@@ -19,6 +22,19 @@
     rows: 0,
     selected: null,
     search: [],
+    detailsTab: "field",
+    mode: "inspect",
+  };
+
+  var diffState = {
+    a: null,
+    b: null,
+    forcedFormat: "",
+    diff: null,
+    byteDiff: null,
+    shown: 300,
+    filter: "",
+    error: null,
   };
 
   var $ = function (sel) { return document.querySelector(sel); };
@@ -389,11 +405,35 @@
 
     box.appendChild(el("div", "path", info.path || info.name));
 
+    var tabs = el("div", "details-tabs");
+    var fieldTab = el("button", "details-tab" + (state.detailsTab === "field" ? " active" : ""), "Field");
+    var codeTab = el("button", "details-tab" + (state.detailsTab === "code" ? " active" : ""), "Code");
+    fieldTab.addEventListener("click", function (event) {
+      event.stopPropagation();
+      state.detailsTab = "field";
+      showDetails(info);
+    });
+    codeTab.addEventListener("click", function (event) {
+      event.stopPropagation();
+      state.detailsTab = "code";
+      showDetails(info);
+    });
+    tabs.appendChild(fieldTab);
+    tabs.appendChild(codeTab);
+    box.appendChild(tabs);
+
+    var body = el("div", "details-body");
+    box.appendChild(body);
+    if (state.detailsTab === "code") renderCodeDetails(body, info);
+    else renderFieldDetails(body, info);
+  }
+
+  function renderFieldDetails(box, info) {
     var grid = el("dl", "grid");
     function pair(label, value) {
       grid.appendChild(el("dt", "", label));
       grid.appendChild(el("dd", "", value));
-      }
+    }
     pair("offset", info.start !== undefined ? "0x" + hex(info.start, 8) : "\u2014");
     pair(
       "size",
@@ -407,6 +447,285 @@
     if (info.def && info.def.doc) {
       box.appendChild(el("div", "doc", String(info.def.doc).trim()));
     }
+  }
+
+  // ------------------------------------------------------------ code tab
+
+  function encodePath(filePath) {
+    return String(filePath).split("/").map(encodeURIComponent).join("/");
+  }
+
+  function marvisHref(sourcePath, commit) {
+    var file = String(sourcePath).replace(/^marvis-re:\s*/, "").trim();
+    var kind = /\.[A-Za-z0-9]+$/.test(file) ? "blob" : "tree";
+    var rev = commit || META.marvisCommit || "master";
+    var base = String(META.marvisRepo || "https://github.com/Marvisak/mafia-re").replace(/\/$/, "");
+    return base + "/" + kind + "/" + encodeURIComponent(rev) + "/" + encodePath(file);
+  }
+
+  function repoHref(filePath) {
+    var base = String(META.repo || "https://github.com/SerzhMelhior/mafia-formats").replace(/\/$/, "");
+    var branch = META.branch || "main";
+    return base + "/blob/" + encodeURIComponent(branch) + "/" + encodePath(filePath);
+  }
+
+  function parseSourceRef(source) {
+    var text = String(source);
+    var marvis = /^marvis-re:\s*(.+)$/.exec(text);
+    if (marvis) {
+      var body = marvis[1].trim();
+      var symbols = [];
+      var paren = /^(.*?)\s*\(([^)]*)\)\s*$/.exec(body);
+      var pathPart = paren ? paren[1].trim() : body;
+      if (paren) {
+        symbols = paren[2].split(",").map(function (s) { return s.trim(); }).filter(Boolean);
+      }
+      var paths = [];
+      pathPart.replace(/\s+\/\s+/g, ",").split(";").forEach(function (group) {
+        group.split(",").forEach(function (p) {
+          p = p.trim();
+          if (!p) return;
+          if (p.indexOf("/") === -1 && p.indexOf("\\") === -1 && paths.length) {
+            var prev = paths[paths.length - 1];
+            var slash = Math.max(prev.lastIndexOf("/"), prev.lastIndexOf("\\"));
+            if (slash >= 0) p = prev.slice(0, slash + 1) + p;
+          }
+          paths.push(p);
+        });
+      });
+      return { kind: "marvis-re", text: text, paths: paths, symbols: symbols };
+    }
+    var bt = /^010:\s*(.+)$/.exec(text);
+    if (bt) return { kind: "010", text: text, paths: [bt[1].trim()], symbols: [] };
+    return { kind: "other", text: text, paths: [], symbols: [] };
+  }
+
+  function sourceHtml(source) {
+    var ref = parseSourceRef(source);
+    if (ref.kind === "marvis-re" && ref.paths.length) {
+      var links = ref.paths.map(function (p) {
+        return '<a href="' + escapeHtml(marvisHref(p)) + '" target="_blank" rel="noreferrer">' +
+          escapeHtml(p) + "</a>";
+      }).join(", ");
+      var tail = "";
+      if (ref.symbols.length) tail = " (" + escapeHtml(ref.symbols.join(", ")) + ")";
+      return "marvis-re: " + links + tail;
+    }
+    if (ref.kind === "010" && ref.paths.length) {
+      return '010: <a href="' + escapeHtml(repoHref(ref.paths[0])) +
+        '" target="_blank" rel="noreferrer">' + escapeHtml(ref.paths[0]) + "</a>";
+    }
+    return escapeHtml(ref.text);
+  }
+
+  function fieldSnippet(def) {
+    if (!def) return "# no Kaitai field definition for this value";
+    var lines = [];
+    var keys = [
+      "id", "type", "size", "size-eos", "if", "repeat", "repeat-expr",
+      "encoding", "terminator", "consume", "enum", "valid", "contents", "doc",
+    ];
+    keys.forEach(function (key) {
+      var value = def[key];
+      if (value === undefined) return;
+      if (value && typeof value === "object") {
+        lines.push(key + ": " + JSON.stringify(value, null, 2).replace(/\n/g, "\n  "));
+      } else if (key === "doc") {
+        lines.push(key + ": " + JSON.stringify(String(value)));
+      } else {
+        lines.push(key + ": " + String(value));
+      }
+    });
+    return lines.join("\n");
+  }
+
+  function normalizeName(name) {
+    return String(name || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
+  var GENERIC_FIELDS = {
+    name: 1, type: 1, flags: 1, size: 1, id: 1, index: 1, count: 1,
+    value: 1, data: 1, pos: 1, x: 1, y: 1, z: 1, version: 1, offset: 1,
+    state: 1, on: 1, len: 1, length: 1, pad: 1, padding: 1, reserved: 1,
+    extra: 1, unknown: 1, num: 1, time: 1, color: 1, matrix: 1,
+  };
+
+  function sourceFileStem(p) {
+    var text = String(p || "").replace(/\\/g, "/");
+    var slash = text.lastIndexOf("/");
+    var dir = slash >= 0 ? text.slice(0, slash) : "";
+    var base = slash >= 0 ? text.slice(slash + 1) : text;
+    var dot = base.lastIndexOf(".");
+    var stem = dot > 0 ? base.slice(0, dot) : base;
+    return (dir ? dir + "/" : "") + stem;
+  }
+
+  function formatSourceIndex(format) {
+    var key = format ? format.dir : "";
+    state.sourceIndex = state.sourceIndex || {};
+    if (key && state.sourceIndex[key]) return state.sourceIndex[key];
+    var paths = [];
+    var symbols = [];
+    var files = [];
+    ((format && format.sources) || []).forEach(function (source) {
+      var ref = parseSourceRef(source);
+      if (ref.kind === "marvis-re") {
+        ref.paths.forEach(function (p) { paths.push(p); });
+        ref.symbols.forEach(function (s) { symbols.push(s); });
+      }
+      files.push(ref);
+    });
+    var index = { paths: paths, symbols: symbols, files: files };
+    if (key) state.sourceIndex[key] = index;
+    return index;
+  }
+
+  function matchCodeCards(format, info) {
+    var src = formatSourceIndex(format);
+    var fieldName = info && info.def && info.def.id ? info.def.id : (info && info.name) || "";
+    var fieldNorm = normalizeName(fieldName);
+    var doc = info && info.def && info.def.doc ? String(info.def.doc) : "";
+    var matches = [];
+    for (var i = 0; i < CODE_CARDS.length; i++) {
+      var card = CODE_CARDS[i];
+      var reasons = [];
+      var score = 0;
+      var cardSource = card.source ? String(card.source).replace(/^marvis-re:\s*/, "").trim() : "";
+      if (cardSource) {
+        var cardStem = sourceFileStem(cardSource);
+        var sourceMatch = src.paths.some(function (p) {
+          var clean = String(p).replace(/\\/g, "/");
+          return clean === cardSource || clean.indexOf(cardSource) !== -1 ||
+            cardSource.indexOf(clean) !== -1 || sourceFileStem(clean) === cardStem;
+        });
+        if (sourceMatch) {
+          reasons.push("format source");
+          score += 100;
+        }
+      }
+      var symbolMatch = src.symbols.some(function (sym) {
+        var cls = String(sym).split("::")[0].trim();
+        return cls && (cls === card.name || cls === card.symbol ||
+          (card.name && cls === card.name) ||
+          (card.symbol && cls === card.symbol));
+      });
+      if (symbolMatch) {
+        reasons.push("source symbol");
+        score += 90;
+      }
+      if (doc && card.name) {
+        var nameRe = new RegExp("(^|[^A-Za-z0-9_])" + card.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "([^A-Za-z0-9_]|$)");
+        if (nameRe.test(doc)) {
+          reasons.push("doc");
+          score += 80;
+        }
+      }
+      var matchedFields = [];
+      if (card.fields && fieldNorm && !GENERIC_FIELDS[fieldNorm] && fieldNorm.length >= 3) {
+        for (var j = 0; j < card.fields.length; j++) {
+          var f = card.fields[j];
+          if (normalizeName(f.name) === fieldNorm) matchedFields.push(f);
+        }
+        if (matchedFields.length) {
+          reasons.push("field name");
+          score += 30;
+        }
+      }
+      if (reasons.length) {
+        matches.push({ card: card, reasons: reasons, score: score, matchedFields: matchedFields });
+      }
+    }
+    matches.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return String(a.card.name).localeCompare(String(b.card.name));
+    });
+    return { cards: matches.slice(0, 12), total: matches.length };
+  }
+
+  function renderCodeDetails(box, info) {
+    var format = state.format;
+
+    var defSection = el("div", "code-section");
+    defSection.appendChild(el("h4", "", "Kaitai definition"));
+    defSection.appendChild(el("pre", "codeblock", fieldSnippet(info.def)));
+    box.appendChild(defSection);
+
+    var cardSection = el("div", "code-section");
+    cardSection.appendChild(el("h4", "", "Game code cards"));
+    var found = matchCodeCards(format, info);
+    if (!found.cards.length) {
+      cardSection.appendChild(el("div", "code-line", "No Game.exe card matches this field directly; reader sources are below."));
+    } else {
+      found.cards.forEach(function (entry) {
+        var card = entry.card;
+        var node = el("div", "code-card");
+        var head = el("div", "code-card-head");
+        head.appendChild(el("strong", "", card.name || card.id || "card"));
+        if (card.kind) head.appendChild(el("span", "badge", card.kind));
+        if (card.address) head.appendChild(el("code", "", card.address));
+        entry.reasons.forEach(function (reason) {
+          head.appendChild(el("span", "badge reason", reason));
+        });
+        node.appendChild(head);
+
+        if (card.source) {
+          var sourceLine = el("div", "code-line");
+          var srcRef = parseSourceRef(card.source);
+          var srcText = srcRef.kind === "other" ? srcRef.text : card.source;
+          if (srcRef.kind === "marvis-re" && srcRef.paths.length) {
+            sourceLine.innerHTML = "<b>source:</b> " +
+              '<a href="' + escapeHtml(marvisHref(srcRef.paths[0])) + '" target="_blank" rel="noreferrer">' +
+              escapeHtml(card.source) + "</a>" +
+              (card.symbol ? " \u00b7 <b>symbol:</b> " + escapeHtml(card.symbol) : "");
+          } else {
+            sourceLine.innerHTML = "<b>source:</b> " + escapeHtml(srcText);
+          }
+          node.appendChild(sourceLine);
+        }
+        if (entry.matchedFields.length) {
+          entry.matchedFields.forEach(function (f) {
+            var line = el("div", "code-line");
+            line.innerHTML = "<b>field:</b> <code>" + escapeHtml(f.name) + "</code>" +
+              (f.offset ? " @ " + escapeHtml(String(f.offset)) : "") +
+              (f.type ? " \u00b7 " + escapeHtml(String(f.type)) : "") +
+              (f.description ? " \u2014 " + escapeHtml(String(f.description)) : "");
+            node.appendChild(line);
+          });
+        } else if (card.fields && card.fields.length) {
+          var sample = card.fields.slice(0, 4).map(function (f) { return f.name; }).join(", ");
+          node.appendChild(el("div", "code-line", "fields: " + sample + (card.fields.length > 4 ? ", \u2026" : "")));
+        }
+        if (card.methods && card.methods.length) {
+          var methods = card.methods.slice(0, 10).join(", ");
+          node.appendChild(el("div", "code-line", "methods: " + methods + (card.methods.length > 10 ? ", \u2026" : "")));
+        }
+        if (card.notes) {
+          var note = String(card.notes).trim();
+          if (note.length > 260) note = note.slice(0, 257) + "\u2026";
+          node.appendChild(el("div", "code-note", note));
+        }
+        cardSection.appendChild(node);
+      });
+      if (found.total > found.cards.length) {
+        cardSection.appendChild(el("div", "code-line", "+" + (found.total - found.cards.length) + " more matching cards"));
+      }
+    }
+    box.appendChild(cardSection);
+
+    var sourceSection = el("div", "code-section");
+    sourceSection.appendChild(el("h4", "", "Reader sources"));
+    if (!format || !format.sources || !format.sources.length) {
+      sourceSection.appendChild(el("div", "code-line", "No reader source references recorded for this format."));
+    } else {
+      var list = el("ul", "sources");
+      format.sources.forEach(function (source) {
+        var item = el("li");
+        item.innerHTML = sourceHtml(source);
+        list.appendChild(item);
+      });
+      sourceSection.appendChild(list);
+    }
+    box.appendChild(sourceSection);
   }
 
   function renderObject(obj, ctx, depth, container, parentPath) {
@@ -832,17 +1151,6 @@
 
   // ---------------------------------------------------------- format info
 
-  function sourceHtml(source) {
-    var text = String(source);
-    var marvis = /^marvis-re:([^\s)]+)/.exec(text);
-    if (marvis) {
-      var href = "https://github.com/Marvisak/mafia-re/blob/master/" + marvis[1];
-      return '<a href="' + escapeHtml(href) + '" target="_blank" rel="noreferrer">' +
-        escapeHtml(text) + "</a>";
-    }
-    return escapeHtml(text);
-  }
-
   function showFormatInfo(format) {
     var box = $("#formatInfo");
     box.classList.remove("hidden");
@@ -1152,6 +1460,377 @@
     };
   }
 
+  // ---------------------------------------------------------- semantic diff
+
+  function hasParser(format) {
+    return !!(format && format.parser);
+  }
+
+  function identifyFast(bytes, name) {
+    var named = detectByName(name).filter(hasParser);
+    function rank(candidates) {
+      var full = candidates.filter(function (r) { return r.ok && r.consumed === bytes.length; });
+      if (full.length) {
+        full.sort(function (a, b) {
+          if (b.consumed !== a.consumed) return b.consumed - a.consumed;
+          return a.format.dir.localeCompare(b.format.dir);
+        });
+        return full[0];
+      }
+      var ok = candidates.filter(function (r) { return r.ok; });
+      if (ok.length) {
+        ok.sort(function (a, b) { return b.consumed - a.consumed; });
+        return ok[0];
+      }
+      return candidates[0] || { ok: false, error: "no parser accepted this file" };
+    }
+    if (named.length) {
+      var namedResults = named.map(function (format) {
+        var r = tryParse(format, bytes);
+        r.method = "extension";
+        return r;
+      });
+      return rank(namedResults);
+    }
+    var all = [];
+    for (var i = 0; i < FORMATS.length; i++) {
+      var format = FORMATS[i];
+      if (!hasParser(format)) continue;
+      var r = tryParse(format, bytes);
+      r.method = "trial parse";
+      if (r.ok && r.consumed === bytes.length) return r;
+      all.push(r);
+    }
+    return rank(all);
+  }
+
+  function formatSideMeta(side) {
+    var item = diffState[side];
+    if (!item || !item.bytes) return "No file loaded";
+    var parts = [humanSize(item.bytes.length)];
+    if (item.error) {
+      parts.push("parse error");
+    } else if (item.format) {
+      var pct = item.bytes.length ? (item.consumed / item.bytes.length) * 100 : 100;
+      parts.push(item.format.dir + " \u00b7 " + pct.toFixed(1) + "% parsed");
+      if (item.detection === "forced") parts.push("forced");
+    }
+    return parts.join(" \u00b7 ");
+  }
+
+  function updateDiffSideCards() {
+    ["a", "b"].forEach(function (side) {
+      var item = diffState[side];
+      var suffix = side.toUpperCase();
+      var nameNode = $("#diffName" + suffix);
+      var metaNode = $("#diffMeta" + suffix);
+      if (!item || !item.bytes) {
+        nameNode.textContent = "Drop or choose a file";
+        nameNode.title = "";
+        metaNode.textContent = "No file loaded";
+        metaNode.title = "";
+        return;
+      }
+      nameNode.textContent = item.name || "(unnamed)";
+      nameNode.title = item.name || "";
+      metaNode.textContent = formatSideMeta(side);
+      metaNode.title = item.error || metaNode.textContent;
+    });
+  }
+
+  function analyzeDiffSide(side, name, bytes) {
+    var item = {
+      name: name,
+      bytes: bytes,
+      format: null,
+      root: null,
+      consumed: 0,
+      error: null,
+      detection: null,
+    };
+    if (!bytes || !bytes.length) {
+      item.error = "empty file";
+      diffState[side] = item;
+      updateDiffSideCards();
+      updateDiff();
+      return;
+    }
+    if (diffState.forcedFormat) {
+      var forced = formatByDir[diffState.forcedFormat];
+      if (!forced || !forced.parser) {
+        item.error = "selected format has no Kaitai parser";
+      } else {
+        item.format = forced;
+        item.detection = "forced";
+        try {
+          var parsed = parseWith(forced, bytes, false);
+          item.root = parsed.root;
+          item.consumed = parsed.consumed;
+        } catch (err) {
+          item.error = String((err && err.message) || err);
+        }
+      }
+    } else {
+      var found = identifyFast(bytes, name);
+      item.detection = found && found.method ? found.method : null;
+      if (found && found.ok) {
+        item.format = found.format;
+        item.root = found.root;
+        item.consumed = found.consumed;
+      } else {
+        item.format = found && found.format ? found.format : null;
+        item.error = found && found.error ? found.error : "no parser accepted this file";
+      }
+    }
+    diffState[side] = item;
+    updateDiffSideCards();
+    updateDiff();
+  }
+
+  function computeDiff() {
+    diffState.error = null;
+    diffState.diff = null;
+    diffState.byteDiff = null;
+    var a = diffState.a;
+    var b = diffState.b;
+    if (!a || !b || !a.root || !b.root) return;
+    if (a.format.dir !== b.format.dir) {
+      diffState.error = "Different formats: A is " + a.format.id + ", B is " + b.format.id +
+        ". Choose \u201cCompare as\u201d to force one format.";
+      return;
+    }
+    if (!DIFF) {
+      diffState.error = "Semantic diff module is not loaded.";
+      return;
+    }
+    diffState.byteDiff = DIFF.byteDiff(a.bytes, b.bytes);
+    diffState.diff = DIFF.diffRoots(a.root, b.root);
+  }
+
+  function updateDiff() {
+    computeDiff();
+    renderDiffSummary();
+    renderDiffList();
+  }
+
+  function renderDiffSummary() {
+    var box = $("#diffSummary");
+    var list = $("#diffList");
+    box.innerHTML = "";
+    var a = diffState.a;
+    var b = diffState.b;
+
+    if (!a && !b) {
+      box.innerHTML =
+        '<div class="empty"><p>Drop two builds of the same file type to compare their fields.</p>' +
+        '<p class="muted">Files stay in this tab.  Semantic diff compares parsed fields and also reports raw byte changes.</p></div>';
+      list.classList.add("hidden");
+      list.innerHTML = "";
+      return;
+    }
+    if (!a || !b) {
+      var which = !a ? "A" : "B";
+      var loaded = a || b;
+      var text = "Load File " + which + " to compare.";
+      if (loaded.error) text = "File " + (a ? "A" : "B") + " failed to parse: " + loaded.error;
+      else if (loaded.format) text += "  (" + (a ? "A" : "B") + ": " + loaded.format.dir + ")";
+      box.innerHTML = '<div class="empty"><p>' + escapeHtml(text) + "</p></div>";
+      list.classList.add("hidden");
+      list.innerHTML = "";
+      return;
+    }
+    if (a.error || b.error) {
+      var msgs = [];
+      if (a.error) msgs.push("A: " + a.error);
+      if (b.error) msgs.push("B: " + b.error);
+      box.innerHTML = '<div class="diff-err">' + msgs.map(escapeHtml).join("<br>") + "</div>";
+      list.classList.add("hidden");
+      list.innerHTML = "";
+      return;
+    }
+    if (diffState.error) {
+      box.innerHTML = '<div class="diff-err">' + escapeHtml(diffState.error) + "</div>";
+      list.classList.add("hidden");
+      list.innerHTML = "";
+      return;
+    }
+    if (!diffState.diff) {
+      box.innerHTML = '<div class="empty"><p>Parsing\u2026</p></div>';
+      return;
+    }
+
+    var format = a.format;
+    var header = el("div", "diff-header");
+    header.appendChild(el("h3", "", format.name));
+    header.appendChild(el("span", "badge", format.id));
+    if (format.coverage && typeof format.coverage.percent === "number") {
+      header.appendChild(el(
+        "span",
+        "badge " + (format.coverage.percent === 100 ? "green" : "orange"),
+        "format " + format.coverage.percent + "%"
+      ));
+    }
+    box.appendChild(header);
+
+    var bd = diffState.byteDiff;
+    var counts = diffState.diff.counts;
+    var sub = el("div", "diff-sub");
+    var delta = b.bytes.length - a.bytes.length;
+    sub.innerHTML =
+      "<b>" + a.name + "</b> (" + humanSize(a.bytes.length) + ") \u2192 " +
+      "<b>" + b.name + "</b> (" + humanSize(b.bytes.length) + ", " +
+      (delta === 0 ? "same size" : (delta > 0 ? "+" : "") + delta + " B") + ")";
+    box.appendChild(sub);
+
+    var grid = el("div", "diff-grid");
+    grid.innerHTML =
+      "<span>bytes changed: <b>" + bd.changes + "</b></span>" +
+      "<span>fields changed: <b>" + counts.changed + "</b></span>" +
+      "<span>added: <b>" + counts.added + "</b></span>" +
+      "<span>removed: <b>" + counts.removed + "</b></span>" +
+      "<span>parsed fields: <b>" + diffState.diff.entriesA + " / " + diffState.diff.entriesB + "</b></span>";
+    box.appendChild(grid);
+
+    if (a.consumed !== a.bytes.length || b.consumed !== b.bytes.length) {
+      var warn = el("div", "diff-warn");
+      var parts = [];
+      if (a.consumed !== a.bytes.length) parts.push("A parsed " + a.consumed + "/" + a.bytes.length + " bytes");
+      if (b.consumed !== b.bytes.length) parts.push("B parsed " + b.consumed + "/" + b.bytes.length + " bytes");
+      warn.textContent = "Partial parse: " + parts.join("; ") + ".";
+      box.appendChild(warn);
+    }
+    if (diffState.diff.truncated) {
+      box.appendChild(el("div", "diff-warn", "Entry limit reached; only the first parsed fields were compared."));
+    }
+    if (counts.total === 0) {
+      var note = bd.identical
+        ? "Files are byte-for-byte identical."
+        : "Parsed fields are identical; " + bd.changes + " raw byte(s) differ" +
+          (bd.first >= 0 ? " (first at 0x" + hex(bd.first, 8) + ")" : "") + ".";
+      box.appendChild(el("div", "diff-sub", note));
+    } else if (bd.changes === 0) {
+      box.appendChild(el("div", "diff-sub", "Raw bytes are identical (semantic comparison also sees no changes)."));
+    }
+  }
+
+  function renderDiffList() {
+    var list = $("#diffList");
+    if (!diffState.diff || diffState.error || !diffState.a || !diffState.b ||
+        diffState.a.error || diffState.b.error) {
+      list.classList.add("hidden");
+      list.innerHTML = "";
+      return;
+    }
+    var changes = diffState.diff.changes;
+    var needle = String(diffState.filter || "").trim().toLowerCase();
+    var filtered = changes.filter(function (ch) {
+      if (!needle) return true;
+      if (ch.path.toLowerCase().indexOf(needle) !== -1) return true;
+      var oldText = ch.a ? DIFF.formatValue(ch.a).toLowerCase() : "";
+      var newText = ch.b ? DIFF.formatValue(ch.b).toLowerCase() : "";
+      return oldText.indexOf(needle) !== -1 || newText.indexOf(needle) !== -1;
+    });
+    list.classList.remove("hidden");
+    list.innerHTML = "";
+    if (!filtered.length) {
+      list.appendChild(el(
+        "div",
+        "diff-empty",
+        changes.length ? "No changes match the filter." : "No semantic field differences."
+      ));
+      return;
+    }
+    var visible = Math.min(filtered.length, diffState.shown);
+    for (var i = 0; i < visible; i++) {
+      var ch = filtered[i];
+      var row = el("div", "diff-row");
+      var mark = ch.change === "changed" ? "~" : ch.change === "added" ? "+" : "-";
+      row.appendChild(el("span", "diff-kind " + ch.change, mark));
+      var pathNode = el("span", "diff-path", ch.path);
+      pathNode.title = ch.path;
+      row.appendChild(pathNode);
+      var oldText = ch.a ? DIFF.formatValue(ch.a) : "\u2014";
+      var newText = ch.b ? DIFF.formatValue(ch.b) : "\u2014";
+      var oldNode = el("span", "diff-old", oldText);
+      oldNode.title = oldText;
+      row.appendChild(oldNode);
+      var newNode = el("span", "diff-new", newText);
+      newNode.title = newText;
+      row.appendChild(newNode);
+      var offs = [];
+      if (ch.a && ch.a.start !== undefined) offs.push("A 0x" + hex(ch.a.start, 8));
+      if (ch.b && ch.b.start !== undefined) offs.push("B 0x" + hex(ch.b.start, 8));
+      row.appendChild(el("span", "diff-off", offs.join(" \u00b7 ")));
+      list.appendChild(row);
+    }
+    if (filtered.length > visible) {
+      var more = el("div", "diff-more", "\u2026 " + (filtered.length - visible) + " more \u2014 show next 300");
+      more.addEventListener("click", function () {
+        diffState.shown += 300;
+        renderDiffList();
+      });
+      list.appendChild(more);
+    }
+  }
+
+  function loadDiffFile(side, file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var bytes = new Uint8Array(reader.result);
+      var suffix = side.toUpperCase();
+      $("#diffName" + suffix).textContent = file.name;
+      $("#diffName" + suffix).title = file.name;
+      $("#diffMeta" + suffix).textContent = humanSize(bytes.length) + " \u00b7 identifying\u2026";
+      setTimeout(function () {
+        analyzeDiffSide(side, file.name, bytes);
+      }, 20);
+    };
+    reader.readAsArrayBuffer(file);
+  }
+
+  function clearDiff() {
+    diffState.a = null;
+    diffState.b = null;
+    diffState.forcedFormat = "";
+    diffState.diff = null;
+    diffState.byteDiff = null;
+    diffState.error = null;
+    diffState.shown = 300;
+    diffState.filter = "";
+    $("#diffFormat").value = "";
+    $("#diffInputA").value = "";
+    $("#diffInputB").value = "";
+    $("#diffFilter").value = "";
+    $("#diffNameA").textContent = "Drop or choose a file";
+    $("#diffNameB").textContent = "Drop or choose a file";
+    $("#diffMetaA").textContent = "No file loaded";
+    $("#diffMetaB").textContent = "No file loaded";
+    updateDiff();
+  }
+
+  function reparseDiff() {
+    if (diffState.a && diffState.a.bytes) {
+      analyzeDiffSide("a", diffState.a.name, diffState.a.bytes);
+    }
+    if (diffState.b && diffState.b.bytes) {
+      analyzeDiffSide("b", diffState.b.name, diffState.b.bytes);
+    }
+    if (!diffState.a && !diffState.b) updateDiff();
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    document.body.classList.toggle("mode-diff", mode === "diff");
+    Array.prototype.forEach.call(document.querySelectorAll(".mode-tab"), function (tab) {
+      var active = tab.getAttribute("data-mode") === mode;
+      tab.classList.toggle("active", active);
+      tab.setAttribute("aria-selected", active ? "true" : "false");
+    });
+    $("#inspectView").classList.toggle("hidden", mode !== "inspect");
+    $("#diffView").classList.toggle("hidden", mode !== "diff");
+  }
+
   // ------------------------------------------------------------------ init
 
   function init() {
@@ -1162,6 +1841,7 @@
     var blank = el("option", "", "auto-detect");
     blank.value = "";
     select.appendChild(blank);
+    var diffSelect = $("#diffFormat");
     FORMATS.forEach(function (format) {
       var label = format.dir + " \u2014 " + format.name;
       if (format.coverage && typeof format.coverage.percent === "number") {
@@ -1171,6 +1851,9 @@
       var option = el("option", "", label);
       option.value = format.dir;
       select.appendChild(option);
+      var diffOption = el("option", "", label);
+      diffOption.value = format.dir;
+      diffSelect.appendChild(diffOption);
     });
 
     select.addEventListener("change", function () {
@@ -1178,6 +1861,13 @@
       if (!format || !state.bytes) return;
       loadFormat(format);
     });
+
+    Array.prototype.forEach.call(document.querySelectorAll(".mode-tab"), function (tab) {
+      tab.addEventListener("click", function () {
+        setMode(tab.getAttribute("data-mode"));
+      });
+    });
+    setMode("inspect");
 
     var input = $("#fileInput");
     $("#drop").addEventListener("click", function () { input.click(); });
@@ -1192,9 +1882,66 @@
       input.value = "";
     });
 
+    ["a", "b"].forEach(function (side) {
+      var suffix = side.toUpperCase();
+      var zone = $("#diffDrop" + suffix);
+      var fileInput = $("#diffInput" + suffix);
+      zone.addEventListener("click", function () { fileInput.click(); });
+      zone.addEventListener("keydown", function (event) {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          fileInput.click();
+        }
+      });
+      fileInput.addEventListener("change", function () {
+        if (fileInput.files && fileInput.files[0]) loadDiffFile(side, fileInput.files[0]);
+        fileInput.value = "";
+      });
+      ["dragenter", "dragover"].forEach(function (type) {
+        zone.addEventListener(type, function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          zone.classList.add("over");
+        });
+      });
+      ["dragleave", "drop"].forEach(function (type) {
+        zone.addEventListener(type, function (event) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (type === "dragleave" && event.relatedTarget) return;
+          zone.classList.remove("over");
+          if (type === "drop") {
+            var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
+            if (file) loadDiffFile(side, file);
+          }
+        });
+      });
+    });
+
+    diffSelect.addEventListener("change", function () {
+      diffState.forcedFormat = diffSelect.value || "";
+      diffState.shown = 300;
+      reparseDiff();
+    });
+    $("#diffFilter").addEventListener("input", function () {
+      diffState.filter = this.value;
+      diffState.shown = 300;
+      renderDiffList();
+    });
+    $("#diffSwap").addEventListener("click", function () {
+      var tmp = diffState.a;
+      diffState.a = diffState.b;
+      diffState.b = tmp;
+      diffState.shown = 300;
+      updateDiffSideCards();
+      updateDiff();
+    });
+    $("#diffClear").addEventListener("click", clearDiff);
+
     ["dragenter", "dragover"].forEach(function (type) {
       window.addEventListener(type, function (event) {
         event.preventDefault();
+        if (event.target && event.target.closest && event.target.closest("#diffView")) return;
         $("#drop").classList.add("over");
       });
     });
@@ -1207,6 +1954,7 @@
     });
     window.addEventListener("drop", function (event) {
       event.preventDefault();
+      if (event.target && event.target.closest && event.target.closest("#diffView")) return;
       var file = event.dataTransfer && event.dataTransfer.files && event.dataTransfer.files[0];
       if (file) loadFile(file);
     });
