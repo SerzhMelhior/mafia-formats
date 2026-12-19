@@ -8,6 +8,9 @@
     "mafia": "tools/mafia.js"
   },
   "scripts": {
+    "validate": "node tools/validate.js",
+    "build-synthetic": "node tools/make_synthetic.js",
+    "check": "node tools/check.js",
     "compile-kaitai": "node tools/compile_kaitai.js",
     "test-samples": "node tools/test_samples.js",
     "build-web": "node tools/build_web.js",

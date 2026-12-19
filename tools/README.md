@@ -1,15 +1,48 @@
 # Tools
 
-These are starter tools. They assume Python 3.10+ with:
+The core checks, parsers and inspector tools run on Node.js 20+:
+
+```bash
+npm install
+npm run check            # everything: schemas, fixtures, Kaitai, web bundle, tests
+npm run validate         # schema + card + coverage validation
+npm run build-synthetic  # regenerate fixtures/synthetic/ and fixtures/synthetic.yaml
+```
+
+The Python scripts (`validate.py`, `generate_bt.py`, `build_index.py`) are
+optional helpers for docs, SQLite indexing and demo `.bt` generation.  They
+assume Python 3.10+ with:
 
 ```bash
 pip install pyyaml jsonschema mkdocs-material
 ```
 
+## validate.js
+
+Validates every `formats/*/format.yaml`, `binary/**/classes/*.yaml` and
+`binary/**/functions/*.yaml` against `schema/`, checks unique IDs, referenced
+`spec`/`bt` files and that each format has a row in `docs/coverage.md`.  It
+implements the JSON Schema subset used by the repository, so it needs no
+Python or extra dependencies.
+
+## check.js
+
+Runs the full Node-only gate: `validate.js`, `make_synthetic.js --check`,
+`compile_kaitai.js`, `build_web.js --check` and `test_synthetic.js` (including
+the 45 synthetic fixtures and `mafia verify`).  This is the command CI runs.
+
+## make_synthetic.js
+
+Builds tiny synthetic records for every parsed format from bytes defined in
+the script and writes `fixtures/synthetic/<format>/...` plus
+`fixtures/synthetic.yaml`.  `--check` fails when a fixture is missing, stale
+or a parsed format has no generator.  No game files are used.
+
 ## validate.py
 
-Validates every `formats/*/format.yaml`, `binary/**/*.yaml` and
-`fixtures/hashes.yaml` against `schema/`. Also checks that IDs are unique.
+Optional Python equivalent of the schema validation step (kept for
+compatibility).  It validates the same format, class and function cards and
+checks unique IDs.
 
 ## generate_bt.py
 
@@ -117,8 +150,8 @@ npm run test-web -- --dir "D:/.../Mafia" --all
 
 ## test_synthetic.js
 
-Checks format paths that no shipped file exercises, using a minimal generated
-file and the committed web bundle:
+Checks format paths that no shipped file exercises, all 45 synthetic fixtures,
+the shared semantic diff and `mafia verify`, using the committed web bundle:
 
 ```bash
 npm run test-synthetic
@@ -126,8 +159,10 @@ npm run test-synthetic
 
 The current cases cover the optional 4ds `4EXT` block (plain, after the
 one-byte pad, and absent), the pad-only tail, a non-magic tail, the semantic
-field diff module and `mafia verify` (valid build, reference change, allowed
-changes and a rejected bad file).
+field diff module, `mafia verify` (valid build, reference change, allowed
+changes and a rejected bad file), and every fixture under
+`fixtures/synthetic/` (hash/size check, full parse, name detection and
+coverage via `mafia verify`).
 
 
 ## build_index.py

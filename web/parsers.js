@@ -8109,6 +8109,16 @@
           this._debug.frames.arr[i].end = this._io.pos;
         }
         this._debug.frames.end = this._io.pos;
+        this._debug.paddingBeforeLevel = { start: this._io.pos, ioOffset: this._io.byteOffset };
+        this.paddingBeforeLevel = this._io.readBytes((this.dataOffset > this._io.pos ? this.dataOffset - this._io.pos : 0));
+        this._debug.paddingBeforeLevel.end = this._io.pos;
+        this._debug.levelBody = { start: this._io.pos, ioOffset: this._io.byteOffset };
+        this.levelBody = new Level(this._io, this, this._root);
+        this.levelBody._read();
+        this._debug.levelBody.end = this._io.pos;
+        this._debug.trailing = { start: this._io.pos, ioOffset: this._io.byteOffset };
+        this.trailing = this._io.readBytesFull();
+        this._debug.trailing.end = this._io.pos;
       }
 
       var Aabb = MafiaKlz.Aabb = (function() {
@@ -8723,20 +8733,6 @@
 
         return Xtobb;
       })();
-      Object.defineProperty(MafiaKlz.prototype, 'level', {
-        get: function() {
-          if (this._m_level !== undefined)
-            return this._m_level;
-          var _pos = this._io.pos;
-          this._io.seek(this.dataOffset);
-          this._debug._m_level = { start: this._io.pos, ioOffset: this._io.byteOffset };
-          this._m_level = new Level(this._io, this, this._root);
-          this._m_level._read();
-          this._debug._m_level.end = this._io.pos;
-          this._io.seek(_pos);
-          return this._m_level;
-        }
-      });
 
       /**
        * editor value 326..384; LoadCollision reads none of the 8 header bytes
@@ -8744,6 +8740,10 @@
 
       /**
        * 0 in all 112 shipped files
+       */
+
+      /**
+       * gap between the last frame and the level data
        */
 
       return MafiaKlz;
@@ -15004,6 +15004,9 @@
           this._debug.entries.arr[i].end = this._io.pos;
         }
         this._debug.entries.end = this._io.pos;
+        this._debug.heap = { start: this._io.pos, ioOffset: this._io.byteOffset };
+        this.heap = this._io.readBytesFull();
+        this._debug.heap.end = this._io.pos;
       }
 
       var Entry = MafiaTextdb.Entry = (function() {
@@ -15038,6 +15041,10 @@
 
         return Entry;
       })();
+
+      /**
+       * NUL-terminated string heap; entry offsets point into it
+       */
 
       return MafiaTextdb;
     })();
@@ -15631,6 +15638,16 @@
         this.dosHeader = new DosHeader(this._io, this, this._root);
         this.dosHeader._read();
         this._debug.dosHeader.end = this._io.pos;
+        this._debug.dosStubPadding = { start: this._io.pos, ioOffset: this._io.byteOffset };
+        this.dosStubPadding = this._io.readBytes((this.dosHeader.eLfanew > 64 ? this.dosHeader.eLfanew - 64 : 0));
+        this._debug.dosStubPadding.end = this._io.pos;
+        this._debug.pe = { start: this._io.pos, ioOffset: this._io.byteOffset };
+        this.pe = new PeHeader(this._io, this, this._root);
+        this.pe._read();
+        this._debug.pe.end = this._io.pos;
+        this._debug.overlay = { start: this._io.pos, ioOffset: this._io.byteOffset };
+        this.overlay = this._io.readBytesFull();
+        this._debug.overlay.end = this._io.pos;
       }
 
       var DataDirectory = Pe32.DataDirectory = (function() {
@@ -16687,20 +16704,14 @@
 
         return Section;
       })();
-      Object.defineProperty(Pe32.prototype, 'pe', {
-        get: function() {
-          if (this._m_pe !== undefined)
-            return this._m_pe;
-          var _pos = this._io.pos;
-          this._io.seek(this.dosHeader.eLfanew);
-          this._debug._m_pe = { start: this._io.pos, ioOffset: this._io.byteOffset };
-          this._m_pe = new PeHeader(this._io, this, this._root);
-          this._m_pe._read();
-          this._debug._m_pe.end = this._io.pos;
-          this._io.seek(_pos);
-          return this._m_pe;
-        }
-      });
+
+      /**
+       * bytes between the 64-byte DOS header and the PE signature
+       */
+
+      /**
+       * section raw data and any overlay after the section table
+       */
 
       return Pe32;
     })();

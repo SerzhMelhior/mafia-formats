@@ -277,17 +277,32 @@ function detectWebFormat(web, buf, fileName, forcedSelector) {
     return result;
   }
   const lower = path.basename(fileName).toLowerCase();
-  const named = web.formats.filter(
-    (f) => f.parser && (f.patterns || []).some((p) => {
+  const named = [];
+  for (const format of web.formats) {
+    if (!format.parser) continue;
+    const matches = (format.patterns || []).filter((p) => {
       try { return new RegExp(p, "i").test(lower); } catch (err) { return false; }
-    })
-  );
+    });
+    if (!matches.length) continue;
+    const exact = matches.some((p) => p.indexOf(".*") === -1);
+    named.push({ format, specificity: exact ? 2 : 1, patternLength: Math.max(...matches.map((p) => p.length)) });
+  }
   if (named.length) {
-    const results = named.map((format) => {
-      const result = tryParseWeb(web, format, buf);
+    const results = named.map((item) => {
+      const result = tryParseWeb(web, item.format, buf);
       result.method = "extension";
+      result.specificity = item.specificity;
+      result.patternLength = item.patternLength;
       return result;
     });
+    const full = results.filter((r) => r.ok && r.consumed === buf.length);
+    if (full.length) {
+      full.sort((a, b) =>
+        (b.specificity - a.specificity) ||
+        (b.patternLength - a.patternLength) ||
+        a.format.dir.localeCompare(b.format.dir));
+      return full[0];
+    }
     return rankCandidates(results, buf.length);
   }
   const all = [];

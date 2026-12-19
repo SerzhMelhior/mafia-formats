@@ -13,5 +13,6 @@ properties so the model can grow without breaking older files.
 Run:
 
 ```bash
-python tools/validate.py
+npm run validate
+# optional Python helper: python tools/validate.py
 ```

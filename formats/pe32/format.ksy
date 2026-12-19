@@ -19,11 +19,14 @@ doc: |
 seq:
   - id: dos_header
     type: dos_header
-
-instances:
-  pe:
-    pos: dos_header.e_lfanew
+  - id: dos_stub_padding
+    size: "dos_header.e_lfanew > 64 ? dos_header.e_lfanew - 64 : 0"
+    doc: bytes between the 64-byte DOS header and the PE signature
+  - id: pe
     type: pe_header
+  - id: overlay
+    size-eos: true
+    doc: section raw data and any overlay after the section table
 
 types:
   dos_header:

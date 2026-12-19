@@ -91,6 +91,22 @@
     });
   }
 
+  // An exact file-name pattern (e.g. rw_data.dll) beats a wildcard
+  // (*.dll), which matters for PE32 wrappers with the same extension.
+  function namedSpecificity(format, name) {
+    var lower = String(name).toLowerCase();
+    var best = 0;
+    (format.patterns || []).forEach(function (p) {
+      try {
+        if (new RegExp(p, "i").test(lower)) {
+          var score = p.indexOf(".*") === -1 ? 2 : 1;
+          if (score > best) best = score;
+        }
+      } catch (e) { /* ignore invalid pattern */ }
+    });
+    return best;
+  }
+
   function parserCount() {
     return FORMATS.filter(function (f) { return f.parser; }).length;
   }
@@ -150,7 +166,11 @@
   function identify(bytes, name) {
     var named = detectByName(name);
     var namedDirs = {};
-    named.forEach(function (f) { namedDirs[f.dir] = true; });
+    var namedScore = {};
+    named.forEach(function (f) {
+      namedDirs[f.dir] = true;
+      namedScore[f.dir] = namedSpecificity(f, name);
+    });
     var order = named.concat(
       FORMATS.filter(function (f) { return !namedDirs[f.dir]; })
     );
@@ -169,7 +189,7 @@
       result.ratio = bytes.length ? result.consumed / bytes.length : 1;
       result.score =
         (full ? 1000 : 0) +
-        (namedDirs[format.dir] ? 500 : 0) +
+        (namedDirs[format.dir] ? (namedScore[format.dir] === 2 ? 600 : 500) : 0) +
         (full ? 100 : result.ratio * 100);
       results.push(result);
     }
@@ -1473,13 +1493,18 @@
       if (full.length) {
         full.sort(function (a, b) {
           if (b.consumed !== a.consumed) return b.consumed - a.consumed;
+          var spec = (b.specificity || 0) - (a.specificity || 0);
+          if (spec) return spec;
           return a.format.dir.localeCompare(b.format.dir);
         });
         return full[0];
       }
       var ok = candidates.filter(function (r) { return r.ok; });
       if (ok.length) {
-        ok.sort(function (a, b) { return b.consumed - a.consumed; });
+        ok.sort(function (a, b) {
+          if (b.consumed !== a.consumed) return b.consumed - a.consumed;
+          return (b.specificity || 0) - (a.specificity || 0);
+        });
         return ok[0];
       }
       return candidates[0] || { ok: false, error: "no parser accepted this file" };
@@ -1488,6 +1513,7 @@
       var namedResults = named.map(function (format) {
         var r = tryParse(format, bytes);
         r.method = "extension";
+        r.specificity = namedSpecificity(format, name);
         return r;
       });
       return rank(namedResults);

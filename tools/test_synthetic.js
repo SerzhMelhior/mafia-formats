@@ -8,8 +8,11 @@ const os = require("os");
 const path = require("path");
 const vm = require("vm");
 const cp = require("child_process");
+const crypto = require("crypto");
+const YAML = require("yaml");
 
 const ROOT = path.resolve(__dirname, "..");
+vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "formats.js"), "utf8"));
 vm.runInThisContext(fs.readFileSync(path.join(ROOT, "web", "parsers.js"), "utf8"));
 const MafiaDiff = require(path.join(ROOT, "web", "diff.js"));
 
@@ -229,6 +232,52 @@ check("mafia verify checks builds and semantic references", () => {
     }
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+check("all synthetic fixtures parse completely", () => {
+  const manifest = YAML.parse(fs.readFileSync(path.join(ROOT, "fixtures", "synthetic.yaml"), "utf8"));
+  const fixtures = manifest.fixtures || [];
+  const formats = globalThis.MAFIA_FORMATS || [];
+  const parsedFormats = formats.filter((f) => f.parser).map((f) => f.id).sort();
+  const fixtureFormats = fixtures.map((f) => f.format).sort();
+  eq(fixtureFormats.join(","), parsedFormats.join(","), "fixture coverage");
+  for (const item of fixtures) {
+    const buf = fs.readFileSync(path.join(ROOT, item.path));
+    eq(buf.length, item.size, item.path + " size");
+    eq(crypto.createHash("sha256").update(buf).digest("hex"), item.sha256, item.path + " sha256");
+    const format = formats.find((f) => f.id === item.format);
+    if (!format) throw new Error("unknown fixture format: " + item.format);
+    const base = path.basename(item.path).toLowerCase();
+    const named = (format.patterns || []).some((p) => new RegExp(p, "i").test(base));
+    if ((format.patterns || []).length && !named) {
+      throw new Error(item.path + ": file name does not match format patterns");
+    }
+    const mod = globalThis.MafiaParsers.get(format.parser);
+    const Type = mod[format.parser];
+    const stream = new KaitaiStream(buf);
+    const root = new Type(stream);
+    root._read();
+    eq(stream.pos, buf.length, item.path + " consumed");
+  }
+
+  const tool = path.join(ROOT, "tools", "mafia.js");
+  const paths = fixtures.map((f) => path.join(ROOT, f.path));
+  const result = cp.spawnSync(process.execPath, [tool, "verify", ...paths, "--json"], {
+    encoding: "utf8",
+    maxBuffer: 10 * 1024 * 1024,
+  });
+  eq(result.status, 0, "verify all fixtures exit");
+  const report = JSON.parse(result.stdout);
+  eq(report.ok, true, "verify all fixtures ok");
+  eq(report.files.length, fixtures.length, "verify file count");
+  for (let i = 0; i < fixtures.length; i++) {
+    const file = report.files[i];
+    eq(file.ok, true, fixtures[i].path + " verify ok");
+    eq(file.format.id, fixtures[i].format, fixtures[i].path + " format");
+    eq(file.detection, "extension", fixtures[i].path + " detection");
+    eq(file.parsedPercent, 100, fixtures[i].path + " parsed percent");
+    if (!file.format.coverage) throw new Error(fixtures[i].path + ": missing coverage");
   }
 });
 

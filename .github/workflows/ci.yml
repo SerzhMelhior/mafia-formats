@@ -20,14 +20,8 @@ jobs:
         run: pip install pyyaml jsonschema mkdocs-material
       - name: Install Node dependencies
         run: npm install
-      - name: Validate schemas
-        run: python tools/validate.py
-      - name: Compile Kaitai specs
-        run: npm run compile-kaitai
-      - name: Check browser inspector bundle
-        run: npm run build-web:check
-      - name: Run synthetic format checks
-        run: npm run test-synthetic
+      - name: Run repository checks (Node only)
+        run: npm run check
       - name: Generate demo template
         run: python tools/generate_bt.py formats/dat/format.yaml
       - name: Build index

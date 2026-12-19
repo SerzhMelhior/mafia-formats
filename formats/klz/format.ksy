@@ -36,11 +36,13 @@ seq:
     type: frame
     repeat: expr
     repeat-expr: num_frames
-
-instances:
-  level:
-    pos: data_offset
+  - id: padding_before_level
+    size: "data_offset > _io.pos ? data_offset - _io.pos : 0"
+    doc: gap between the last frame and the level data
+  - id: level_body
     type: level
+  - id: trailing
+    size-eos: true
 
 types:
   vector3:

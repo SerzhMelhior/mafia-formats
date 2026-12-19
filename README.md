@@ -1,16 +1,51 @@
 # Mafia: The City of Lost Heaven — formats and binary knowledge base
 
+<div align="center">
+
+[![Open inspector](https://img.shields.io/badge/Open-inspector-2ea043?style=for-the-badge)](https://serzhmelhior.github.io/mafia-formats/inspector/)
+[![Read docs](https://img.shields.io/badge/Read-docs-1f6feb?style=for-the-badge)](https://serzhmelhior.github.io/mafia-formats/)
+[![CLI verify](https://img.shields.io/badge/CLI-verify-8957e5?style=for-the-badge)](#cli-and-verify)
+
+[![knowledge-base CI](https://github.com/SerzhMelhior/mafia-formats/actions/workflows/ci.yml/badge.svg)](https://github.com/SerzhMelhior/mafia-formats/actions/workflows/ci.yml)
+[![Pages](https://github.com/SerzhMelhior/mafia-formats/actions/workflows/pages.yml/badge.svg)](https://github.com/SerzhMelhior/mafia-formats/actions/workflows/pages.yml)
+![license](https://img.shields.io/github/license/SerzhMelhior/mafia-formats)
+![Kaitai Struct](https://img.shields.io/badge/Kaitai-Struct-4b8bbe)
+![formats](https://img.shields.io/badge/formats-46%20%C2%B7%2045%20parsers-1f6feb)
+
+</div>
+
 **Current release: v0.1.0.** See [CHANGELOG.md](CHANGELOG.md).
 
 **Browser inspector:** <https://serzhmelhior.github.io/mafia-formats/inspector/> —
 drop a game file and inspect every field, offset and enum value.
 
-This repository is the machine-readable and human-readable knowledge base for
-Mafia: The City of Lost Heaven file formats and `Game.exe`.
+<p align="center">
+  <img src="docs/assets/inspector-code.png" alt="Field Code tab in the browser inspector" width="49%">
+  <img src="docs/assets/inspector-diff.png" alt="Semantic diff tab in the browser inspector" width="49%">
+</p>
 
-It is not just a collection of 010 Editor templates. The templates remain the
-interactive view; the canonical data lives in `formats/`, `binary/` and the JSON
-schemas in `schema/`.
+This repository is the machine-readable and human-readable knowledge base for
+Mafia: The City of Lost Heaven file formats and `Game.exe` (46 formats, 45
+Kaitai parsers).  It is not just a collection of 010 Editor templates: the
+templates remain the interactive view, while the canonical data lives in
+`formats/`, `binary/` and the JSON schemas in `schema/`.
+
+## What can I do here?
+
+- **Inspect a game file** — open the [live inspector](https://serzhmelhior.github.io/mafia-formats/inspector/)
+  in any browser, drop a `.4ds`, `.5ds`, `.6ds`, `.dta`, `.chg`, `.mnu` or
+  table, and see every field with its offset, type, enum and byte range.
+  Nothing leaves your machine.
+- **Understand a field** — select it and open the **Code** tab: Kaitai
+  definition, matching `Game.exe` cards from `binary/game_exe` and linked
+  `marvis-re` reader sources.
+- **Compare two builds** — switch to **Semantic diff**, load before/after
+  files and see changed, added and removed fields plus raw byte changes.
+- **Verify a custom build** — `node tools/mafia.js verify build.4ds --ref original.4ds`
+  checks format detection, a complete parse, fixture hashes, format coverage
+  and semantic differences (`--json` for CI).
+- **Contribute without the game** — `npm install && npm run check` runs all
+  checks with Node only; synthetic fixtures cover all 45 parsers.
 
 ## Layout
 
@@ -44,17 +79,21 @@ index/                  generated SQLite / JSON indexes
 
 ## Quick start
 
+Requirements: **Node.js 20+** for the core checks, parsers, inspector and CLI.
+Python is only needed for the optional docs/SQLite/demo-template helpers.
+
 ```bash
-# validate YAML/JSON and schema links
-python tools/validate.py
+npm install
+npm run check             # schemas, synthetic fixtures, Kaitai compile, web bundle, tests
+npm run build-synthetic   # regenerate fixtures/synthetic.yaml + fixtures/synthetic/
+npm run build-web         # regenerate web/parsers.js and web/formats.js
+```
 
-# generate a 010 Editor template from a YAML layout
+Optional Python helpers:
+
+```bash
 python tools/generate_bt.py formats/dat/format.yaml
-
-# build the searchable SQLite index
 python tools/build_index.py
-
-# serve the docs
 mkdocs serve
 ```
 
@@ -64,6 +103,8 @@ Test every matching file in a game installation:
 MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia" \
   node tools/test_samples.js --all
 ```
+
+### CLI and verify
 
 Use the CLI:
 

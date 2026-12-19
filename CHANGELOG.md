@@ -4,6 +4,25 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+### README showcase, Node-only check, synthetic fixtures
+
+- README: added live buttons/badges, screenshots of the Code tab and Semantic
+  diff, a "What can I do here?" section and `npm run check` quick start.
+- Added `docs/assets/social-preview.png` (1280x640) and inspector screenshots.
+- Added `tools/validate.js` (Node-only schema/card/coverage validation),
+  `tools/check.js` (`npm run check`) and `tools/make_synthetic.js`
+  (`npm run build-synthetic`); CI now runs the single Node-only check.
+- Added synthetic fixtures for **all 45 parsed formats** under
+  `fixtures/synthetic/` with `fixtures/synthetic.yaml`; `test_synthetic.js`
+  verifies hashes, full parsing, name detection and coverage through
+  `mafia verify`.  No game installation is required for `npm run check`.
+- Fixed complete-parse coverage for formats with lazy instances:
+  `pe32` now parses the PE header and overlay as root fields,
+  `klz` parses the level body and trailing bytes, and `textdb` includes the
+  string heap.  `mafia verify` on real `IJoy.dll`/`LS3DF.dll`/`rw_data.dll`/
+  `Setup.exe`, `tree.klz` and `textdb_*.def` now reports 100% parsed, and
+  exact filename patterns take priority over wildcard patterns.
+
 ### Field Code tab, semantic diff, mafia verify
 
 - Browser inspector: selecting a field now opens **Field** and **Code** tabs.

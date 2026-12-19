@@ -20,6 +20,9 @@ seq:
     type: entry
     repeat: expr
     repeat-expr: num_strings
+  - id: heap
+    size-eos: true
+    doc: NUL-terminated string heap; entry offsets point into it
 
 types:
   entry:
