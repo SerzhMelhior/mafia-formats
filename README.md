@@ -56,6 +56,9 @@ templates remain the interactive view, while the canonical data lives in
   and semantic differences (`--json` for CI).
 - **Contribute without the game** — `npm install && npm run check` runs all
   checks with Node only; synthetic fixtures cover all 45 parsers.
+- **Check the evidence** — the [verification report](docs/verification.md)
+  lists `mafia verify` results for real samples of every parsed format;
+  [coverage.md](docs/coverage.md) shows what remains unverified.
 
 ## Layout
 

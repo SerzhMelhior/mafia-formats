@@ -25,6 +25,12 @@ Validates every `formats/*/format.yaml`, `binary/**/classes/*.yaml` and
 implements the JSON Schema subset used by the repository, so it needs no
 Python or extra dependencies.
 
+## check_links.js
+
+Scans all Markdown files under the repository for relative links, images,
+reference definitions and raw HTML `href`/`src` targets; external URLs are
+not fetched.  Part of `npm run check`.
+
 ## check.js
 
 Runs the full Node-only gate: `validate.js`, `make_synthetic.js --check`,
@@ -187,6 +193,18 @@ Every parsed file must not only finish without an exception but also consume
 100% of its bytes (`stream.pos == size`), catching regressions such as lazy
 Kaitai instances that silently stop early.  With `--web` it uses the committed
 browser bundle.
+
+## verify_samples.js
+
+Runs `mafia verify --json` on the real pinned samples from
+`fixtures/hashes.yaml` plus `Game.exe` and the smallest `.dta` archive, then
+writes `docs/verification.md` with per-format and per-file evidence.  Requires
+a game installation and does not copy any game files:
+
+```bash
+node tools/verify_samples.js --dir "D:/.../Mafia/Mafia"
+# or: npm run verify-samples -- --dir "D:/.../Mafia/Mafia"
+```
 
 ## build_index.py
 

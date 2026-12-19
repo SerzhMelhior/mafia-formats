@@ -13,6 +13,7 @@ nav:
   - Formats: formats.md
   - Web inspector: web-inspector.md
   - Coverage: coverage.md
+  - Verification: verification.md
   - Game.exe: game_exe.md
   - Sample report: sample-report.md
   - Contributing: contributing.md

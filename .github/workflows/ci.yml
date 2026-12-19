@@ -29,4 +29,4 @@ jobs:
       - name: Build index
         run: python tools/build_index.py
       - name: Build docs
-        run: mkdocs build
+        run: mkdocs build --strict

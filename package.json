@@ -9,6 +9,7 @@
   },
   "scripts": {
     "validate": "node tools/validate.js",
+    "check-links": "node tools/check_links.js",
     "build-synthetic": "node tools/make_synthetic.js",
     "check": "node tools/check.js",
     "compile-kaitai": "node tools/compile_kaitai.js",
@@ -18,6 +19,7 @@
     "test-web": "node tools/test_samples.js --web",
     "test-web-smoke": "node tools/test_web_smoke.js",
     "test-synthetic": "node tools/test_synthetic.js",
+    "verify-samples": "node tools/verify_samples.js",
     "mafia": "node tools/mafia.js"
   },
   "dependencies": {

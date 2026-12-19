@@ -4,6 +4,16 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+- Added `tools/check_links.js` (`npm run check-links`) and wired it into
+  `npm run check`: relative Markdown links, images, reference definitions and
+  raw HTML `href`/`src` targets are checked across all 68 Markdown files.
+  Fixed the inspector button link in `docs/web-inspector.md`.
+- CI now builds docs with `mkdocs build --strict`.
+- Added `tools/verify_samples.js` and `docs/verification.md`: `mafia verify`
+  passes on **59 real samples across all 45 parsed formats** (59 OK, 0
+  failed, 11,641,501 bytes, all consumed to EOF); `ls3d` is documented as a
+  shared type library with no standalone file.  Each row includes SHA-256,
+  format coverage and pinned-fixture status.
 - `tools/test_samples.js` now requires every parsed file to consume 100% of
   its bytes (`stream.pos == size`), not just to avoid an exception.  The
   full 4612-file suite passes under this strict check.

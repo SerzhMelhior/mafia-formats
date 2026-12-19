@@ -7,7 +7,9 @@ MAFIA_DIR="D:/Program/Steam/steamapps/common/Mafia/Mafia" \
   node tools/test_samples.js --all
 ```
 
-Result: **4612 files parsed, 0 failures.**
+Result: **4612 files parsed, 0 failures.**  Every file is also required to
+consume 100% of its bytes (`stream.pos == size`), not just to avoid an
+exception.
 
 | Format | Files | OK |
 |---|---:|---:|

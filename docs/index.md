@@ -7,6 +7,8 @@ structures and the tools that generate parsers and 010 Editor templates.
 
 - [Architecture](architecture.md)
 - [Formats](formats.md)
+- [Coverage](coverage.md)
+- [Verification](verification.md)
 - [Game.exe](game_exe.md)
 - [Contributing](contributing.md)
 

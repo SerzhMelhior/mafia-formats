@@ -6,6 +6,7 @@ const path = require("path");
 const ROOT = path.resolve(__dirname, "..");
 const STEPS = [
   ["validate schemas and cards", "tools/validate.js", []],
+  ["check markdown links", "tools/check_links.js", []],
   ["check synthetic fixtures", "tools/make_synthetic.js", ["--check"]],
   ["compile Kaitai specs", "tools/compile_kaitai.js", []],
   ["check browser bundle", "tools/build_web.js", ["--check"]],
