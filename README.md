@@ -23,6 +23,9 @@ drop a game file and inspect every field, offset and enum value.
   <img src="docs/assets/inspector-code.png" alt="Field Code tab in the browser inspector" width="49%">
   <img src="docs/assets/inspector-diff.png" alt="Semantic diff tab in the browser inspector" width="49%">
 </p>
+<p align="center">
+  <img src="docs/assets/inspector-scan.png" alt="Folder scan tab in the browser inspector" width="82%">
+</p>
 
 This repository is the machine-readable and human-readable knowledge base for
 Mafia: The City of Lost Heaven file formats and `Game.exe` (46 formats, 45

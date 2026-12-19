@@ -2,6 +2,12 @@
 
 All notable changes to this knowledge base are documented here.
 
+## Unreleased
+
+- README: added the Folder scan screenshot (`docs/assets/inspector-scan.png`).
+- Folder scan: the per-format summary table now scrolls with a sticky header,
+  keeping the file list visible with many formats.
+
 ## v0.2.0 — 2026-12-19
 
 ### Deep links, diff export, folder scan

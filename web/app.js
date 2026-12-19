@@ -2297,7 +2297,9 @@
             "<td class=\"num\">" + (g.coverage && typeof g.coverage.percent === "number"
               ? g.coverage.percent + "%" : "\u2014") + "</td></tr>";
         }).join("") + "</tbody>";
-      box.appendChild(table);
+      var wrap = el("div", "scan-table-wrap");
+      wrap.appendChild(table);
+      box.appendChild(wrap);
     }
   }
 
