@@ -15,6 +15,7 @@ const compiler = require("kaitai-struct-compiler");
 const ROOT = path.resolve(__dirname, "..");
 const FORMATS = path.join(ROOT, "formats");
 const WEB = path.join(ROOT, "web");
+const COVERAGE = path.join(ROOT, "docs", "coverage.md");
 const CHECK = process.argv.includes("--check");
 
 function fail(message) {
@@ -222,6 +223,18 @@ ${parserBlocks.join("\n\n")}
     return out;
   }
 
+  function loadCoverage() {
+    const map = new Map();
+    if (!fs.existsSync(COVERAGE)) return map;
+    for (const line of fs.readFileSync(COVERAGE, "utf8").split(/\r?\n/)) {
+      const m = /^\|\s*`([^`]+)`\s*\|[^|]*\|\s*(\d+)%\s*\|\s*(.*?)\s*\|\s*$/.exec(line);
+      if (m) map.set(m[1], { percent: Number(m[2]), gap: m[3] });
+    }
+    return map;
+  }
+
+  const coverage = loadCoverage();
+
   const formats = entries.map((entry) => {
     const files = Array.isArray(entry.meta.files) ? entry.meta.files : [];
     const patterns = [];
@@ -248,6 +261,7 @@ ${parserBlocks.join("\n\n")}
       extensions,
       notes: entry.meta.notes,
       sources: entry.meta.sources || [],
+      coverage: coverage.get(entry.meta.id) || null,
       parser: entry.parser,
       spec,
     };

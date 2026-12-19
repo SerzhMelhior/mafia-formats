@@ -12,10 +12,13 @@ confidence: high
 bt: ../../ls3d.bt
 sources:
   - "010: ls3d.bt"
-  - "marvis-re: ls3df/I3D/I3d_common.h, I3d_math.h, I3d_frame.h"
+  - "marvis-re: ls3df/I3D/I3d_common.h, I3d_math.h, I3d_frame.h, ls3df/I3D/frames/I3d_volume.h; game/collision/g_c_glob.h"
 notes: |
   Shared 010 type library: vectors, matrices, quaternions, boxes/spheres,
   vertices/faces/planes, frame/visual/volume enums.  Not a standalone file
   format, so it has no Kaitai spec by design.  All nine templates that include
   it (4ds, 5ds, 6ds, cache.bin, chg, clusters, klz, rep, scene2) compile and
   parse their samples; every type they use is defined here with its size.
+  VolumeType is the frame I3D_VOLUMETYPE (0, 1, 4, 5, 6); the collision-tree
+  VOLTYPE_* byte (0x00, 0x80..0x84) is kept separately as CollisionVolumeType
+  and matches formats/klz.

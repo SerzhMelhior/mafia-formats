@@ -13,7 +13,8 @@ spec by design.
 |---|---:|---|
 | `FrameType` | 1 | `FRAME_NULL` 0 … `FRAME_EMITOR` 17 (`FRAME_LAST` is 18) |
 | `VisualType` | 1 | `VISUAL_OBJECT` 0 … `VISUAL_MIRROR` 8 (4DS stores the index) |
-| `VolumeType` | 1 | face 0–7, `XTOBB` 0x80, `AABB` 0x81, `SPHERE` 0x82, `OBB` 0x83, `CYLINDER` 0x84 |
+| `VolumeType` | 1 | frame volume (`I3D_VOLUMETYPE`): `NULL` 0, `MESH` 1, `RECTANGLE` 4, `SPHERE` 5, `CYLINDER` 6 |
+| `CollisionVolumeType` | 1 | collision-tree entry (`VOLTYPE_*`): `TRIFACE` 0x00, `XTOBB` 0x80, `AABB` 0x81, `SPHERE` 0x82, `OBB` 0x83, `CYLINDER` 0x84 |
 | `MATRIX` | 64 | four `float[4]` rows |
 | `COLOR3` | 12 | RGB floats |
 | `COLOR4` | 16 | RGBA floats |
@@ -33,9 +34,10 @@ spec by design.
 
 All nine including templates compile and parse their shipped samples.  The
 engine names and sizes come from `marvis-re` (`I3d_common.h`, `I3d_math.h`,
-`I3d_frame.h`).
+`I3d_frame.h`, `I3d_volume.h` and `game/collision/g_c_glob.h`).
 
 Sources:
 
 - `ls3d.bt`
-- `marvis-re: ls3df/I3D/I3d_common.h`, `I3d_math.h`, `I3d_frame.h`
+- `marvis-re: ls3df/I3D/I3d_common.h`, `I3d_math.h`, `I3d_frame.h`,
+  `ls3df/I3D/frames/I3d_volume.h`, `game/collision/g_c_glob.h`

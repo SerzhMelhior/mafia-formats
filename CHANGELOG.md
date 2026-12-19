@@ -4,6 +4,25 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+### marvis-re sync (319d5ef)
+
+- Updated `marvis-re` from `c894500` to `319d5ef` (171 commits, mostly
+  Game.exe/LS3DF reimplementation reaching 100% for loaders and many
+  functions, plus names from H&D Deluxe/Insanity3D/3.76 for render states,
+  callbacks and shadow helpers).  No file-format layout changed: the 4ds,
+  5ds, 6ds, scene2, cache, CHG, DTA and table loaders still read the same
+  bytes.
+- Updated the sync anchors in `README.md`, `binary/game_exe/marvis-re.yaml`,
+  `chg.bt`, `dta.bt`, `formats/dta/format.ksy`, `game_exe.bt`, `rep.bt` and
+  `scene2.bt`.
+- `ls3d.bt`: split the volume enum into the frame `VolumeType`
+  (`I3D_VOLUMETYPE`: 0, 1, 4, 5, 6) and the collision-tree
+  `CollisionVolumeType` (`VOLTYPE_*`: 0x00, 0x80..0x84).  Updated
+  `formats/ls3d` sources and inventory.
+- Browser inspector: `formats.js` now embeds each format's coverage
+  percentage and gap from `docs/coverage.md`; it is shown in the format
+  select, format card and summary badge.
+
 ### 4ds: 4DSExtender tail block
 
 - `formats/4ds` now decodes the optional `4EXT` block that

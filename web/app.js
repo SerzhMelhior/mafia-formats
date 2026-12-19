@@ -686,6 +686,13 @@
     titleRow.appendChild(el("h2", "", format.name));
     titleRow.appendChild(el("span", "badge", format.id));
     if (format.status) titleRow.appendChild(el("span", "badge green", format.status));
+    if (format.coverage && typeof format.coverage.percent === "number") {
+      titleRow.appendChild(el(
+        "span",
+        "badge " + (format.coverage.percent === 100 ? "green" : "orange"),
+        "format " + format.coverage.percent + "%"
+      ));
+    }
     if (format.dir === "4ds" && result.root && result.root.extendedSkin) {
       titleRow.appendChild(el("span", "badge orange", "4DSExtender"));
     }
@@ -843,6 +850,13 @@
     box.appendChild(el("div", "card-head", ""));
     box.firstChild.appendChild(el("span", "", format.name));
 
+    if (format.coverage && typeof format.coverage.percent === "number") {
+      var coverage = el("div", "format-notes");
+      var coverageText = "<strong>Format coverage:</strong> " + format.coverage.percent + "%";
+      if (format.coverage.gap) coverageText += " \u2014 " + escapeHtml(format.coverage.gap);
+      coverage.innerHTML = coverageText;
+      box.appendChild(coverage);
+    }
     if (format.notes) {
       var notes = el("div", "format-notes");
       notes.textContent = String(format.notes).trim();
@@ -1149,7 +1163,12 @@
     blank.value = "";
     select.appendChild(blank);
     FORMATS.forEach(function (format) {
-      var option = el("option", "", format.dir + " \u2014 " + format.name + (format.parser ? "" : " (no parser)"));
+      var label = format.dir + " \u2014 " + format.name;
+      if (format.coverage && typeof format.coverage.percent === "number") {
+        label += " (" + format.coverage.percent + "%)";
+      }
+      if (!format.parser) label += " (no parser)";
+      var option = el("option", "", label);
       option.value = format.dir;
       select.appendChild(option);
     });

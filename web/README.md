@@ -18,9 +18,14 @@ Open `index.html` directly (`file://` works), drop a file, and the page:
 - links a field to the hex view, highlighting its bytes;
 - searches field names across the parsed tree;
 - exports the parsed structure as JSON;
+- shows each format's documented coverage percentage and gap from
+  `docs/coverage.md` in the format list, the format card and the summary;
 - for 4ds, summarises an optional 4DSExtender `4EXT` block (frames, LODs,
   extended vertex rows and the strongest influence count) and shows its magic
   as text.
+
+`web/formats.js` embeds the coverage table read from `docs/coverage.md`, so
+the bundle must be rebuilt when the table changes (`npm run build-web`).
 
 Nothing is uploaded and no game asset ships here: the page reads only the file
 you drop.

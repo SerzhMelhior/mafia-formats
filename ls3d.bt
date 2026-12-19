@@ -3,7 +3,8 @@
 //
 // File:        ls3d.bt
 // Author:      hdmaster, small update by pudingus
-// Revision:    0.3  (shared by 9 templates; sizes checked against the engine)
+// Revision:    0.4  (shared by 9 templates; sizes checked against the engine;
+//               synced with marvis-re 319d5ef)
 // Purpose:     Common LS3D engine types used by the Mafia format templates
 //--------------------------------------
 
@@ -49,22 +50,27 @@ enum <byte> VisualType
     VISUAL_MIRROR       = 8
 };
 
+// I3D_VOLUMETYPE (I3d_volume.h): a frame volume's shape.  The 4ds loader
+// creates one as a base frame; Mafia's constructor only sets NULL.
 enum <byte> VolumeType
 {
-    VOLUME_FACE0        = 0,
-    VOLUME_FACE1        = 1,
-    VOLUME_FACE2        = 2,
-    VOLUME_FACE3        = 3,
-    VOLUME_FACE4        = 4,
-    VOLUME_FACE5        = 5,
-    VOLUME_FACE6        = 6,
-    VOLUME_FACE7        = 7,
+    I3DVOLUME_NULL      = 0,
+    I3DVOLUME_MESH      = 1,
+    I3DVOLUME_RECTANGLE = 4,
+    I3DVOLUME_SPHERE    = 5,
+    I3DVOLUME_CYLINDER  = 6
+};
 
-    VOLUME_XTOBB        = 0x80,
-    VOLUME_AABB         = 0x81,
-    VOLUME_SPHERE       = 0x82,
-    VOLUME_OBB          = 0x83,
-    VOLUME_CYLINDER     = 0x84
+// VOLTYPE_* (game/collision/g_c_glob.h): the type byte of a collision-tree
+// cell entry, used by tree.klz (the high byte of each cell entry).
+enum <byte> CollisionVolumeType
+{
+    VOLTYPE_TRIFACE     = 0x00,
+    VOLTYPE_XTOBB       = 0x80,
+    VOLTYPE_AABB        = 0x81,
+    VOLTYPE_SPHERE      = 0x82,
+    VOLTYPE_OBB         = 0x83,
+    VOLTYPE_CYLINDER    = 0x84
 };
 
 typedef struct 

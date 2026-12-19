@@ -4,7 +4,7 @@
 # behavior.source; this file is a single index of those links.
 
 root: "marvis-re"
-commit: "c894500"
+commit: "319d5ef"
 mappings:
   - id: mafia.pc.steam1.2.game_exe.C_actor
     source: "game/actors/C_actor.h"
