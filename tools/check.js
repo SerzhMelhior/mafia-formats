@@ -11,6 +11,7 @@ const STEPS = [
   ["compile Kaitai specs", "tools/compile_kaitai.js", []],
   ["check browser bundle", "tools/build_web.js", ["--check"]],
   ["run synthetic and verify tests", "tools/test_synthetic.js", []],
+  ["run MCP server smoke test", "tools/test_mcp.js", []],
 ];
 
 let failed = 0;

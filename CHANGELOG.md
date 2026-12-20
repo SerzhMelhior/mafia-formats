@@ -4,6 +4,19 @@ All notable changes to this knowledge base are documented here.
 
 ## Unreleased
 
+- Added AI-agent support (MVP):
+  - `tools/mafia_core.js` — shared CLI/MCP core (web bundle loading, format
+    detection, `verifyOne`, field flattening, fixture hashes); `tools/mafia.js`
+    now reuses it.
+  - `tools/mcp.js` (`npm run mcp`) — read-only stdio MCP server with
+    `list_formats`, `get_format`, `search_fields`, `parse_file` and
+    `verify_file` (including `ref` semantic diff and `allow_changes`).
+  - `tools/test_mcp.js` (`npm run test-mcp`) — stdio smoke test for handshake,
+    all tools, error paths, limits and semantic diff; included in `npm run check`.
+  - `skills/mafia-formats/SKILL.md` with workflow references for inspecting /
+    verifying files and extending formats.
+  - `docs/ai-agents.md` (MkDocs nav, README section) with client configs for
+    Claude Code/Desktop, OpenCode, Codex and Cursor, limits and safety notes.
 - Added `tools/check_links.js` (`npm run check-links`) and wired it into
   `npm run check`: relative Markdown links, images, reference definitions and
   raw HTML `href`/`src` targets are checked across all 68 Markdown files.

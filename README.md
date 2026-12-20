@@ -59,6 +59,11 @@ templates remain the interactive view, while the canonical data lives in
 - **Check the evidence** — the [verification report](docs/verification.md)
   lists `mafia verify` results for real samples of every parsed format;
   [coverage.md](docs/coverage.md) shows what remains unverified.
+- **Connect an AI agent** — run the read-only MCP server
+  (`npm run mcp`, `tools/mcp.js`) and use the
+  [`mafia-formats` skill](skills/mafia-formats/SKILL.md): format lookup, field
+  search, local parsing and build verification as agent tools.  See
+  [AI agents](docs/ai-agents.md).
 
 ## Layout
 
@@ -69,6 +74,7 @@ binary/game_exe/        classes, functions, vtables, builds, evidence
 bt/                     generated 010 Editor templates (legacy .bt stay at root)
 tools/                  validation, .bt generation, SQLite index, docs
 web/                    browser inspector (generated parsers + static page)
+skills/                 agent skill (mafia-formats) with workflow references
 docs/                   MkDocs sources
 fixtures/               hashes and synthetic fixtures (no game assets)
 index/                  generated SQLite / JSON indexes
@@ -97,10 +103,11 @@ Python is only needed for the optional docs/SQLite/demo-template helpers.
 
 ```bash
 npm install
-npm run check             # schemas, synthetic fixtures, Kaitai compile, web bundle, tests
+npm run check             # schemas, links, fixtures, Kaitai compile, web bundle, tests, MCP smoke
 npm run build-synthetic   # regenerate fixtures/synthetic.yaml + fixtures/synthetic/
 npm run build-web         # regenerate web/parsers.js and web/formats.js
 npm run test-web-smoke    # browser smoke test (uses local Chrome/Chromium/Edge)
+npm run test-mcp          # MCP stdio smoke test (synthetic fixtures only)
 ```
 
 Optional Python helpers:
@@ -162,6 +169,33 @@ npm run test-web -- --dir "D:/.../Mafia" --all   # run the page's parsers
 
 The inspector is a static page; any static host can serve it.  CI checks that
 the generated parsers are in sync with the specs.
+
+## For AI agents
+
+The repository ships a small read-only **MCP server** (`tools/mcp.js`, stdio,
+no network, no shell) and an agent **skill** (`skills/mafia-formats/`).  The
+server shares its parsing and verification logic with the CLI through
+`tools/mafia_core.js`.
+
+MCP tools: `list_formats`, `get_format`, `search_fields`, `parse_file` and
+`verify_file` (strict check plus optional `ref` semantic diff).  Example
+client configuration:
+
+```json
+{
+  "mcpServers": {
+    "mafia-formats": {
+      "command": "node",
+      "args": ["<repo>/tools/mcp.js"]
+    }
+  }
+}
+```
+
+Client snippets for Claude Code/Desktop, OpenCode, Codex and Cursor, tool
+limits and safety notes are in [docs/ai-agents.md](docs/ai-agents.md).  The
+skill tells an agent when to use the specs, the MCP tools or the CLI, and how
+to verify builds without committing game files.
 
 ## Relationship to marvis-re
 

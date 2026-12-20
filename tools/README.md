@@ -33,10 +33,10 @@ not fetched.  Part of `npm run check`.
 
 ## check.js
 
-Runs the full Node-only gate: `validate.js`, `make_synthetic.js --check`,
-`compile_kaitai.js`, `build_web.js --check` and `test_synthetic.js` (including
-the 45 synthetic fixtures and `mafia verify`).  CI runs this plus
-`test_web_smoke.js`.
+Runs the full Node-only gate: `validate.js`, `check_links.js`,
+`make_synthetic.js --check`, `compile_kaitai.js`, `build_web.js --check`,
+`test_synthetic.js` (including the 45 synthetic fixtures and `mafia verify`)
+and `test_mcp.js`.  CI runs this plus `test_web_smoke.js`.
 
 ## make_synthetic.js
 
@@ -88,6 +88,37 @@ a reference build; differences fail the check unless `--allow-changes` is
 given.  `--json` returns `{ok, files: [...]}` with the exact change counts and
 the listed changes (limited by `--max-changes`, default 50).  Exit code is 0
 only when every file verifies.
+
+## mafia_core.js
+
+Shared core for the CLI and MCP server: loads the committed web bundle and
+`web/diff.js`, detects formats (forced, extension-first, then trial parse),
+runs `verifyOne`, flattens Kaitai field definitions and maps fixture hashes.
+Keep parsing/verification logic here so the CLI and MCP server cannot drift.
+
+## mcp.js
+
+Minimal stdio MCP server (newline-delimited JSON-RPC 2.0) for AI agents:
+
+```bash
+npm run mcp
+```
+
+Tools: `list_formats`, `get_format`, `search_fields`, `parse_file` and
+`verify_file`.  Read-only: no network, no shell, no file writes; responses
+are bounded (`limit`, `max_changes`).  Client configuration and safety notes
+are in `docs/ai-agents.md`.  The MCP smoke test is in `tools/test_mcp.js`:
+
+```bash
+npm run test-mcp
+```
+
+## test_mcp.js
+
+Spawns `tools/mcp.js` over stdio and checks the handshake, `ping`,
+`tools/list`, JSON-RPC errors, every tool, error paths, response limits, a
+semantic reference diff and clean EOF exit.  Uses only synthetic fixtures and
+is part of `npm run check`.
 
 ## chg.js
 
