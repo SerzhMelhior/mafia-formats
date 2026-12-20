@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Minimal stdio MCP server for the Mafia formats knowledge base.
 // Protocol: newline-delimited JSON-RPC 2.0 over stdin/stdout (MCP stdio).
-// Tools: list_formats, get_format, search_fields, parse_file, verify_file.
+// Tools: list_formats, get_format, search_fields, parse_file, verify_file,
+//        diff_files, get_code_cards, scan_folder.
 const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
@@ -77,6 +78,52 @@ const TOOLS = [
         format: { type: "string", description: "Optional format directory, id or name." },
         allow_changes: { type: "boolean", description: "Report semantic differences vs ref without failing (default false)." },
         max_changes: { type: "integer", minimum: 0, maximum: 1000, description: "Maximum listed reference changes (default 50)." },
+      },
+      required: ["path"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "diff_files",
+    description: "Semantic diff of two local builds of the same Mafia format (the same comparison as the browser inspector Semantic diff tab): parsed field changes with before/after values and byte offsets, raw byte diff counts, and unchanged/changed status. Differences are returned as data, not as a tool error.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        a: { type: "string", description: "Before/reference local file path (A)." },
+        b: { type: "string", description: "After/modified local file path (B)." },
+        format: { type: "string", description: "Optional format directory, id or name; forces both sides when auto-detection is ambiguous or differs." },
+        limit: { type: "integer", minimum: 1, maximum: 1000, description: "Maximum semantic changes to list (default 100)." },
+      },
+      required: ["a", "b"],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "get_code_cards",
+    description: "Search Game.exe binary cards (classes, functions, vtables) from binary/game_exe: addresses, vtables, fields, methods, slots, evidence and marvis-re source links. Search by class/function/field name, address, symbol, note or evidence; optionally filter by kind or by a format's linked marvis-re sources (like the inspector Code tab).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        query: { type: "string", description: "Optional case-insensitive text to find in card names, ids, symbols, sources, addresses, fields, methods, slots, notes or evidence." },
+        kind: { type: "string", enum: ["class", "function", "vtable"], description: "Optional card kind filter." },
+        format: { type: "string", description: "Optional format directory, id or name: keep cards linked to this format's marvis-re sources." },
+        limit: { type: "integer", minimum: 1, maximum: 100, description: "Maximum cards to return (default 20)." },
+      },
+      additionalProperties: false,
+    },
+  },
+  {
+    name: "scan_folder",
+    description: "Recursively scan a local folder (for example a Mafia game directory) against file-name patterns: parse each recognized file, report ok/partial/error/unknown/skipped status, parsed %, documented coverage and per-format summary. Unrecognized files are not trial-parsed, so scanning is fast. Files larger than 128 MiB are skipped.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        path: { type: "string", description: "Local folder path to scan." },
+        recursive: { type: "boolean", description: "Descend into subfolders (default true)." },
+        max_files: { type: "integer", minimum: 1, maximum: 20000, description: "Maximum files to inspect (default 5000); truncated is true when the cap is reached." },
+        status: { type: "string", enum: ["all", "ok", "partial", "error", "unknown", "skipped"], description: "Only list files with this status (default all)." },
+        filter: { type: "string", description: "Optional case-insensitive substring filter on relative path, status, note or format." },
+        limit: { type: "integer", minimum: 1, maximum: 2000, description: "Maximum files to list (default 200). The summary always covers every scanned file." },
       },
       required: ["path"],
       additionalProperties: false,
@@ -308,12 +355,73 @@ function handleVerifyFile(args) {
   return { data: result, isError: !result.ok };
 }
 
+function handleDiffFiles(args) {
+  const web = core.loadWebBundle();
+  const a = resolveExisting(requireString(args, "a"), "file A");
+  const b = resolveExisting(requireString(args, "b"), "file B");
+  let format = null;
+  if (args.format) {
+    const found = core.findFormat(web, String(args.format));
+    if (!found) throw new Error("unknown format: " + args.format);
+    if (!found.parser) throw new Error("format has no parser: " + found.id);
+    format = found.dir;
+  }
+  const limit = clampInt(args.limit, 1, 1000, 100);
+  const result = core.diffFiles(web, a, b, { format, limit });
+  return { data: result, isError: !result.ok };
+}
+
+function handleGetCodeCards(args) {
+  const web = core.loadWebBundle();
+  let format = null;
+  if (args.format) {
+    const found = core.findFormat(web, String(args.format));
+    if (!found) throw new Error("unknown format: " + args.format);
+    format = found.dir;
+  }
+  let kind = null;
+  if (args.kind) {
+    kind = String(args.kind).toLowerCase();
+    if (!["class", "function", "vtable"].includes(kind)) {
+      throw new Error("unknown card kind: " + args.kind);
+    }
+  }
+  const limit = clampInt(args.limit, 1, 100, 20);
+  const result = core.searchCodeCards(web, {
+    query: args.query || "",
+    kind,
+    format,
+    limit,
+  });
+  return { data: result };
+}
+
+function handleScanFolder(args) {
+  const web = core.loadWebBundle();
+  const dir = path.resolve(process.cwd(), requireString(args, "path"));
+  if (!fs.existsSync(dir)) throw new Error("folder not found: " + dir);
+  if (!fs.statSync(dir).isDirectory()) throw new Error("not a directory: " + dir);
+  const status = args.status === undefined ? "all" : String(args.status);
+  if (!core.SCAN_STATUSES.has(status)) throw new Error("unknown status filter: " + status);
+  const result = core.scanFolder(web, dir, {
+    recursive: args.recursive !== false,
+    maxFiles: clampInt(args.max_files, 1, 20000, 5000),
+    status,
+    filter: args.filter ? String(args.filter) : "",
+    limit: clampInt(args.limit, 1, 2000, 200),
+  });
+  return { data: result };
+}
+
 const HANDLERS = {
   list_formats: handleListFormats,
   get_format: handleGetFormat,
   search_fields: handleSearchFields,
   parse_file: handleParseFile,
   verify_file: handleVerifyFile,
+  diff_files: handleDiffFiles,
+  get_code_cards: handleGetCodeCards,
+  scan_folder: handleScanFolder,
 };
 
 function send(message) {
@@ -368,8 +476,10 @@ async function handleMessage(msg) {
       instructions:
         "Mafia: The City of Lost Heaven format knowledge base. Read-only tools: " +
         "use list_formats/get_format/search_fields to inspect specifications, " +
-        "parse_file to decode a local file, and verify_file to validate a build " +
-        "or compare it with a reference. No game files are uploaded.",
+        "get_code_cards to look up Game.exe binary cards, parse_file to decode " +
+        "a local file, diff_files to compare two builds field-by-field, " +
+        "scan_folder to audit a game directory, and verify_file to validate a " +
+        "build or compare it with a reference. No game files are uploaded.",
     });
     return;
   }

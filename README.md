@@ -14,17 +14,17 @@
 
 </div>
 
-**Current release: [v0.2.0](https://github.com/SerzhMelhior/mafia-formats/releases/tag/v0.2.0).** See [CHANGELOG.md](CHANGELOG.md).
+**Current release: [v0.3.0](https://github.com/SerzhMelhior/mafia-formats/releases/tag/v0.3.0).** See [CHANGELOG.md](https://github.com/SerzhMelhior/mafia-formats/blob/main/CHANGELOG.md).
 
 **Browser inspector:** <https://serzhmelhior.github.io/mafia-formats/inspector/> —
 drop a game file and inspect every field, offset and enum value.
 
 <p align="center">
-  <img src="docs/assets/inspector-code.png" alt="Field Code tab in the browser inspector" width="49%">
-  <img src="docs/assets/inspector-diff.png" alt="Semantic diff tab in the browser inspector" width="49%">
+  <img src="https://raw.githubusercontent.com/SerzhMelhior/mafia-formats/main/docs/assets/inspector-code.png" alt="Field Code tab in the browser inspector" width="49%">
+  <img src="https://raw.githubusercontent.com/SerzhMelhior/mafia-formats/main/docs/assets/inspector-diff.png" alt="Semantic diff tab in the browser inspector" width="49%">
 </p>
 <p align="center">
-  <img src="docs/assets/inspector-scan.png" alt="Folder scan tab in the browser inspector" width="82%">
+  <img src="https://raw.githubusercontent.com/SerzhMelhior/mafia-formats/main/docs/assets/inspector-scan.png" alt="Folder scan tab in the browser inspector" width="82%">
 </p>
 
 This repository is the machine-readable and human-readable knowledge base for
@@ -56,14 +56,15 @@ templates remain the interactive view, while the canonical data lives in
   and semantic differences (`--json` for CI).
 - **Contribute without the game** — `npm install && npm run check` runs all
   checks with Node only; synthetic fixtures cover all 45 parsers.
-- **Check the evidence** — the [verification report](docs/verification.md)
+- **Check the evidence** — the [verification report](https://github.com/SerzhMelhior/mafia-formats/blob/main/docs/verification.md)
   lists `mafia verify` results for real samples of every parsed format;
-  [coverage.md](docs/coverage.md) shows what remains unverified.
+  [coverage.md](https://github.com/SerzhMelhior/mafia-formats/blob/main/docs/coverage.md) shows what remains unverified.
 - **Connect an AI agent** — run the read-only MCP server
-  (`npm run mcp`, `tools/mcp.js`) and use the
-  [`mafia-formats` skill](skills/mafia-formats/SKILL.md): format lookup, field
-  search, local parsing and build verification as agent tools.  See
-  [AI agents](docs/ai-agents.md).
+  (`npx -y mafia-formats-mcp` or `npm run mcp`) and use the
+  [`mafia-formats` skill](https://github.com/SerzhMelhior/mafia-formats/blob/main/skills/mafia-formats/SKILL.md):
+  format lookup, field search, local parsing, semantic diff, folder scan,
+  `Game.exe` cards and build verification as agent tools.  See
+  [AI agents](https://github.com/SerzhMelhior/mafia-formats/blob/main/docs/ai-agents.md).
 
 ## Layout
 
@@ -177,23 +178,27 @@ no network, no shell) and an agent **skill** (`skills/mafia-formats/`).  The
 server shares its parsing and verification logic with the CLI through
 `tools/mafia_core.js`.
 
-MCP tools: `list_formats`, `get_format`, `search_fields`, `parse_file` and
-`verify_file` (strict check plus optional `ref` semantic diff).  Example
-client configuration:
+MCP tools: `list_formats`, `get_format`, `search_fields`, `parse_file`,
+`verify_file`, `diff_files`, `get_code_cards` and `scan_folder`.  The package
+is published on npm as [`mafia-formats-mcp`](https://www.npmjs.com/package/mafia-formats-mcp)
+and registered in the official MCP Registry as
+`io.github.SerzhMelhior/mafia-formats` (`server.json`).  Example client
+configuration:
 
 ```json
 {
   "mcpServers": {
     "mafia-formats": {
-      "command": "node",
-      "args": ["<repo>/tools/mcp.js"]
+      "command": "npx",
+      "args": ["-y", "mafia-formats-mcp"]
     }
   }
 }
 ```
 
-Client snippets for Claude Code/Desktop, OpenCode, Codex and Cursor, tool
-limits and safety notes are in [docs/ai-agents.md](docs/ai-agents.md).  The
+Client snippets for Claude Code/Desktop, OpenCode, Codex and Cursor (including
+local-checkout `node tools/mcp.js` setup), tool limits and safety notes are in
+[docs/ai-agents.md](https://github.com/SerzhMelhior/mafia-formats/blob/main/docs/ai-agents.md).  The
 skill tells an agent when to use the specs, the MCP tools or the CLI, and how
 to verify builds without committing game files.
 

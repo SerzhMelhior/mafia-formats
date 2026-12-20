@@ -169,6 +169,112 @@ function changeToJson(change, diff) {
   };
 }
 
+function buildDiff(web, aBuf, aRoot, bBuf, bRoot, limit) {
+  const fd = web.diff.diffRoots(aRoot, bRoot);
+  const bd = web.diff.byteDiff(aBuf, bBuf);
+  const maxChanges = limit > 0 ? limit : 100;
+  const listed = fd.changes.slice(0, maxChanges).map((ch) => changeToJson(ch, web.diff));
+  return {
+    byteDiff: bd,
+    counts: fd.counts,
+    entriesA: fd.entriesA,
+    entriesB: fd.entriesB,
+    truncated: fd.truncated,
+    semanticIdentical: fd.counts.total === 0,
+    identical: bd.identical && fd.counts.total === 0,
+    changes: listed,
+    changesTruncated: fd.changes.length > listed.length,
+    changesTotal: fd.changes.length,
+  };
+}
+
+function formatSummary(format) {
+  if (!format) return null;
+  return {
+    id: format.id,
+    dir: format.dir,
+    name: format.name,
+    coverage: format.coverage || null,
+  };
+}
+
+function analyzeFile(web, filePath, forcedSelector) {
+  const buf = fs.readFileSync(filePath);
+  const detected = detectWebFormat(web, buf, filePath, forcedSelector || null);
+  return {
+    file: filePath,
+    name: path.basename(filePath),
+    buf,
+    detected,
+    format: detected.format || null,
+    ok: Boolean(detected.ok),
+    complete: Boolean(detected.ok && detected.consumed === buf.length),
+    consumed: detected.ok ? detected.consumed : 0,
+    error: detected.ok ? null : (detected.error || "no parser accepted this file"),
+  };
+}
+
+function sideSummary(side) {
+  return {
+    file: side.file,
+    name: side.name,
+    size: side.buf.length,
+    format: formatSummary(side.format),
+    detection: side.detected.method || null,
+    consumed: side.consumed,
+    parsedBytes: side.consumed,
+    parsedPercent: side.buf.length && side.ok ? (side.consumed / side.buf.length) * 100 : 0,
+    unparsedBytes: side.ok ? side.buf.length - side.consumed : side.buf.length,
+    complete: side.complete,
+    error: side.error,
+  };
+}
+
+function diffFiles(web, fileA, fileB, opts) {
+  opts = opts || {};
+  const a = analyzeFile(web, fileA, opts.format || null);
+  const b = analyzeFile(web, fileB, opts.format || null);
+  const base = {
+    ok: false,
+    error: null,
+    format: null,
+    a: sideSummary(a),
+    b: sideSummary(b),
+    warnings: [],
+  };
+  if (!a.ok || !b.ok) {
+    const parts = [];
+    if (!a.ok) parts.push("A parse error: " + a.error);
+    if (!b.ok) parts.push("B parse error: " + b.error);
+    base.error = parts.join("; ");
+    return base;
+  }
+  if (!a.format || !b.format || a.format.dir !== b.format.dir) {
+    base.error = "different formats: A is " + (a.format ? a.format.id : "unknown") +
+      ", B is " + (b.format ? b.format.id : "unknown") +
+      " (use format to force one)";
+    return base;
+  }
+  const diff = buildDiff(web, a.buf, a.detected.root, b.buf, b.detected.root, opts.limit || 100);
+  if (diff.truncated) base.warnings.push("entry limit reached; comparison was truncated");
+  if (!a.complete) base.warnings.push("partial parse: A consumed " + a.consumed + "/" + a.buf.length + " bytes");
+  if (!b.complete) base.warnings.push("partial parse: B consumed " + b.consumed + "/" + b.buf.length + " bytes");
+  return Object.assign(base, {
+    ok: true,
+    format: formatSummary(a.format),
+    byteDiff: diff.byteDiff,
+    counts: diff.counts,
+    entriesA: diff.entriesA,
+    entriesB: diff.entriesB,
+    truncated: diff.truncated,
+    semanticIdentical: diff.semanticIdentical,
+    identical: diff.identical,
+    changesTotal: diff.changesTotal,
+    changesTruncated: diff.changesTruncated,
+    changes: diff.changes,
+  });
+}
+
 function verifyOne(web, filePath, opts, fixtureHashes) {
   const buf = fs.readFileSync(filePath);
   const sha256 = crypto.createHash("sha256").update(buf).digest("hex");
@@ -234,24 +340,12 @@ function verifyOne(web, filePath, opts, fixtureHashes) {
     if (detected.ok && refDetected.ok && format && refDetected.format &&
         refDetected.format.dir === format.dir) {
       // Reference is A (before), the verified file is B (after).
-      const fd = web.diff.diffRoots(refDetected.root, detected.root);
-      const bd = web.diff.byteDiff(refBuf, buf);
-      const maxChanges = opts.maxChanges > 0 ? opts.maxChanges : 50;
-      const listed = fd.changes.slice(0, maxChanges).map((ch) => changeToJson(ch, web.diff));
-      const reference = {
+      const fd = buildDiff(web, refBuf, refDetected.root, buf, detected.root,
+        opts.maxChanges > 0 ? opts.maxChanges : 50);
+      const reference = Object.assign({
         file: opts.ref,
         format: refDetected.format.id,
-        byteDiff: bd,
-        counts: fd.counts,
-        entriesA: fd.entriesA,
-        entriesB: fd.entriesB,
-        truncated: fd.truncated,
-        semanticIdentical: fd.counts.total === 0,
-        identical: bd.identical && fd.counts.total === 0,
-        changes: listed,
-        changesTruncated: fd.changes.length > listed.length,
-        changesTotal: fd.changes.length,
-      };
+      }, fd);
       result.reference = reference;
       if (fd.counts.total > 0 && !opts.allowChanges) {
         problems.push(
@@ -313,6 +407,339 @@ function fieldEntries(format, options) {
   return out;
 }
 
+// ------------------------------------------------------------ folder scan
+
+const MAX_SCAN_BYTES = 128 * 1024 * 1024;
+const SCAN_STATUSES = new Set(["all", "ok", "partial", "error", "unknown", "skipped"]);
+
+function scanFolder(web, dir, opts) {
+  opts = opts || {};
+  const rootDir = path.resolve(dir);
+  if (!fs.existsSync(rootDir)) throw new Error("folder not found: " + rootDir);
+  if (!fs.statSync(rootDir).isDirectory()) throw new Error("not a directory: " + rootDir);
+  const recursive = opts.recursive !== false;
+  const maxFiles = opts.maxFiles > 0 ? opts.maxFiles : 5000;
+  const status = opts.status ? String(opts.status) : "all";
+  if (!SCAN_STATUSES.has(status)) throw new Error("unknown status filter: " + status);
+
+  const matchers = web.formats.map((format) => {
+    const regexes = (format.patterns || []).map((p) => {
+      try { return new RegExp(p, "i"); } catch (err) { return null; }
+    }).filter(Boolean);
+    return { format, regexes };
+  });
+  function detectByName(name) {
+    const lower = name.toLowerCase();
+    return matchers
+      .filter((m) => m.regexes.some((re) => re.test(lower)))
+      .map((m) => m.format);
+  }
+
+  const walked = [];
+  let walkTruncated = false;
+  let seenFiles = 0;
+  function walk(absDir, relDir) {
+    let entries;
+    try {
+      entries = fs.readdirSync(absDir, { withFileTypes: true });
+    } catch (err) {
+      return;
+    }
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (walkTruncated) return;
+      if (entry.isSymbolicLink()) continue;
+      const abs = path.join(absDir, entry.name);
+      const rel = relDir ? relDir + "/" + entry.name : entry.name;
+      if (entry.isDirectory()) {
+        if (recursive) walk(abs, rel);
+      } else if (entry.isFile()) {
+        seenFiles += 1;
+        if (seenFiles > maxFiles) {
+          walkTruncated = true;
+          return;
+        }
+        walked.push({ full: abs, relPath: rel, name: entry.name });
+      }
+    }
+  }
+  walk(rootDir, "");
+
+  function scanOne(info) {
+    const item = {
+      path: info.relPath,
+      size: 0,
+      status: "unknown",
+      format: null,
+      consumed: 0,
+      parsedPercent: 0,
+      coverage: null,
+      note: "",
+    };
+    let size = 0;
+    try {
+      size = fs.statSync(info.full).size;
+      item.size = size;
+    } catch (err) {
+      item.status = "error";
+      item.note = "stat error: " + String((err && err.message) || err);
+      return item;
+    }
+    const named = detectByName(info.name);
+    if (!named.length) {
+      item.note = "no format pattern matches";
+      return item;
+    }
+    if (!named.some((format) => format.parser)) {
+      item.note = "format has no parser";
+      return item;
+    }
+    if (size > MAX_SCAN_BYTES) {
+      item.status = "skipped";
+      item.note = "larger than 128 MiB";
+      return item;
+    }
+    let buf;
+    try {
+      buf = fs.readFileSync(info.full);
+    } catch (err) {
+      item.status = "error";
+      item.note = "read error: " + String((err && err.message) || err);
+      return item;
+    }
+    item.size = buf.length;
+    const detected = detectWebFormat(web, buf, info.name, null);
+    const format = detected.format || null;
+    if (format) {
+      item.format = { id: format.id, dir: format.dir, name: format.name };
+      item.coverage = format.coverage || null;
+    }
+    if (detected.ok) {
+      item.consumed = detected.consumed;
+      item.parsedPercent = buf.length ? (detected.consumed / buf.length) * 100 : 100;
+      if (detected.consumed === buf.length) {
+        item.status = "ok";
+      } else {
+        item.status = "partial";
+        item.note = "unparsed bytes: " + (buf.length - detected.consumed);
+      }
+    } else {
+      item.status = "error";
+      item.note = detected.error || "parse failed";
+    }
+    return item;
+  }
+
+  const entries = walked.map(scanOne);
+  const counts = { total: entries.length, ok: 0, partial: 0, error: 0, unknown: 0, skipped: 0 };
+  let totalBytes = 0;
+  let parsedBytes = 0;
+  const byFormat = new Map();
+  for (const entry of entries) {
+    counts[entry.status] = (counts[entry.status] || 0) + 1;
+    totalBytes += entry.size || 0;
+    parsedBytes += entry.consumed || 0;
+    if (!entry.format) continue;
+    let g = byFormat.get(entry.format.dir);
+    if (!g) {
+      g = {
+        format: entry.format.id,
+        dir: entry.format.dir,
+        name: entry.format.name,
+        coverage: entry.coverage || null,
+        files: 0,
+        ok: 0,
+        partial: 0,
+        error: 0,
+      };
+      byFormat.set(entry.format.dir, g);
+    }
+    g.files += 1;
+    if (entry.status === "ok") g.ok += 1;
+    else if (entry.status === "partial") g.partial += 1;
+    else g.error += 1;
+  }
+  const formats = Array.from(byFormat.values()).sort((a, b) =>
+    (b.files - a.files) || a.dir.localeCompare(b.dir));
+
+  const text = opts.filter ? String(opts.filter).trim().toLowerCase() : "";
+  const filtered = entries.filter((entry) => {
+    if (status !== "all" && entry.status !== status) return false;
+    if (!text) return true;
+    const haystack = [
+      entry.path, entry.status, entry.note || "",
+      entry.format ? entry.format.dir : "",
+      entry.format ? entry.format.id : "",
+      entry.format ? entry.format.name : "",
+    ].join(" ").toLowerCase();
+    return haystack.includes(text);
+  });
+  const limit = opts.limit > 0 ? opts.limit : 200;
+  const listed = filtered.slice(0, limit);
+  return {
+    folder: path.basename(rootDir),
+    path: rootDir,
+    recursive,
+    maxFiles,
+    truncated: walkTruncated,
+    summary: {
+      files: counts.total,
+      ok: counts.ok,
+      partial: counts.partial,
+      error: counts.error,
+      unknown: counts.unknown,
+      skipped: counts.skipped,
+      totalBytes,
+      parsedBytes,
+      formats,
+    },
+    filter: { status, text: text || null },
+    filesTotal: filtered.length,
+    filesReturned: listed.length,
+    filesTruncated: filtered.length > listed.length,
+    files: listed,
+  };
+}
+
+// ------------------------------------------------------------ code cards
+
+function parseFormatSources(format) {
+  const paths = [];
+  const symbols = [];
+  for (const raw of (format && format.sources) || []) {
+    const s = String(raw);
+    if (!/^marvis-re:/i.test(s)) continue;
+    const rest = s.replace(/^marvis-re:\s*/i, "").trim();
+    let filePart = rest;
+    const open = rest.indexOf("(");
+    const close = rest.lastIndexOf(")");
+    if (open !== -1 && close > open) {
+      filePart = rest.slice(0, open).trim();
+      const inside = rest.slice(open + 1, close);
+      inside.split(",").forEach((part) => {
+        const token = part.trim().split(/\s+/)[0];
+        if (!token) return;
+        symbols.push(token);
+        const cls = token.split("::")[0];
+        if (cls && cls !== token) symbols.push(cls);
+      });
+    }
+    filePart.split(/\s+\/\s+/).forEach((p) => {
+      p = p.trim().replace(/\\/g, "/");
+      if (p) paths.push(p);
+    });
+  }
+  return { paths, symbols };
+}
+
+function sourceStem(p) {
+  return String(p).replace(/\\/g, "/").split("/").pop().replace(/\.[^.]+$/, "").toLowerCase();
+}
+
+function cardMatchesFormat(card, src) {
+  const cardSource = card.source ? String(card.source).replace(/^marvis-re:\s*/i, "").trim() : "";
+  if (cardSource) {
+    const clean = cardSource.replace(/\\/g, "/");
+    const cardStem = sourceStem(clean);
+    for (const p of src.paths) {
+      const sp = String(p).replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");
+      if (!sp) continue;
+      if (clean === sp || clean.includes(sp) || sp.includes(clean) || cardStem === sourceStem(sp)) return true;
+    }
+  }
+  for (const sym of src.symbols) {
+    if (sym && (sym === card.name || sym === card.symbol)) return true;
+  }
+  return false;
+}
+
+function cardMembers(card) {
+  const out = [];
+  for (const f of card.fields || []) {
+    if (typeof f === "string") out.push(f);
+    else if (f && typeof f === "object" && f.name) out.push(String(f.name));
+  }
+  for (const m of card.methods || []) {
+    if (typeof m === "string") out.push(m);
+    else if (m && typeof m === "object" && m.name) out.push(String(m.name));
+  }
+  for (const s of card.slots || []) {
+    if (s && typeof s === "object" && s.name) out.push(String(s.name));
+  }
+  return out;
+}
+
+function cardHaystack(card) {
+  const parts = [
+    card.id, card.name, card.kind, card.symbol, card.source,
+    card.address, card.end, card.constructor, card.destructor, card.vtable,
+    card.owner, card.signature, card.calling_convention, card.actor_type,
+    card.notes, card.game, card.build, card.confidence,
+  ];
+  for (const key of ["bases", "evidence", "calls", "conditions", "side_effects", "locals", "vtables"]) {
+    if (Array.isArray(card[key])) {
+      for (const v of card[key]) parts.push(typeof v === "string" ? v : JSON.stringify(v));
+    }
+  }
+  for (const f of card.fields || []) parts.push(typeof f === "string" ? f : JSON.stringify(f));
+  for (const m of card.methods || []) parts.push(typeof m === "string" ? m : JSON.stringify(m));
+  for (const s of card.slots || []) {
+    parts.push(s && typeof s === "object" ? [s.name, s.address].filter(Boolean).join(" ") : String(s));
+  }
+  return parts.filter((v) => v !== undefined && v !== null && v !== "").join(" ").toLowerCase();
+}
+
+function searchCodeCards(web, opts) {
+  opts = opts || {};
+  const query = opts.query ? String(opts.query).trim().toLowerCase() : "";
+  const kind = opts.kind ? String(opts.kind).toLowerCase() : null;
+  let sourceIndex = null;
+  if (opts.format) {
+    const format = findFormat(web, opts.format);
+    if (!format) throw new Error("unknown format: " + opts.format);
+    sourceIndex = parseFormatSources(format);
+  }
+  const matched = [];
+  for (const card of web.codeCards || []) {
+    if (kind && String(card.kind || "").toLowerCase() !== kind) continue;
+    if (sourceIndex && !cardMatchesFormat(card, sourceIndex)) continue;
+    const name = String(card.name || "").toLowerCase();
+    const id = String(card.id || "").toLowerCase();
+    const members = cardMembers(card).map((m) => m.toLowerCase());
+    const haystack = cardHaystack(card);
+    let score = 0;
+    if (query) {
+      if (name === query) score += 100;
+      else if (name.startsWith(query)) score += 60;
+      else if (name.includes(query)) score += 40;
+      if (id.includes(query)) score += 20;
+      if (members.some((n) => n === query)) score += 35;
+      else if (members.some((n) => n.includes(query))) score += 15;
+      if (haystack.includes(query)) score += 5;
+      if (score === 0) continue;
+    }
+    matched.push({ card, score });
+  }
+  matched.sort((a, b) => {
+    if (b.score !== a.score) return b.score - a.score;
+    const kindCmp = String(a.card.kind || "").localeCompare(String(b.card.kind || ""));
+    if (kindCmp) return kindCmp;
+    return String(a.card.name || "").localeCompare(String(b.card.name || ""));
+  });
+  const limit = opts.limit > 0 ? opts.limit : 20;
+  const listed = matched.slice(0, limit).map((m) => m.card);
+  return {
+    query: opts.query || null,
+    kind: kind || null,
+    format: opts.format || null,
+    total: matched.length,
+    returned: listed.length,
+    truncated: matched.length > listed.length,
+    meta: web.meta || {},
+    cards: listed,
+  };
+}
+
 module.exports = {
   ROOT,
   loadWebBundle,
@@ -323,6 +750,15 @@ module.exports = {
   detectWebFormat,
   findFormat,
   changeToJson,
+  buildDiff,
+  formatSummary,
+  analyzeFile,
+  sideSummary,
+  diffFiles,
   verifyOne,
   fieldEntries,
+  scanFolder,
+  SCAN_STATUSES,
+  MAX_SCAN_BYTES,
+  searchCodeCards,
 };

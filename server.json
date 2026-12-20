@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.SerzhMelhior/mafia-formats",
+  "title": "Mafia Formats",
+  "description": "Mafia: The City of Lost Heaven format specs, parsing, diff, cards and verify.",
+  "repository": {
+    "url": "https://github.com/SerzhMelhior/mafia-formats",
+    "source": "github"
+  },
+  "version": "0.3.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "mafia-formats-mcp",
+      "version": "0.3.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

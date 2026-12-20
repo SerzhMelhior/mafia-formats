@@ -106,3 +106,90 @@ Share the project using the drafts below.  Live links:
 > В issues есть задачи `good first issue` по оставшимся пробелам: frame type
 > 39 в 4ds, семантика `playerpedia.def` и `zidle01.tbl`, `scene2` `0xAE50`,
 > STCars в `vehicles_bin`, старые 5ds.
+
+## MCP release (v0.3.0)
+
+Live links:
+
+- **npm:** <https://www.npmjs.com/package/mafia-formats-mcp>
+- **MCP Registry name:** `io.github.SerzhMelhior/mafia-formats`
+- **Registry file:** [`server.json`](https://github.com/SerzhMelhior/mafia-formats/blob/main/server.json)
+- **Agent docs:** <https://serzhmelhior.github.io/mafia-formats/ai-agents/>
+
+**Quick start for any MCP client:**
+
+```json
+{
+  "mcpServers": {
+    "mafia-formats": {
+      "command": "npx",
+      "args": ["-y", "mafia-formats-mcp"]
+    }
+  }
+}
+```
+
+**GitHub Discussion comment / release announcement:**
+
+> `mafia-formats-mcp` is now on npm and in the official MCP Registry
+> (`io.github.SerzhMelhior/mafia-formats`)! The read-only stdio server gives AI
+> agents 8 tools for Mafia: The City of Lost Heaven formats:
+> `list_formats`, `get_format`, `search_fields`, `parse_file`, `verify_file`,
+> `diff_files`, `get_code_cards` and `scan_folder`. It shares its core with
+> `mafia verify` and the browser inspector, runs locally with no network or
+> shell access, and never uploads game files. The repo also ships a
+> `skills/mafia-formats` skill for agents.
+>
+> Try it:
+> `npx -y mafia-formats-mcp`
+> Docs: <https://serzhmelhior.github.io/mafia-formats/ai-agents/>
+> npm: <https://www.npmjs.com/package/mafia-formats-mcp>
+
+**Reddit / forum / Discord short version:**
+
+> Mafia: TCoLH formats now have a read-only MCP server for AI agents:
+> format lookup, Kaitai field search, local parsing, semantic build diff,
+> `Game.exe` card search, folder scan and `mafia verify`-style checks. Runs
+> locally via stdio, no uploads, no game files. `npx -y mafia-formats-mcp` —
+> docs <https://serzhmelhior.github.io/mafia-formats/ai-agents/>
+
+**Русская версия:**
+
+> Для базы знаний по форматам Mafia: The City of Lost Heaven вышел
+> read-only MCP-сервер `mafia-formats-mcp` (npm и официальный MCP Registry,
+> `io.github.SerzhMelhior/mafia-formats`). 8 инструментов для ИИ-агентов:
+> список форматов и полей, разбор файлов, семантический diff сборок, поиск
+> карточек `Game.exe`, аудит папки и строгая проверка как `mafia verify`.
+> Работает локально по stdio, без сети и выполнения команд; игровые файлы
+> никуда не отправляются.
+>
+> Подключение: `npx -y mafia-formats-mcp` в конфиге MCP-клиента.
+> Документация: <https://serzhmelhior.github.io/mafia-formats/ai-agents/>
+
+### Directory entries
+
+**Official MCP Registry** (requires npm publish first, then GitHub device
+login with `mcp-publisher`):
+
+```bash
+mcp-publisher login github
+mcp-publisher validate
+mcp-publisher publish
+curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.SerzhMelhior/mafia-formats"
+```
+
+**punkpeye/awesome-mcp-servers** — Gaming section (the list requires a Glama
+listing backlink; check that the Glama page exists and add the badge to
+`README.md` before opening the PR):
+
+```markdown
+- [SerzhMelhior/mafia-formats](https://github.com/SerzhMelhior/mafia-formats) [![SerzhMelhior/mafia-formats MCP server](https://glama.ai/mcp/servers/SerzhMelhior/mafia-formats/badges/score.svg)](https://glama.ai/mcp/servers/SerzhMelhior/mafia-formats) 📇 🏠 🍎 🪟 🐧 - Mafia: The City of Lost Heaven format specs, local parsing, semantic build diff, Game.exe card search, folder scan and build verification.
+```
+
+**mcpservers.org** — submit via <https://mcpservers.org/submit>:
+
+- Name: `Mafia Formats MCP`
+- Package: `mafia-formats-mcp`
+- Repository: <https://github.com/SerzhMelhior/mafia-formats>
+- Description: `Mafia: The City of Lost Heaven format knowledge base: inspect specs, parse files, diff builds, search Game.exe cards, scan folders and verify mods.`
+- Install: `npx -y mafia-formats-mcp`

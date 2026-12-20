@@ -1,8 +1,47 @@
 {
-  "name": "mafia-formats-tools",
-  "private": true,
-  "version": "0.2.0",
-  "description": "Validation and generation tools for the Mafia formats knowledge base",
+  "name": "mafia-formats-mcp",
+  "version": "0.3.0",
+  "description": "MCP server and CLI for Mafia: The City of Lost Heaven file formats: specs, parsing, semantic diff, Game.exe cards, folder scan and build verification.",
+  "license": "MIT",
+  "author": "Mafia formats contributors",
+  "homepage": "https://serzhmelhior.github.io/mafia-formats/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SerzhMelhior/mafia-formats.git"
+  },
+  "bugs": {
+    "url": "https://github.com/SerzhMelhior/mafia-formats/issues"
+  },
+  "keywords": [
+    "mafia",
+    "mafia-the-city-of-lost-heaven",
+    "game-formats",
+    "reverse-engineering",
+    "kaitai-struct",
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "ai-agents",
+    "cli"
+  ],
+  "mcpName": "io.github.SerzhMelhior/mafia-formats",
+  "engines": {
+    "node": ">=20"
+  },
+  "files": [
+    "tools/mafia.js",
+    "tools/mafia_core.js",
+    "tools/mcp.js",
+    "tools/README.md",
+    "web/formats.js",
+    "web/parsers.js",
+    "web/diff.js",
+    "formats/*/format.yaml",
+    "formats/*/format.ksy",
+    "formats/*/README.md",
+    "fixtures/hashes.yaml",
+    "skills/mafia-formats/"
+  ],
   "bin": {
     "mafia-formats": "tools/mafia.js",
     "mafia": "tools/mafia.js",
@@ -23,7 +62,10 @@
     "verify-samples": "node tools/verify_samples.js",
     "mafia": "node tools/mafia.js",
     "mcp": "node tools/mcp.js",
-    "test-mcp": "node tools/test_mcp.js"
+    "test-mcp": "node tools/test_mcp.js",
+    "test-package": "node tools/test_package.js",
+    "prepack": "node tools/build_web.js --check",
+    "prepublishOnly": "npm run check"
   },
   "dependencies": {
     "kaitai-struct": "^0.11.0",

@@ -2,7 +2,39 @@
 
 All notable changes to this knowledge base are documented here.
 
-## Unreleased
+## v0.3.0 — 2026-12-20
+
+### npm package, MCP Registry and expanded MCP tools
+
+- New MCP tools in `tools/mcp.js`:
+  - `diff_files` — semantic field diff of two builds (`a`, `b`, optional
+    `format` and `limit`) with byte offsets, raw byte diff, counts and
+    warnings; differences are returned as data.
+  - `get_code_cards` — search `Game.exe` class/function/vtable cards by name,
+    field, address, symbol, note or evidence; filter by `kind` or by a
+    format's `marvis-re` sources (same link as the inspector Code tab).
+  - `scan_folder` — recursive folder audit by file-name pattern: per-file
+    status/format/parsed %/coverage and per-format summary, with `status`,
+    `filter`, `max_files` (default 5000) and `limit` (default 200); skips
+    files over 128 MiB and symlinks.
+- Shared core `tools/mafia_core.js` now also provides `diffFiles`,
+  `scanFolder` and `searchCodeCards`; `verifyOne` reuses the shared diff
+  builder.
+- Published as npm package `mafia-formats-mcp` (MIT, bin `mafia-formats-mcp`,
+  `mafia-formats`, `mafia`; allowlisted runtime files; `prepack` bundle check
+  and `prepublishOnly` full check). Added `tools/test_package.js`
+  (`npm run test-package`): packs the tarball, verifies its contents, installs
+  production dependencies in a temp directory and runs the packaged CLI and
+  all 8 MCP tools from outside the repo.
+- Added `server.json` and `"mcpName": "io.github.SerzhMelhior/mafia-formats"`
+  for the official MCP Registry; README/MCP docs use `npx -y
+  mafia-formats-mcp` configuration examples.
+- `tools/test_mcp.js` extended for the three new tools (28 checks total).
+- README links and screenshots use absolute GitHub URLs so the same README
+  renders correctly on npm; community/announcement drafts updated for the MCP
+  release.
+
+### AI-agent MVP
 
 - Added AI-agent support (MVP):
   - `tools/mafia_core.js` — shared CLI/MCP core (web bundle loading, format

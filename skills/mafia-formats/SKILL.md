@@ -20,7 +20,8 @@ table build.
 
 ## Tools
 
-Prefer the repository MCP server (`tools/mcp.js`) when available:
+Prefer the MCP server (`mafia-formats-mcp` via npx, or `tools/mcp.js` in this
+repository) when available:
 
 - `list_formats` — all formats with coverage and parser availability.
 - `get_format` — metadata, README and flattened field definitions for one format.
@@ -28,6 +29,12 @@ Prefer the repository MCP server (`tools/mcp.js`) when available:
 - `parse_file` — parse a local file, auto-detect format, return bounded field values.
 - `verify_file` — strict verification: detection, `consumed == size`, SHA-256/fixture
   check, coverage, optional `ref` semantic diff.
+- `diff_files` — semantic field diff of two builds with byte offsets and raw byte
+  changes; differences are data, not errors.
+- `get_code_cards` — search `Game.exe` class/function/vtable cards by name, field,
+  address, symbol, note or a format's `marvis-re` sources.
+- `scan_folder` — audit a game folder: per-file status/format/parsed %/coverage and
+  per-format summary; accepts `status` and `filter` and bounds work with `max_files`.
 
 Fallback CLI:
 
@@ -47,6 +54,14 @@ The live browser inspector is at <https://serzhmelhior.github.io/mafia-formats/i
 - **Verify someone else's build** — use `verify_file` (or `mafia verify`). A passing
   result needs 100% byte consumption and no problems. With `ref`, report semantic
   changes field-by-field; use `allow_changes` only when differences are expected.
+- **Compare two builds** — use `diff_files` (`a` = before, `b` = after) and report
+  the format, change counts, first changes with before/after values and warnings.
+- **Explain binary behaviour or a field** — use `get_code_cards` (filter by `format`
+  for the cards linked in the Code tab) and cite the card's `source`/`symbol` and
+  `evidence`.
+- **Audit a game or mod folder** — use `scan_folder`; report summary counts, format
+  table and any non-`ok` files (with `note`). Use `filter`/`status`/`limit` for big
+  folders; mention `truncated` when `max_files` was hit.
 - **Change or add a format** — follow [references/extending-a-format.md](references/extending-a-format.md).
 - **Inspect/modify a build** — follow [references/inspecting-and-verifying.md](references/inspecting-and-verifying.md).
 

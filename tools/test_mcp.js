@@ -10,8 +10,13 @@ const readline = require("readline");
 
 const ROOT = path.resolve(__dirname, "..");
 const FIXTURE = path.join(ROOT, "fixtures", "synthetic", "4ds", "sample.4ds");
+const FIXTURE_5DS = path.join(ROOT, "fixtures", "synthetic", "5ds", "sample.5ds");
+const SYNTHETIC_DIR = path.join(ROOT, "fixtures", "synthetic");
 const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
-const EXPECTED_TOOLS = ["list_formats", "get_format", "search_fields", "parse_file", "verify_file"];
+const EXPECTED_TOOLS = [
+  "list_formats", "get_format", "search_fields", "parse_file", "verify_file",
+  "diff_files", "get_code_cards", "scan_folder",
+];
 
 function startServer() {
   const child = cp.spawn(process.execPath, [path.join(ROOT, "tools", "mcp.js")], {
@@ -202,7 +207,7 @@ async function main() {
       assert(msg.id === null, "parse error id should be null");
     });
 
-    await check("tools/list exposes the five MVP tools", async () => {
+    await check("tools/list exposes all eight tools", async () => {
       const res = await server.request("tools/list");
       assert(!res.error, "tools/list error");
       const tools = res.result.tools;
@@ -216,6 +221,12 @@ async function main() {
       }
       const parse = tools.find((t) => t.name === "parse_file");
       assert(Array.isArray(parse.inputSchema.required) && parse.inputSchema.required.includes("path"), "parse_file must require path");
+      const diff = tools.find((t) => t.name === "diff_files");
+      assert(["a", "b"].every((k) => diff.inputSchema.required.includes(k)), "diff_files must require a and b");
+      const scan = tools.find((t) => t.name === "scan_folder");
+      assert(scan.inputSchema.required.includes("path"), "scan_folder must require path");
+      const cards = tools.find((t) => t.name === "get_code_cards");
+      assert(cards.inputSchema.properties && cards.inputSchema.properties.kind && cards.inputSchema.properties.kind.enum.length === 3, "get_code_cards kind enum missing");
     });
 
     await check("tools/call rejects unknown tool", async () => {
@@ -355,6 +366,277 @@ async function main() {
       assert(allowed.isError === false && allowed.data.ok === true, "allow_changes should pass");
       assert(allowed.data.reference.semanticIdentical === false, "reference diff should still be reported");
       assert(allowed.data.reference.changes.length <= 1, "max_changes not applied");
+    });
+
+    await check("diff_files compares identical files", async () => {
+      const res = await server.request("tools/call", {
+        name: "diff_files",
+        arguments: { a: FIXTURE, b: FIXTURE },
+      });
+      const { data } = toolJson(res, "diff_files identical");
+      assert(data.ok === true && data.error === null, "identical diff failed: " + data.error);
+      assert(data.format && data.format.dir === "4ds", "unexpected format");
+      assert(data.semanticIdentical === true && data.identical === true, "identical files reported as different");
+      assert(data.counts.total === 0 && data.changesTotal === 0, "unexpected changes");
+      assert(Array.isArray(data.changes) && data.changes.length === 0, "changes list should be empty");
+      assert(data.byteDiff && data.byteDiff.identical === true, "byte diff missing");
+      assert(data.a.parsedPercent === 100 && data.b.parsedPercent === 100, "parse percent should be 100");
+      assert(data.a.size === data.b.size && data.a.size > 0, "sizes missing");
+      assert(Array.isArray(data.warnings) && data.warnings.length === 0, "unexpected warnings");
+    });
+
+    await check("diff_files lists semantic changes and applies the limit", async () => {
+      const original = fs.readFileSync(FIXTURE);
+      const modified = Buffer.from(original);
+      modified.writeUInt16LE(30, 4); // header version 29 -> 30
+      modified.write("rooT", 63, "latin1"); // node name "root" -> "rooT" (same length)
+      const changedPath = path.join(tempDir, "changed-diff.4ds");
+      fs.writeFileSync(changedPath, modified);
+
+      const res = await server.request("tools/call", {
+        name: "diff_files",
+        arguments: { a: FIXTURE, b: changedPath },
+      });
+      const { data, isError } = toolJson(res, "diff_files changed");
+      assert(isError === false && data.ok === true, "diff_files should return differences as data");
+      assert(data.semanticIdentical === false && data.identical === false, "changes not detected");
+      assert(data.counts.changed >= 2 && data.counts.total === data.changesTotal, "unexpected change counts");
+      assert(data.changesTotal >= 2 && data.changes.length === data.changesTotal, "all changes should be listed by default");
+      assert(data.changes.some((c) => c.path === "version" && c.change === "changed"), "version change missing");
+      assert(data.changes.some((c) => c.path === "nodes[0].name" && c.change === "changed"), "node name change missing");
+      assert(data.byteDiff.changes === 2, "expected exactly two changed bytes, got " + data.byteDiff.changes);
+      for (const change of data.changes) {
+        assert(change.before && change.after, "change missing before/after");
+      }
+
+      const limitedRes = await server.request("tools/call", {
+        name: "diff_files",
+        arguments: { a: FIXTURE, b: changedPath, format: "4ds", limit: 1 },
+      });
+      const limited = toolJson(limitedRes, "diff_files limited");
+      assert(limited.data.ok === true, "forced format diff failed");
+      assert(limited.data.changes.length === 1, "limit not applied");
+      assert(limited.data.changesTruncated === true, "expected truncation flag");
+      assert(limited.data.changesTotal >= 2, "changesTotal should still report all changes");
+    });
+
+    await check("diff_files reports mismatched formats and bad inputs", async () => {
+      const res = await server.request("tools/call", {
+        name: "diff_files",
+        arguments: { a: FIXTURE, b: FIXTURE_5DS },
+      });
+      const { data, isError } = toolJson(res, "diff_files mismatch", true);
+      assert(isError === true && data.ok === false, "format mismatch should be an error result");
+      assert(/different formats/.test(data.error), "unexpected mismatch message: " + data.error);
+      assert(data.a.format.dir === "4ds" && data.b.format.dir === "5ds", "side formats missing");
+
+      const unknown = await server.request("tools/call", {
+        name: "diff_files",
+        arguments: { a: FIXTURE, b: FIXTURE, format: "no-such-format" },
+      });
+      const unknownData = toolText(unknown, "diff_files unknown format");
+      assert(unknownData.isError && /unknown format/.test(unknownData.text), "unknown format not reported");
+
+      const missing = await server.request("tools/call", {
+        name: "diff_files",
+        arguments: { a: FIXTURE, b: path.join(tempDir, "missing.4ds") },
+      });
+      const missingData = toolText(missing, "diff_files missing");
+      assert(missingData.isError && /not found/.test(missingData.text), "missing file not reported");
+
+      const badPath = path.join(tempDir, "broken.4ds");
+      fs.writeFileSync(badPath, Buffer.from([1, 2, 3, 4, 5, 6]));
+      const broken = await server.request("tools/call", {
+        name: "diff_files",
+        arguments: { a: FIXTURE, b: badPath, format: "4ds" },
+      });
+      const brokenData = toolJson(broken, "diff_files broken", true);
+      assert(brokenData.isError === true && brokenData.data.ok === false, "parse error should fail diff");
+      assert(/B parse error/.test(brokenData.data.error), "parse error message missing");
+    });
+
+    await check("get_code_cards searches cards, kinds and fields", async () => {
+      const res = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { query: "Process", limit: 5 },
+      });
+      const { data, isError } = toolJson(res, "get_code_cards Process");
+      assert(!isError && data.total >= 3, "expected at least three Process matches");
+      assert(data.cards.some((c) => c.name === "C_program::Process" && c.kind === "function"), "C_program::Process function card missing");
+      assert(data.cards.some((c) => c.name === "C_program" && c.kind === "class"), "C_program class card missing");
+      assert(data.returned <= 5 && data.meta && data.meta.marvisRepo, "limit/meta missing");
+
+      const address = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { query: "0x443A30" },
+      });
+      const addrData = toolJson(address, "get_code_cards address");
+      assert(addrData.data.total >= 1 && addrData.data.cards.some((c) => c.name === "C_DropOut"), "address search did not find C_DropOut");
+
+      const fieldQuery = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { query: "parking_time", limit: 10 },
+      });
+      const fieldData = toolJson(fieldQuery, "get_code_cards field");
+      assert(fieldData.data.cards.some((c) => c.name === "C_car"), "field search did not find C_car");
+
+      const vtable = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { kind: "vtable", limit: 10 },
+      });
+      const vtableData = toolJson(vtable, "get_code_cards vtable");
+      assert(vtableData.data.total >= 1 && vtableData.data.cards.every((c) => c.kind === "vtable"), "vtable filter failed");
+
+      const truncated = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { query: "C_", limit: 2 },
+      });
+      const truncData = toolJson(truncated, "get_code_cards truncated");
+      assert(truncData.data.returned === 2 && truncData.data.truncated === true && truncData.data.total > 2, "card limit not applied");
+    });
+
+    await check("get_code_cards filters by format sources and validates inputs", async () => {
+      const vehicles = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { format: "vehicles_bin", limit: 20 },
+      });
+      const vData = toolJson(vehicles, "get_code_cards vehicles_bin");
+      assert(vData.data.total >= 1, "vehicles_bin should link at least one card");
+      assert(vData.data.cards.some((c) => c.name === "C_car"), "C_car missing from vehicles_bin cards");
+      assert(vData.data.format === "vehicles_bin", "format filter not echoed");
+
+      const noCards = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { format: "4ds" },
+      });
+      const noData = toolJson(noCards, "get_code_cards 4ds");
+      assert(noData.data.total === 0 && noData.data.cards.length === 0, "4ds should not match code cards");
+
+      const none = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { query: "definitely_not_a_symbol_xyz" },
+      });
+      const noneData = toolJson(none, "get_code_cards none");
+      assert(noneData.data.total === 0 && noneData.data.returned === 0, "unexpected match");
+
+      const badKind = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { kind: "nonsense" },
+      });
+      const badKindData = toolText(badKind, "get_code_cards bad kind");
+      assert(badKindData.isError && /unknown card kind/.test(badKindData.text), "bad kind not rejected");
+
+      const badFormat = await server.request("tools/call", {
+        name: "get_code_cards",
+        arguments: { format: "no-such-format" },
+      });
+      const badFormatData = toolText(badFormat, "get_code_cards bad format");
+      assert(badFormatData.isError && /unknown format/.test(badFormatData.text), "bad format not rejected");
+    });
+
+    await check("scan_folder summarizes all synthetic fixtures", async () => {
+      const res = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: SYNTHETIC_DIR },
+      });
+      const { data, isError } = toolJson(res, "scan_folder synthetic");
+      assert(!isError, "scan_folder failed");
+      assert(data.summary.files === 45 && data.summary.ok === 45, "unexpected summary " + JSON.stringify(data.summary.counts || data.summary));
+      assert(data.summary.error === 0 && data.summary.unknown === 0 && data.summary.skipped === 0, "unexpected non-ok files");
+      assert(data.summary.parsedBytes === data.summary.totalBytes && data.summary.totalBytes > 0, "byte totals mismatch");
+      assert(data.summary.formats.length === 45, "expected 45 formats in summary");
+      assert(data.filesTotal === 45 && data.filesReturned === 45 && data.filesTruncated === false, "file list totals mismatch");
+      assert(data.truncated === false && data.recursive === true, "unexpected flags");
+      for (const file of data.files) {
+        assert(file.status === "ok" && file.parsedPercent === 100, "fixture not fully parsed: " + file.path);
+        assert(file.format && file.format.dir && typeof file.coverage.percent === "number", "file metadata missing");
+        assert(!path.isAbsolute(file.path) && !file.path.includes("\\"), "path should be relative with forward slashes: " + file.path);
+      }
+      const totalSum = data.summary.formats.reduce((sum, f) => sum + f.files, 0);
+      assert(totalSum === 45, "per-format counts do not add up");
+    });
+
+    await check("scan_folder applies limits, filters and recursion", async () => {
+      const limited = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: SYNTHETIC_DIR, limit: 5, max_files: 10 },
+      });
+      const lim = toolJson(limited, "scan_folder limited");
+      assert(lim.data.summary.files === 10 && lim.data.truncated === true, "max_files cap not applied");
+      assert(lim.data.filesTotal === 10 && lim.data.filesReturned === 5 && lim.data.filesTruncated === true, "list limit not applied");
+
+      const only4ds = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: SYNTHETIC_DIR, filter: "4ds", status: "ok" },
+      });
+      const f4 = toolJson(only4ds, "scan_folder filter");
+      assert(f4.data.filesTotal >= 1, "filter returned nothing");
+      for (const file of f4.data.files) {
+        assert(file.path.includes("4ds") || file.format.dir === "4ds", "filter leak: " + file.path);
+      }
+      assert(f4.data.summary.files === 45, "summary should cover all scanned files regardless of filter");
+
+      const noErrors = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: SYNTHETIC_DIR, status: "error" },
+      });
+      const errs = toolJson(noErrors, "scan_folder status error");
+      assert(errs.data.filesTotal === 0 && errs.data.filesReturned === 0, "unexpected error files");
+
+      const flat = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: SYNTHETIC_DIR, recursive: false },
+      });
+      const flatData = toolJson(flat, "scan_folder non-recursive");
+      assert(flatData.data.recursive === false && flatData.data.summary.files === 0, "non-recursive scan should find no top-level files");
+    });
+
+    await check("scan_folder reports unknown files and rejects bad paths", async () => {
+      const dir = path.join(tempDir, "scan");
+      fs.mkdirSync(path.join(dir, "nested"), { recursive: true });
+      fs.copyFileSync(FIXTURE, path.join(dir, "copy.4ds"));
+      fs.writeFileSync(path.join(dir, "notes.txt"), "not a game format");
+      fs.writeFileSync(path.join(dir, "nested", "nested.5ds"), fs.readFileSync(FIXTURE_5DS));
+
+      const res = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: dir },
+      });
+      const { data } = toolJson(res, "scan_folder mixed");
+      assert(data.summary.files === 3, "expected 3 files, got " + data.summary.files);
+      assert(data.summary.ok === 2 && data.summary.unknown === 1, "unexpected mixed summary");
+      const unknown = data.files.find((f) => f.path === "notes.txt");
+      assert(unknown && unknown.status === "unknown" && /no format pattern/.test(unknown.note), "unknown file not reported: " + JSON.stringify(unknown));
+      assert(data.files.some((f) => f.path === "nested/nested.5ds" && f.status === "ok"), "nested fixture missing");
+
+      const flat = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: dir, recursive: false },
+      });
+      const flatData = toolJson(flat, "scan_folder mixed flat");
+      assert(flatData.data.summary.files === 2, "non-recursive scan should see 2 top-level files");
+      assert(!flatData.data.files.some((f) => f.path.includes("/")), "non-recursive scan leaked nested file");
+
+      const badStatus = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: dir, status: "nonsense" },
+      });
+      const badStatusData = toolText(badStatus, "scan_folder bad status");
+      assert(badStatusData.isError && /unknown status/.test(badStatusData.text), "bad status not rejected");
+
+      const missing = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: path.join(tempDir, "no-such-dir") },
+      });
+      const missingData = toolText(missing, "scan_folder missing");
+      assert(missingData.isError && /folder not found/.test(missingData.text), "missing folder not reported");
+
+      const notDir = await server.request("tools/call", {
+        name: "scan_folder",
+        arguments: { path: FIXTURE },
+      });
+      const notDirData = toolText(notDir, "scan_folder file");
+      assert(notDirData.isError && /not a directory/.test(notDirData.text), "file passed as folder not rejected");
     });
 
     await check("server exits cleanly on stdin EOF without stderr noise", async () => {

@@ -24,6 +24,8 @@ jobs:
         run: npm run check
       - name: Run browser inspector smoke test
         run: npm run test-web-smoke
+      - name: Test npm package contents and packaged MCP server
+        run: npm run test-package
       - name: Generate demo template
         run: python tools/generate_bt.py formats/dat/format.yaml
       - name: Build index

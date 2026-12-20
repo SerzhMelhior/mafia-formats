@@ -104,21 +104,38 @@ Minimal stdio MCP server (newline-delimited JSON-RPC 2.0) for AI agents:
 npm run mcp
 ```
 
-Tools: `list_formats`, `get_format`, `search_fields`, `parse_file` and
-`verify_file`.  Read-only: no network, no shell, no file writes; responses
-are bounded (`limit`, `max_changes`).  Client configuration and safety notes
-are in `docs/ai-agents.md`.  The MCP smoke test is in `tools/test_mcp.js`:
+Tools: `list_formats`, `get_format`, `search_fields`, `parse_file`,
+`verify_file`, `diff_files`, `get_code_cards` and `scan_folder`.  Read-only:
+no network, no shell, no file writes; responses are bounded (`limit`,
+`max_changes`, `max_files`).  Client configuration and safety notes are in
+`docs/ai-agents.md`.  The MCP smoke test is in `tools/test_mcp.js`:
 
 ```bash
 npm run test-mcp
 ```
 
+The package is published as `mafia-formats-mcp` (`npm run test-package`
+packs it, installs production dependencies in a temp directory and runs the
+packaged MCP server and CLI).  `server.json` is the official MCP Registry
+metadata; `package.json` carries the matching `mcpName`.
+
 ## test_mcp.js
 
 Spawns `tools/mcp.js` over stdio and checks the handshake, `ping`,
-`tools/list`, JSON-RPC errors, every tool, error paths, response limits, a
-semantic reference diff and clean EOF exit.  Uses only synthetic fixtures and
-is part of `npm run check`.
+`tools/list`, JSON-RPC errors, every tool, error paths, response limits,
+semantic diffs, code-card search, folder scan and clean EOF exit.  Uses only
+synthetic fixtures and is part of `npm run check`.
+
+## test_package.js
+
+Runs `npm pack --json`, checks the allowlisted tarball contents, extracts the
+package into a temp directory, installs production dependencies, runs the
+packaged CLI and exercises all eight MCP tools over stdio from outside the
+repository.  Uses only synthetic fixtures; run it before publishing:
+
+```bash
+npm run test-package
+```
 
 ## chg.js
 
