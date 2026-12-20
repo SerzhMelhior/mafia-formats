@@ -111,10 +111,25 @@ Share the project using the drafts below.  Live links:
 
 Live links:
 
-- **npm:** <https://www.npmjs.com/package/mafia-formats-mcp>
-- **MCP Registry name:** `io.github.SerzhMelhior/mafia-formats`
+- **npm:** <https://www.npmjs.com/package/mafia-formats-mcp> (published `0.3.0`)
+- **MCP Registry:** `io.github.SerzhMelhior/mafia-formats` (published and active)
 - **Registry file:** [`server.json`](https://github.com/SerzhMelhior/mafia-formats/blob/main/server.json)
 - **Agent docs:** <https://serzhmelhior.github.io/mafia-formats/ai-agents/>
+
+Submission status (2026-12-20):
+
+- **Official MCP Registry** — published, `io.github.SerzhMelhior/mafia-formats@0.3.0`.
+- **mcpservers.org** (Awesome MCP Servers) — submitted via the free listing
+  form; review takes up to 2 weeks.
+- **TensorBlock/awesome-mcp-servers** — issue
+  [#11098](https://github.com/TensorBlock/awesome-mcp-servers/issues/11098)
+  opened with the `server-submission` template.
+- **GitHub Discussion** — [comment on #7](https://github.com/SerzhMelhior/mafia-formats/discussions/7#discussioncomment-20557719).
+- **punkpeye/awesome-mcp-servers** — the list requires a Glama listing
+  backlink; no Glama page exists yet for this repo.
+- **appcypher/awesome-mcp-servers** — repository is archived (PRs disabled).
+- **mcp.so** — listing is paid-only; skipped.
+- Reddit / Discord / forums — drafts below, not posted yet.
 
 **Quick start for any MCP client:**
 
@@ -168,8 +183,7 @@ Live links:
 
 ### Directory entries
 
-**Official MCP Registry** (requires npm publish first, then GitHub device
-login with `mcp-publisher`):
+**Official MCP Registry** (published 2026-12-20):
 
 ```bash
 mcp-publisher login github
@@ -186,7 +200,7 @@ listing backlink; check that the Glama page exists and add the badge to
 - [SerzhMelhior/mafia-formats](https://github.com/SerzhMelhior/mafia-formats) [![SerzhMelhior/mafia-formats MCP server](https://glama.ai/mcp/servers/SerzhMelhior/mafia-formats/badges/score.svg)](https://glama.ai/mcp/servers/SerzhMelhior/mafia-formats) 📇 🏠 🍎 🪟 🐧 - Mafia: The City of Lost Heaven format specs, local parsing, semantic build diff, Game.exe card search, folder scan and build verification.
 ```
 
-**mcpservers.org** — submit via <https://mcpservers.org/submit>:
+**mcpservers.org** — submitted 2026-12-20 via <https://mcpservers.org/submit> (free listing, pending review):
 
 - Name: `Mafia Formats MCP`
 - Package: `mafia-formats-mcp`
