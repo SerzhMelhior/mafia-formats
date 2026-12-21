@@ -12,6 +12,8 @@
 ![Kaitai Struct](https://img.shields.io/badge/Kaitai-Struct-4b8bbe)
 ![formats](https://img.shields.io/badge/formats-46%20%C2%B7%2045%20parsers-1f6feb)
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-serzhmelhior-mafia-formats-c1282cb7/badge.svg)](https://www.tensorblock.co/mcp/servers/github-serzhmelhior-mafia-formats-c1282cb7)
+
 </div>
 
 **Current release: [v0.3.0](https://github.com/SerzhMelhior/mafia-formats/releases/tag/v0.3.0).** See [CHANGELOG.md](https://github.com/SerzhMelhior/mafia-formats/blob/main/CHANGELOG.md).
